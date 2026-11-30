@@ -133,7 +133,10 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (sessionExpiresAt && Date.now() >= sessionExpiresAt) {
         logout();
-        alert("🔒 Tu sesión del día terminó. Ingresa de nuevo con tu correo y contraseña.");
+        appAlert("Tu sesión del día terminó. Ingresa de nuevo con tu correo y contraseña.", {
+            title: "Sesión Finalizada",
+            tone: "amber"
+        });
     }
 });
 
@@ -169,6 +172,465 @@ let currentDayMilkData = { totalLiters: 0, totalCost: 0, avgCostPerLiter: 0, rem
 let expandedDebtIds = new Set();
 let isRegisterMode = false;
 let lastReceiptData = null;
+
+// ===================== SISTEMA DE VENTANAS PRIVADAS DE LECTURA OBLIGATORIA =====================
+const DIALOG_TONES = {
+    emerald: {
+        headerBg: 'bg-emerald-900',
+        border: 'border-emerald-600',
+        badgeBg: 'bg-emerald-700/80 text-emerald-100',
+        badgeText: 'REGISTRO Y CONFIRMACIÓN',
+        btnBg: 'bg-emerald-600 hover:bg-emerald-700 text-white'
+    },
+    amber: {
+        headerBg: 'bg-amber-800',
+        border: 'border-amber-500',
+        badgeBg: 'bg-amber-950/60 text-amber-200',
+        badgeText: 'REVISAR CON ATENCIÓN',
+        btnBg: 'bg-amber-600 hover:bg-amber-700 text-white'
+    },
+    red: {
+        headerBg: 'bg-red-900',
+        border: 'border-red-600',
+        badgeBg: 'bg-red-950/70 text-red-200',
+        badgeText: 'ACCIÓN IRREVERSIBLE',
+        btnBg: 'bg-red-600 hover:bg-red-700 text-white'
+    },
+    sky: {
+        headerBg: 'bg-sky-900',
+        border: 'border-sky-600',
+        badgeBg: 'bg-sky-700/80 text-sky-100',
+        badgeText: 'ACOPIO Y CONTROL',
+        btnBg: 'bg-sky-600 hover:bg-sky-700 text-white'
+    }
+};
+
+function ensureCustomDialogDOM() {
+    let modal = document.getElementById('custom-dialog-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'custom-dialog-modal';
+    modal.className = 'fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50';
+    modal.innerHTML = `
+        <div id="cd-card" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 border-emerald-600">
+            <div id="cd-header" class="bg-emerald-900 p-5 text-white">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span id="cd-company-tag" class="text-[11px] font-black uppercase tracking-wider text-white/80">LÁCTEOS VICTORIA</span>
+                    <span id="cd-badge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-700/80 text-emerald-100">AVISO</span>
+                </div>
+                <h3 id="cd-title" class="text-xl sm:text-2xl font-black leading-snug">Título</h3>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+                <div id="cd-message" class="text-base sm:text-[17px] text-slate-800 font-semibold leading-relaxed whitespace-pre-line"></div>
+                <div id="cd-fields" class="space-y-3"></div>
+                <div id="cd-error" class="hidden bg-red-50 border-2 border-red-300 text-red-800 text-sm font-bold px-4 py-3 rounded-xl"></div>
+                <div id="cd-actions" class="pt-2 flex flex-col-reverse sm:flex-row gap-2.5">
+                    <button type="button" id="cd-cancel-btn" class="flex-1 py-3.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-base transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="cd-confirm-btn" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-lg transition-colors">
+                        Aceptar
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function showCustomDialog({
+    title = 'Aviso del Sistema',
+    message = '',
+    tone = 'emerald',
+    badgeText = '',
+    fieldsHtml = '',
+    showCancel = true,
+    confirmText = 'Aceptar',
+    cancelText = 'Cancelar',
+    onRender = null,
+    onConfirm = null
+}) {
+    return new Promise((resolve) => {
+        const modal = ensureCustomDialogDOM();
+        const card = document.getElementById('cd-card');
+        const header = document.getElementById('cd-header');
+        const companyTag = document.getElementById('cd-company-tag');
+        const badgeEl = document.getElementById('cd-badge');
+        const titleEl = document.getElementById('cd-title');
+        const msgEl = document.getElementById('cd-message');
+        const fieldsEl = document.getElementById('cd-fields');
+        const errorEl = document.getElementById('cd-error');
+        const cancelBtn = document.getElementById('cd-cancel-btn');
+        const confirmBtn = document.getElementById('cd-confirm-btn');
+
+        const style = DIALOG_TONES[tone] || DIALOG_TONES.emerald;
+
+        card.className = `bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 ${style.border}`;
+        header.className = `${style.headerBg} p-5 text-white`;
+        companyTag.innerText = (state.companyName || 'Lácteos Victoria').toUpperCase();
+        badgeEl.className = `text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${style.badgeBg}`;
+        badgeEl.innerText = badgeText || style.badgeText;
+        titleEl.innerText = title;
+
+        if (message) {
+            msgEl.innerText = message;
+            msgEl.classList.remove('hidden');
+        } else {
+            msgEl.innerText = '';
+            msgEl.classList.add('hidden');
+        }
+
+        fieldsEl.innerHTML = fieldsHtml || '';
+        if (fieldsHtml) fieldsEl.classList.remove('hidden');
+        else fieldsEl.classList.add('hidden');
+
+        errorEl.innerText = '';
+        errorEl.classList.add('hidden');
+
+        cancelBtn.innerText = cancelText;
+        if (showCancel) cancelBtn.classList.remove('hidden');
+        else cancelBtn.classList.add('hidden');
+
+        confirmBtn.innerText = confirmText;
+        confirmBtn.className = `flex-1 py-3.5 px-4 rounded-xl font-black text-base shadow-lg transition-colors ${style.btnBg}`;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const setError = (errText) => {
+            if (!errText) {
+                errorEl.innerText = '';
+                errorEl.classList.add('hidden');
+            } else {
+                errorEl.innerText = errText;
+                errorEl.classList.remove('hidden');
+            }
+        };
+
+        let closed = false;
+        const cleanup = (result) => {
+            if (closed) return;
+            closed = true;
+            document.removeEventListener('keydown', keyHandler);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            fieldsEl.innerHTML = '';
+            resolve(result);
+        };
+
+        const handleConfirmClick = () => {
+            setError('');
+            if (onConfirm) {
+                const outcome = onConfirm(setError);
+                if (outcome === false) return;
+                cleanup(outcome);
+            } else {
+                cleanup(true);
+            }
+        };
+
+        const handleCancelClick = () => {
+            cleanup(showCancel ? false : true);
+        };
+
+        const keyHandler = (ev) => {
+            if (ev.key === 'Escape') {
+                ev.preventDefault();
+                handleCancelClick();
+            } else if (ev.key === 'Enter' && document.activeElement?.tagName !== 'TEXTAREA') {
+                ev.preventDefault();
+                handleConfirmClick();
+            }
+        };
+
+        confirmBtn.onclick = handleConfirmClick;
+        cancelBtn.onclick = handleCancelClick;
+        modal.onclick = (ev) => {
+            if (ev.target === modal && showCancel) handleCancelClick();
+        };
+        document.addEventListener('keydown', keyHandler);
+
+        if (onRender) {
+            onRender(setError);
+        } else {
+            const firstInput = fieldsEl.querySelector('input, select');
+            if (firstInput) {
+                firstInput.focus();
+                if (firstInput.select) firstInput.select();
+            } else {
+                confirmBtn.focus();
+            }
+        }
+    });
+}
+
+function appAlert(message, { title = 'Atención', tone = 'amber', badgeText = 'AVISO IMPORTANTE', buttonText = 'Entendido' } = {}) {
+    return showCustomDialog({
+        title,
+        message,
+        tone,
+        badgeText,
+        showCancel: false,
+        confirmText: buttonText
+    });
+}
+
+function appConfirm(message, { title = 'Confirmar Operación', tone = 'amber', badgeText = 'CONFIRMACIÓN', confirmText = 'Sí, Confirmar', cancelText = 'Cancelar' } = {}) {
+    return showCustomDialog({
+        title,
+        message,
+        tone,
+        badgeText,
+        showCancel: true,
+        confirmText,
+        cancelText
+    });
+}
+
+function appPrompt(message, {
+    title = 'Ingresar Dato',
+    tone = 'emerald',
+    badgeText = 'INGRESO DE DATOS',
+    label = '',
+    defaultValue = '',
+    inputType = 'text',
+    placeholder = '',
+    confirmText = 'Guardar',
+    cancelText = 'Cancelar',
+    validate = null
+} = {}) {
+    const stepAttr = inputType === 'number' ? 'step="any"' : '';
+    const fieldsHtml = `
+        <div>
+            ${label ? `<label for="cd-single-input" class="block text-xs font-black text-slate-700 uppercase mb-1.5">${esc(label)}</label>` : ''}
+            <input id="cd-single-input" type="${esc(inputType)}" ${stepAttr} value="${esc(defaultValue)}" placeholder="${esc(placeholder)}"
+                class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold text-slate-900 bg-slate-50">
+        </div>
+    `;
+    return showCustomDialog({
+        title,
+        message,
+        tone,
+        badgeText,
+        fieldsHtml,
+        showCancel: true,
+        confirmText,
+        cancelText,
+        onConfirm: (setError) => {
+            const val = document.getElementById('cd-single-input')?.value ?? '';
+            if (validate) {
+                const err = validate(val);
+                if (err) {
+                    setError(err);
+                    return false;
+                }
+            }
+            return val;
+        }
+    }).then(res => (res === false ? null : res));
+}
+
+function openPosItemModal(product, client, isReturn) {
+    const isKilos = product.saleType === 'kilos';
+    const unitName = isKilos ? 'kilos' : 'unidades';
+    const inCart = state.cart.filter(i => i.id === product.id)
+        .reduce((acc, i) => acc + (isKilos ? i.kilos : i.units), 0);
+    const available = parseFloat(((isKilos ? product.kilos : product.stockUnits) - inCart).toFixed(2));
+    const basePrice = getBasePrice(product);
+    const suggested = getClientPrice(client, product);
+    const priceLabel = isKilos ? 'Precio por Kilo ($)' : 'Precio por Unidad ($)';
+
+    const infoBanner = isReturn
+        ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 text-sm text-amber-950 space-y-1">
+               <p class="font-black">Comprador: ${esc(client.name)} · Disponible en bodega: ${available} ${unitName}</p>
+               <p class="text-xs font-semibold text-amber-800">Esta devolución se descuenta del total de la factura, sale del stock disponible y se registra en Gastos como pérdida.</p>
+           </div>`
+        : `<div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5 text-sm text-emerald-950">
+               <p class="font-black">Comprador: ${esc(client.name)}</p>
+               <p class="text-xs font-bold text-emerald-800 mt-0.5">Stock disponible para vender: ${available} ${unitName}${isKilos ? ` (${product.blocks || 0} bloques en bodega)` : ''}</p>
+           </div>`;
+
+    const blocksFieldHtml = isKilos
+        ? `<div>
+               <label for="cd-pos-blocks" class="block text-xs font-black text-slate-700 uppercase mb-1">Bloques físicos equivalentes</label>
+               <input id="cd-pos-blocks" type="number" min="0" step="any" value="1"
+                   class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+           </div>`
+        : '';
+
+    const savePriceCheckboxHtml = !isReturn
+        ? `<label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 cursor-pointer">
+               <input id="cd-pos-save-price" type="checkbox" class="mt-1 w-4 h-4 accent-emerald-600">
+               <span class="text-xs font-bold text-slate-700">Guardar este precio como tarifa fija de <b>${esc(client.name)}</b> para futuras ventas de este producto.</span>
+           </label>`
+        : '';
+
+    const fieldsHtml = `
+        ${infoBanner}
+        <div class="grid grid-cols-1 ${isKilos ? 'sm:grid-cols-2' : ''} gap-3">
+            <div>
+                <label for="cd-pos-qty" class="block text-xs font-black text-slate-700 uppercase mb-1">Cantidad (${unitName})</label>
+                <input id="cd-pos-qty" type="number" min="0.01" step="any" value="1"
+                    class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+            </div>
+            ${blocksFieldHtml}
+        </div>
+        <div>
+            <label for="cd-pos-price" class="block text-xs font-black text-slate-700 uppercase mb-1">${priceLabel}</label>
+            <input id="cd-pos-price" type="number" min="1" step="any" value="${suggested}"
+                class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+            <p class="text-xs text-slate-500 font-semibold mt-1">Tarifa actual del cliente: $${suggested.toLocaleString('es-CO')} · Precio base general: $${basePrice.toLocaleString('es-CO')}</p>
+        </div>
+        ${savePriceCheckboxHtml}
+        <div class="${isReturn ? 'bg-amber-950 text-amber-100' : 'bg-slate-900 text-white'} rounded-2xl p-4 flex items-center justify-between">
+            <span class="text-xs font-black uppercase tracking-wide">${isReturn ? 'Total a descontar por devolución:' : 'Subtotal de este producto:'}</span>
+            <span id="cd-pos-live-total" class="text-xl font-mono font-black ${isReturn ? 'text-amber-300' : 'text-emerald-400'}">${signedMoney(isReturn ? -suggested : suggested)}</span>
+        </div>
+    `;
+
+    return showCustomDialog({
+        title: `${isReturn ? '↩ Devolución' : 'Vender'}: ${product.name}`,
+        tone: isReturn ? 'amber' : 'emerald',
+        badgeText: isReturn ? 'DEVOLUCIÓN DE MERCANCÍA' : 'VENTA POS',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: isReturn ? 'Agregar Devolución' : 'Agregar a la Venta',
+        onRender: () => {
+            const qtyEl = document.getElementById('cd-pos-qty');
+            const priceEl = document.getElementById('cd-pos-price');
+            const saveChk = document.getElementById('cd-pos-save-price');
+            const liveTotalEl = document.getElementById('cd-pos-live-total');
+
+            const updatePreview = () => {
+                const q = parseNumericInput(qtyEl.value);
+                const pr = parseNumericInput(priceEl.value);
+                const sub = Math.round(q * pr);
+                liveTotalEl.innerText = signedMoney(isReturn ? -sub : sub);
+                if (saveChk) {
+                    saveChk.checked = (pr > 0 && pr !== suggested);
+                }
+            };
+
+            qtyEl.addEventListener('input', updatePreview);
+            priceEl.addEventListener('input', updatePreview);
+            qtyEl.focus();
+            qtyEl.select();
+        },
+        onConfirm: (setError) => {
+            const qty = parseNumericInput(document.getElementById('cd-pos-qty')?.value);
+            if (qty <= 0 || qty > available + 1e-9) {
+                setError(`Cantidad no válida. El disponible en bodega es ${available} ${unitName}.`);
+                return false;
+            }
+            const blocks = isKilos ? parseNumericInput(document.getElementById('cd-pos-blocks')?.value) : 0;
+            if (isKilos && blocks < 0) {
+                setError('La cantidad de bloques no puede ser negativa.');
+                return false;
+            }
+            const price = parseNumericInput(document.getElementById('cd-pos-price')?.value);
+            if (price <= 0) {
+                setError('El precio debe ser mayor a $0.');
+                return false;
+            }
+            const saveClientPrice = !isReturn && Boolean(document.getElementById('cd-pos-save-price')?.checked);
+            return { qty, blocks, price, saveClientPrice };
+        }
+    }).then(res => (res === false ? null : res));
+}
+
+function openAbonoModal(debt) {
+    const saldo = Math.max(0, debt.totalAmount - debt.paidAmount);
+    const fieldsHtml = `
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-1">
+            <p class="text-sm font-black text-emerald-950">Cliente: ${esc(debt.clientName)}</p>
+            <p class="text-xs font-semibold text-slate-600">Factura del ${esc(debt.date)} · ${esc(debt.concept)}</p>
+            <p class="text-base font-black text-amber-800 font-mono pt-1">Saldo pendiente: $${saldo.toLocaleString('es-CO')}</p>
+        </div>
+        <div>
+            <label for="cd-abono-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor del Abono ($)</label>
+            <input id="cd-abono-amount" type="number" min="1" max="${saldo}" step="any" value="${saldo}"
+                class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+        </div>
+        <div>
+            <label for="cd-abono-method" class="block text-xs font-black text-slate-700 uppercase mb-1">Método de Ingreso del Dinero</label>
+            <select id="cd-abono-method" class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-base font-bold bg-slate-50">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Nequi">Nequi</option>
+            </select>
+        </div>
+    `;
+
+    return showCustomDialog({
+        title: 'Registrar Abono a Factura',
+        tone: 'emerald',
+        badgeText: 'CUENTAS POR COBRAR',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Confirmar Abono',
+        onConfirm: (setError) => {
+            const abono = parseNumericInput(document.getElementById('cd-abono-amount')?.value);
+            if (isNaN(abono) || abono <= 0) {
+                setError('Ingresa un valor válido mayor a $0.');
+                return false;
+            }
+            if (abono > saldo) {
+                setError(`El abono no puede superar el saldo pendiente ($${saldo.toLocaleString('es-CO')}).`);
+                return false;
+            }
+            const method = document.getElementById('cd-abono-method')?.value || 'Efectivo';
+            return { abono, method };
+        }
+    }).then(res => (res === false ? null : res));
+}
+
+function openEditMilkModal(log) {
+    const paidBanner = log.paid
+        ? `<p class="text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 rounded-xl px-3 py-2 mt-2">Este registro ya estaba Liquidado: al cambiar los litros se recalculará automáticamente el pago y el gasto.</p>`
+        : '';
+
+    const fieldsHtml = `
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
+            <p class="text-sm font-black text-sky-950">Proveedor: ${esc(log.providerName)}</p>
+            <p class="text-xs font-bold text-slate-600 mt-0.5">Fecha de entrega: ${esc(log.date)} · Litros actuales: <span class="font-mono text-sky-900">${log.liters} L</span></p>
+            ${paidBanner}
+        </div>
+        <div>
+            <label for="cd-milk-liters" class="block text-xs font-black text-slate-700 uppercase mb-1">Litros Correctos (L)</label>
+            <input id="cd-milk-liters" type="number" min="0.1" step="any" value="${log.liters}"
+                class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+            <p class="text-xs text-slate-500 mt-1">Ej: si entraron ${log.liters} L y vendiste 20 L por fuera, escribe ${Math.max(0, log.liters - 20)}.</p>
+        </div>
+        <div>
+            <label for="cd-milk-note" class="block text-xs font-black text-slate-700 uppercase mb-1">Motivo del cambio o destino de los litros</label>
+            <input id="cd-milk-note" type="text" placeholder="Ej: Se vendieron 20 L a Don Carlos"
+                class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-base font-semibold bg-slate-50">
+        </div>
+    `;
+
+    return showCustomDialog({
+        title: 'Corregir Litros de Acopio',
+        tone: 'amber',
+        badgeText: 'AJUSTE DE ACOPIO',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Guardar Corrección',
+        onConfirm: (setError) => {
+            const liters = parseNumericInput(document.getElementById('cd-milk-liters')?.value);
+            if (!(liters > 0)) {
+                setError('Los litros deben ser mayores a 0. Si no entró leche ese día, usa el botón Eliminar.');
+                return false;
+            }
+            if (liters === log.liters) {
+                setError('La cantidad ingresada es igual a la actual. Cambia el valor o pulsa Cancelar.');
+                return false;
+            }
+            const note = (document.getElementById('cd-milk-note')?.value || '').trim();
+            return { liters, note };
+        }
+    }).then(res => (res === false ? null : res));
+}
 
 function getLocalDateString() {
     const now = new Date();
@@ -341,11 +803,15 @@ function saveData() {
 
     update(ref(db, currentWorkspaceKey), changes).catch((error) => {
         console.error("Error al sincronizar con Firebase:", error);
-        alert("⚠️ No se pudo guardar en la nube. Revisa tu conexión: el último cambio podría no haberse guardado.");
+        appAlert("No se pudo guardar en la nube. Revisa tu conexión: el último cambio podría no haberse guardado.", {
+            title: "Error de Conexión",
+            tone: "red"
+        });
     });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    ensureCustomDialogDOM();
     if (window.lucide) lucide.createIcons();
     updateDateDisplay();
 
@@ -508,7 +974,10 @@ async function handleAuthSubmit(e) {
 
         if (isRegisterMode) {
             if (existingUser) {
-                alert("⚠️ Este correo ya está registrado. Cambia a la pestaña 'Iniciar Sesión' para ingresar con tu clave.");
+                await appAlert("Este correo ya está registrado. Cambia a la pestaña 'Iniciar Sesión' para ingresar con tu clave.", {
+                    title: "Correo Ya Registrado",
+                    tone: "amber"
+                });
                 switchAuthTab('login');
                 return;
             }
@@ -525,7 +994,10 @@ async function handleAuthSubmit(e) {
             if (role === 'conductor') {
                 const ownerEmail = rawInput.toLowerCase();
                 if (!ownerEmail) {
-                    alert("⚠️ Escribe el correo del Dueño de la empresa donde trabajas.");
+                    await appAlert("Escribe el correo del Dueño de la empresa donde trabajas.", {
+                        title: "Dato Requerido",
+                        tone: "amber"
+                    });
                     return;
                 }
 
@@ -536,7 +1008,10 @@ async function handleAuthSubmit(e) {
                 } else {
                     const ownerUser = await fetchRegisteredUser(ownerEmail);
                     if (!ownerUser || ownerUser.role !== 'admin') {
-                        alert("⚠️ No existe ningún Dueño registrado con ese correo. Verifica el correo del dueño e intenta de nuevo.");
+                        await appAlert("No existe ningún Dueño registrado con ese correo. Verifica el correo del dueño e intenta de nuevo.", {
+                            title: "Dueño No Encontrado",
+                            tone: "red"
+                        });
                         return;
                     }
                     workspaceKey = getOwnerWorkspaceKey(ownerEmail);
@@ -545,7 +1020,10 @@ async function handleAuthSubmit(e) {
                 }
             } else {
                 if (!rawInput && email !== PRIMARY_OWNER_EMAIL) {
-                    alert("⚠️ Escribe el nombre de tu Empresa o Quesera para crear tu cuenta independiente.");
+                    await appAlert("Escribe el nombre de tu Empresa o Quesera para crear tu cuenta independiente.", {
+                        title: "Nombre de Empresa Requerido",
+                        tone: "amber"
+                    });
                     return;
                 }
                 const resolved = resolveWorkspaceForOwner(email, rawInput);
@@ -569,7 +1047,10 @@ async function handleAuthSubmit(e) {
         } else {
             if (existingUser) {
                 if (!(await verifyAndUpgradePassword(existingUser, password))) {
-                    alert("❌ Contraseña incorrecta para este correo. Verifica e intenta nuevamente.");
+                    await appAlert("Contraseña incorrecta para este correo. Verifica e intenta nuevamente.", {
+                        title: "Acceso Denegado",
+                        tone: "red"
+                    });
                     return;
                 }
                 if (existingUser.role === 'admin') {
@@ -600,11 +1081,17 @@ async function handleAuthSubmit(e) {
                 return;
             }
 
-            alert("⚠️ Este correo no está registrado. Toca la pestaña 'Registrarse' para crear tu cuenta nueva.");
+            await appAlert("Este correo no está registrado. Toca la pestaña 'Registrarse' para crear tu cuenta nueva.", {
+                title: "Cuenta No Registrada",
+                tone: "amber"
+            });
         }
     } catch (err) {
         console.error("Error de autenticación:", err);
-        alert("⚠️ No se pudo conectar con Firebase. Revisa tu conexión a internet e intenta de nuevo.");
+        await appAlert("No se pudo conectar con la nube. Revisa tu conexión a internet e intenta de nuevo.", {
+            title: "Sin Conexión",
+            tone: "red"
+        });
     } finally {
         if (authBtn) {
             authBtn.disabled = false;
@@ -719,7 +1206,13 @@ function removeClientPrice(clientId, productId) {
 
 function editClient() {
     const client = getSelectedClient();
-    if (!client) { alert("⚠️ Primero selecciona un comprador en la lista."); return; }
+    if (!client) {
+        appAlert("Primero selecciona un comprador en la lista antes de editar.", {
+            title: "Selecciona un Comprador",
+            tone: "amber"
+        });
+        return;
+    }
     editingClientId = client.id;
     document.getElementById('new-client-name').value = client.name;
     const phoneEl = document.getElementById('new-client-phone');
@@ -732,17 +1225,32 @@ function editClient() {
     document.getElementById('new-client-form').classList.remove('hidden');
 }
 
-function deleteClient() {
+async function deleteClient() {
     const client = getSelectedClient();
-    if (!client) { alert("⚠️ Primero selecciona un comprador en la lista."); return; }
+    if (!client) {
+        await appAlert("Primero selecciona un comprador en la lista antes de eliminarlo.", {
+            title: "Selecciona un Comprador",
+            tone: "amber"
+        });
+        return;
+    }
     const saldo = state.clientDebts
         .filter(d => d.clientId === client.id)
         .reduce((acc, d) => acc + Math.max(0, d.totalAmount - d.paidAmount), 0);
     if (saldo > 0) {
-        alert(`⚠️ ${client.name} todavía debe $${saldo.toLocaleString('es-CO')}. Cobra o ajusta esa deuda antes de eliminarlo.`);
+        await appAlert(`${client.name} todavía tiene un saldo pendiente de $${saldo.toLocaleString('es-CO')}. Cobra o ajusta esa deuda antes de eliminarlo.`, {
+            title: "Comprador con Saldo Pendiente",
+            tone: "amber"
+        });
         return;
     }
-    if (!confirm(`¿Eliminar a ${client.name}? Sus ventas y facturas pagadas se conservan en el historial.`)) return;
+    const ok = await appConfirm(`¿Eliminar al comprador "${client.name}"?\n\nSus ventas y facturas pagadas anteriores se conservan en el historial.`, {
+        title: "Eliminar Comprador",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
     state.clients = state.clients.filter(c => c.id !== client.id);
     saveData();
     renderClientSelect();
@@ -796,16 +1304,29 @@ function updateZoneSuggestionsAndFilter() {
     }
 }
 
-function saveClient() {
+async function saveClient() {
     const name = document.getElementById('new-client-name').value.trim();
     const phoneEl = document.getElementById('new-client-phone');
     const phone = phoneEl ? phoneEl.value.trim() : '';
     const zoneEl = document.getElementById('new-client-zone');
     const zone = normalizeZoneText(zoneEl ? zoneEl.value : '');
-    if (!name) { alert("⚠️ Escribe el nombre del comprador o local."); return; }
+    if (!name) {
+        await appAlert("Escribe el nombre del comprador o local comercial.", {
+            title: "Nombre Requerido",
+            tone: "amber"
+        });
+        return;
+    }
 
     const duplicate = state.clients.find(c => c.id !== editingClientId && c.name.trim().toLowerCase() === name.toLowerCase());
-    if (duplicate && !confirm(`Ya existe un comprador llamado "${duplicate.name}". ¿Crear otro igual?`)) return;
+    if (duplicate) {
+        const ok = await appConfirm(`Ya existe un comprador llamado "${duplicate.name}".\n\n¿Deseas crear otro registro con el mismo nombre?`, {
+            title: "Comprador Duplicado",
+            tone: "amber",
+            confirmText: "Sí, Crear Igual"
+        });
+        if (!ok) return;
+    }
 
     let target;
     if (editingClientId) {
@@ -884,7 +1405,7 @@ function renderPastDebtClientSelect() {
     rebuildSelect(select, clientOptionsHtml('-- Selecciona cliente --'));
 }
 
-function addPastDebt(e) {
+async function addPastDebt(e) {
     e.preventDefault();
     const clientId = document.getElementById('past-debt-client-select').value;
     const dateVal = document.getElementById('past-debt-date').value;
@@ -892,7 +1413,10 @@ function addPastDebt(e) {
     const amount = parseFloat(document.getElementById('past-debt-amount').value) || 0;
 
     if (!clientId || !dateVal || !concept || amount <= 0) {
-        alert("⚠️ Por favor completa todos los campos correctamente.");
+        await appAlert("Completa cliente, fecha, concepto y un valor mayor a $0.", {
+            title: "Datos Incompletos",
+            tone: "amber"
+        });
         return;
     }
 
@@ -918,7 +1442,11 @@ function addPastDebt(e) {
 
     renderClientAccountsTable();
     renderMonthlyBalance();
-    alert("✅ Deuda histórica registrada con éxito.");
+    await appAlert(`Saldo anterior de $${amount.toLocaleString('es-CO')} registrado para ${client.name}.`, {
+        title: "Deuda Registrada",
+        tone: "emerald",
+        badgeText: "REGISTRO EXITOSO"
+    });
 }
 
 function toggleDebtDetails(debtId) {
@@ -1102,26 +1630,14 @@ function renderClientAccountsTable() {
     document.getElementById('stat-clients-debtors').innerText = debtorsSet.size;
 }
 
-function promptPaySpecificDebt(debtId) {
+async function promptPaySpecificDebt(debtId) {
     const debt = state.clientDebts.find(d => d.id === debtId);
     if (!debt) return;
-    const saldo = debt.totalAmount - debt.paidAmount;
 
-    const inputAbono = prompt(`Abonar a factura de ${debt.clientName} (${debt.date} - ${debt.concept})\nSaldo pendiente de esta factura: $${saldo.toLocaleString('es-CO')}\n\nIngresa el valor del abono:`, saldo);
-    if (inputAbono === null) return;
-    const abono = parseFloat(inputAbono);
-    if (isNaN(abono) || abono <= 0) {
-        alert("⚠️ Ingresa un valor válido mayor a 0.");
-        return;
-    }
-    if (abono > saldo) {
-        alert(`⚠️ El abono no puede superar el saldo pendiente de esta factura ($${saldo.toLocaleString('es-CO')}).`);
-        return;
-    }
+    const result = await openAbonoModal(debt);
+    if (!result) return;
 
-    const metRaw = prompt("Método de ingreso del abono (Efectivo / Nequi):", "Efectivo");
-    if (metRaw === null) return;
-    const metP = /nequi/i.test(metRaw) ? 'Nequi' : 'Efectivo';
+    const { abono, method: metP } = result;
 
     debt.paidAmount = Math.min(debt.totalAmount, debt.paidAmount + abono);
     if (debt.paidAmount >= debt.totalAmount) {
@@ -1146,14 +1662,19 @@ function promptPaySpecificDebt(debtId) {
     renderMonthlyBalance();
 }
 
-function deleteDebtRecord(id) {
-    if (confirm("¿Eliminar este registro de cuenta por cobrar?\n\nSi vino de una venta y quieres devolver el stock, usa 'Anular' en Historial de Ventas / Caja.")) {
-        expandedDebtIds.delete(id);
-        state.clientDebts = state.clientDebts.filter(d => d.id !== id);
-        saveData();
-        renderClientAccountsTable();
-        renderMonthlyBalance();
-    }
+async function deleteDebtRecord(id) {
+    const ok = await appConfirm("¿Eliminar este registro de cuenta por cobrar?\n\nSi vino de una venta y quieres devolver el stock a bodega, usa el botón 'Anular' en Historial Caja.", {
+        title: "Eliminar Cuenta por Cobrar",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
+    expandedDebtIds.delete(id);
+    state.clientDebts = state.clientDebts.filter(d => d.id !== id);
+    saveData();
+    renderClientAccountsTable();
+    renderMonthlyBalance();
 }
 
 function addExpense(e) {
@@ -1163,7 +1684,10 @@ function addExpense(e) {
     const amount = parseFloat(document.getElementById('exp-amount-entry').value) || 0;
 
     if (!date || !name || amount <= 0) {
-        alert("⚠️ Completa fecha, concepto y un valor mayor a 0.");
+        appAlert("Completa la fecha, el concepto y un valor mayor a $0.", {
+            title: "Datos Incompletos",
+            tone: "amber"
+        });
         return;
     }
 
@@ -1201,23 +1725,34 @@ function renderExpensesTable() {
     });
 }
 
-function deleteExpense(id) {
+async function deleteExpense(id) {
     const target = state.expenses.find(exp => exp.id === id);
     if (target && (target.returnId || target.txId)) {
-        alert("↩ Esta pérdida por devolución viene de una venta registrada en POS. Para deshacerla usa 'Anular' en 'Historial Caja', así también se devuelve el stock a bodega.");
+        await appAlert("Esta pérdida por devolución viene de una venta registrada en POS. Para deshacerla usa 'Anular' en 'Historial Caja', así también se devuelve el stock a bodega.", {
+            title: "Registro Vinculado a Venta",
+            tone: "amber"
+        });
         return;
     }
     if (target && (target.paymentId || target.name.startsWith('Pago Quincena Leche'))) {
-        alert("🥛 Este egreso corresponde a un pago de leche. Para revertirlo usa el botón 'Anular Pago' en Módulo 4 → Historial de Pagos, así también se desbloquean los litros.");
+        await appAlert("Este egreso corresponde a un pago de leche. Para revertirlo usa el botón 'Anular Pago' en Módulo 4 → Historial de Pagos, así también se desbloquean los litros.", {
+            title: "Registro Vinculado a Acopio",
+            tone: "amber"
+        });
         return;
     }
-    if (confirm("¿Eliminar gasto?")) {
-        state.expenses = state.expenses.filter(exp => exp.id !== id);
-        saveData();
-        renderExpensesTable();
-        renderSalesHistory();
-        renderMonthlyBalance();
-    }
+    const ok = await appConfirm(`¿Eliminar el gasto "${target ? target.name : ''}" por $${target ? target.amount.toLocaleString('es-CO') : '0'}?`, {
+        title: "Eliminar Gasto",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
+    state.expenses = state.expenses.filter(exp => exp.id !== id);
+    saveData();
+    renderExpensesTable();
+    renderSalesHistory();
+    renderMonthlyBalance();
 }
 
 function switchMilkTab(tabName) {
@@ -1314,7 +1849,7 @@ function renderProvidersTable() {
     });
 }
 
-function payProviderQuincena(providerId) {
+async function payProviderQuincena(providerId) {
     const prov = state.milkProviders.find(p => p.id === providerId);
     if (!prov) return;
 
@@ -1324,9 +1859,20 @@ function payProviderQuincena(providerId) {
     });
 
     const totalToPay = totalLiters * prov.pricePerLiter;
-    if (totalToPay <= 0) return;
+    if (totalToPay <= 0) {
+        await appAlert(`${prov.name} no tiene litros pendientes por pagar en este momento.`, {
+            title: "Sin Saldo Pendiente",
+            tone: "sky"
+        });
+        return;
+    }
 
-    if (!confirm(`¿Pagar quincena a ${prov.name} por $${totalToPay.toLocaleString('es-CO')} (${totalLiters} L)?`)) return;
+    const ok = await appConfirm(`¿Confirmar el pago de quincena a ${prov.name}?\n\n• Total litros: ${totalLiters} L\n• Tarifa por litro: $${prov.pricePerLiter.toLocaleString('es-CO')}\n• Total a pagar: $${totalToPay.toLocaleString('es-CO')}\n\nEste pago se descontará automáticamente en Gastos y Balance Mensual.`, {
+        title: "Pagar Quincena de Leche",
+        tone: "emerald",
+        confirmText: "Registrar Pago"
+    });
+    if (!ok) return;
 
     const paymentDate = getLocalDateString();
     const paymentId = Date.now();
@@ -1416,7 +1962,7 @@ function renderMilkPaymentsTable() {
     });
 }
 
-function deleteMilkPayment(id) {
+async function deleteMilkPayment(id) {
     const payment = state.milkPayments.find(p => p.id === id);
     if (!payment) return;
 
@@ -1424,7 +1970,12 @@ function deleteMilkPayment(id) {
         `• Los litros vuelven a quedar pendientes por pagar.\n` +
         `• Se desbloquean en "Registro Diario de Litros" por si necesitas editarlos o eliminarlos.\n` +
         `• Se elimina el egreso en gastos y balance.`;
-    if (!confirm(msg)) return;
+    const ok = await appConfirm(msg, {
+        title: "Anular Pago a Proveedor",
+        tone: "red",
+        confirmText: "Sí, Anular Pago"
+    });
+    if (!ok) return;
 
     state.dailyMilkLogs = state.dailyMilkLogs.map(log => {
         const matchesById = log.paymentId && log.paymentId === payment.id;
@@ -1460,34 +2011,52 @@ function deleteMilkPayment(id) {
     renderMonthlyBalance();
 }
 
-function editProviderPrice(id) {
+async function editProviderPrice(id) {
     const prov = state.milkProviders.find(p => p.id === id);
     if (!prov) return;
-    const np = prompt(`Nuevo precio por litro para ${prov.name}:`, prov.pricePerLiter);
-    if (np !== null && !isNaN(np)) {
-        prov.pricePerLiter = parseFloat(np);
-        saveData();
-        renderMilkProvidersSelect();
-        renderProvidersTable();
-        renderDailyMilkTable();
-    }
+
+    const np = await appPrompt(`Actualiza el valor pagado por litro de leche para este proveedor:`, {
+        title: `Tarifa: ${prov.name}`,
+        tone: "amber",
+        badgeText: "CAMBIO DE TARIFA",
+        label: "Nuevo precio por litro ($)",
+        defaultValue: String(prov.pricePerLiter),
+        inputType: "number",
+        confirmText: "Actualizar Tarifa",
+        validate: (val) => (parseNumericInput(val) > 0 ? '' : 'Ingresa un precio válido mayor a $0.')
+    });
+    if (np === null) return;
+
+    prov.pricePerLiter = parseNumericInput(np);
+    saveData();
+    renderMilkProvidersSelect();
+    renderProvidersTable();
+    renderDailyMilkTable();
 }
 
-function deleteProvider(id) {
+async function deleteProvider(id) {
     const pendingLiters = state.dailyMilkLogs
         .filter(l => l.providerId === id && !l.paid)
         .reduce((acc, l) => acc + (Number(l.liters) || 0), 0);
     if (pendingLiters > 0) {
-        alert(`⚠️ Este proveedor tiene ${pendingLiters} litros sin pagar. Primero usa "Pagar" (o cierra la quincena) y luego lo puedes eliminar.`);
+        await appAlert(`Este proveedor tiene ${pendingLiters} litros sin pagar. Primero usa 'Pagar' (o cierra la quincena) y luego lo puedes eliminar.`, {
+            title: "Litros Pendientes por Pagar",
+            tone: "amber"
+        });
         return;
     }
-    if (confirm("¿Eliminar proveedor? Su historial de litros se conserva para los costos.")) {
-        state.milkProviders = state.milkProviders.filter(p => p.id !== id);
-        saveData();
-        renderMilkProvidersSelect();
-        renderProvidersTable();
-        renderDailyMilkTable();
-    }
+    const ok = await appConfirm("¿Eliminar este proveedor?\n\nSu historial de entregas anteriores se conserva para los cálculos de costos.", {
+        title: "Eliminar Proveedor",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
+    state.milkProviders = state.milkProviders.filter(p => p.id !== id);
+    saveData();
+    renderMilkProvidersSelect();
+    renderProvidersTable();
+    renderDailyMilkTable();
 }
 
 function addDailyMilk(e) {
@@ -1633,17 +2202,25 @@ function renderDailyMilkTable() {
     });
 }
 
-function deleteDailyMilk(id) {
+async function deleteDailyMilk(id) {
     const log = state.dailyMilkLogs.find(l => l.id === id);
     if (!log) return;
     if (log.paid && state.currentUserRole === 'conductor') {
-        alert("⚠️ Este registro ya fue liquidado (pagado) y solo el dueño puede modificarlo.");
+        await appAlert("Este registro ya fue liquidado (pagado) y solo el dueño puede modificarlo.", {
+            title: "Registro Liquidado",
+            tone: "amber"
+        });
         return;
     }
     const confirmMsg = log.paid
-        ? `⚠️ Este registro de ${log.liters} L de ${log.providerName} (${log.date}) ya estaba marcado como LIQUIDADO.\n\n¿Eliminarlo de todas formas?\n• Se restará de los litros del día y del Módulo 5 (Rendimiento).\n• Se ajustará o anulará automáticamente el pago y gasto asociado.`
-        : "¿Eliminar registro?";
-    if (!confirm(confirmMsg)) return;
+        ? `Este registro de ${log.liters} L de ${log.providerName} (${log.date}) ya estaba marcado como LIQUIDADO.\n\n¿Eliminarlo de todas formas?\n• Se restará de los litros del día y del Módulo 5 (Rendimiento).\n• Se ajustará o anulará automáticamente el pago y gasto asociado.`
+        : `¿Eliminar la entrega de ${log.liters} L de ${log.providerName} (${log.date})?`;
+    const ok = await appConfirm(confirmMsg, {
+        title: log.paid ? "Eliminar Registro Liquidado" : "Eliminar Entrega de Leche",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
 
     state.milkEditLog.unshift({
         id: Date.now(), at: new Date().toISOString(), type: 'eliminado', entregaDate: log.date,
@@ -1695,35 +2272,31 @@ function deleteDailyMilk(id) {
     }
 }
 
-function editDailyMilk(id) {
+async function editDailyMilk(id) {
     if (state.currentUserRole === 'conductor') {
-        alert("⚠️ Solo el dueño puede corregir los litros.");
+        await appAlert("Solo el dueño puede corregir los litros registrados.", {
+            title: "Permiso Restringido",
+            tone: "amber"
+        });
         return;
     }
     const log = state.dailyMilkLogs.find(l => l.id === id);
     if (!log) return;
 
-    const paidNotice = log.paid ? "\n⚠️ Nota: este registro ya estaba Liquidado; el pago y el gasto se recalcularán automáticamente." : "";
-    const input = prompt(`${log.providerName} · ${log.date}\nLitros registrados: ${log.liters}${paidNotice}\n\nEscribe los litros CORRECTOS.\n(Ej: si entraron ${log.liters} y vendiste 20 por otro lado, escribe ${Math.max(0, log.liters - 20)})`, log.liters);
-    if (input === null) return;
-    const liters = parseFloat(String(input).trim().replace(',', '.'));
-    if (!(liters > 0)) {
-        alert("⚠️ Los litros deben ser mayores a 0. Si no entró leche ese día, elimina el registro.");
-        return;
-    }
-    if (liters === log.liters) return;
-    const note = prompt("¿A quién se los diste o por qué cambias los litros?\nEj: se los vendí a Don Carlos.\n(Queda en el historial de cambios, abajo.)", "");
-    if (note === null) return;
+    const result = await openEditMilkModal(log);
+    if (!result) return;
 
+    const { liters, note } = result;
     const oldLiters = log.liters;
+
     state.milkEditLog.unshift({
         id: Date.now(), at: new Date().toISOString(), type: 'editado', entregaDate: log.date,
         providerId: log.providerId, providerName: log.providerName,
-        before: oldLiters, after: liters, note: note.trim(), by: state.currentUserEmail || ''
+        before: oldLiters, after: liters, note, by: state.currentUserEmail || ''
     });
     if (log.originalLiters === undefined) log.originalLiters = oldLiters;
     log.liters = liters;
-    log.editNote = note.trim();
+    log.editNote = note;
     log.editedAt = getLocalDateString();
     log.editedBy = state.currentUserEmail || '';
 
@@ -1762,15 +2335,20 @@ function editDailyMilk(id) {
     }
 }
 
-function resetQuincena() {
+async function resetQuincena() {
     if (state.currentUserRole === 'conductor') return;
-    if (confirm("¿Cerrar la quincena? Los litros pendientes dejan de sumar al acumulado (quedan en el historial). Esto NO registra ningún pago: usa 'Pagar' en cada proveedor para pagar.")) {
-        const closeDate = getLocalDateString();
-        state.dailyMilkLogs = state.dailyMilkLogs.map(log => log.paid ? log : { ...log, paid: true, paidDate: closeDate });
-        saveData();
-        renderDailyMilkTable();
-        renderProvidersTable();
-    }
+    const ok = await appConfirm("¿Cerrar la quincena sin registrar pago?\n\nLos litros pendientes dejan de sumar al acumulado (se conservan en el historial). Esto NO registra ningún gasto: usa el botón 'Pagar' en cada proveedor para pagar.", {
+        title: "Cerrar Quincena sin Pagar",
+        tone: "amber",
+        confirmText: "Sí, Cerrar Quincena"
+    });
+    if (!ok) return;
+
+    const closeDate = getLocalDateString();
+    state.dailyMilkLogs = state.dailyMilkLogs.map(log => log.paid ? log : { ...log, paid: true, paidDate: closeDate });
+    saveData();
+    renderDailyMilkTable();
+    renderProvidersTable();
 }
 
 function parseNumericInput(rawVal) {
@@ -2172,23 +2750,23 @@ function addYieldLog(e) {
     const salePricePerUnit = parseNumericInput(document.getElementById('yield-sale-price').value);
 
     if (!date || !productName) {
-        alert("⚠️ Selecciona la fecha y escribe el nombre del producto.");
+        appAlert("Selecciona la fecha y escribe el nombre del producto.", { title: "Datos Incompletos", tone: "amber" });
         return;
     }
     if (liters <= 0) {
-        alert("⚠️ Ingresa una cantidad válida de litros utilizados.");
+        appAlert("Ingresa una cantidad válida de litros utilizados.", { title: "Litros Inválidos", tone: "amber" });
         return;
     }
     if (milkCost <= 0) {
-        alert("⚠️ El costo de la leche debe ser mayor a $0.");
+        appAlert("El costo de la leche debe ser mayor a $0.", { title: "Costo Inválido", tone: "amber" });
         return;
     }
     if (totalWeight <= 0) {
-        alert("⚠️ Ingresa el peso o cantidad total obtenida del lote.");
+        appAlert("Ingresa el peso o cantidad total obtenida del lote.", { title: "Producción Requerida", tone: "amber" });
         return;
     }
     if (salePricePerUnit <= 0) {
-        alert("⚠️ Ingresa el precio de venta por unidad/kilo/libra.");
+        appAlert("Ingresa el precio de venta por unidad, kilo o libra.", { title: "Precio Requerido", tone: "amber" });
         return;
     }
 
@@ -2200,7 +2778,10 @@ function addYieldLog(e) {
         const remainingLiters = totalLitersDay - usedLitersDay;
 
         if (liters > remainingLiters + 0.001) {
-            alert(`⚠️ Solo quedan ${remainingLiters} litros disponibles para el día ${date}.`);
+            appAlert(`Solo quedan ${remainingLiters} litros disponibles para el día ${date}.`, {
+                title: "Litros Insuficientes",
+                tone: "amber"
+            });
             return;
         }
     }
@@ -2330,14 +2911,19 @@ function renderYieldTable() {
     }
 }
 
-function deleteYieldLog(id) {
-    if (confirm("¿Eliminar este registro de rendimiento? Se liberarán los litros para esa fecha.")) {
-        state.yieldLogs = state.yieldLogs.filter(y => y.id !== id);
-        saveData();
-        renderYieldTable();
-        onYieldDateChange();
-        updateYieldLivePreview();
-    }
+async function deleteYieldLog(id) {
+    const ok = await appConfirm("¿Eliminar este registro de rendimiento?\n\nSe volverán a liberar los litros utilizados para esa fecha.", {
+        title: "Eliminar Registro de Rendimiento",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
+    state.yieldLogs = state.yieldLogs.filter(y => y.id !== id);
+    saveData();
+    renderYieldTable();
+    onYieldDateChange();
+    updateYieldLivePreview();
 }
 
 function handleSaleTypeChange() {
@@ -2365,7 +2951,10 @@ function addDailyProduction(e) {
     const date = document.getElementById('prod-date-entry').value;
 
     if (!productName || price <= 0 || !date) {
-        alert("⚠️ Completa la fecha, el nombre del producto y un precio base mayor a 0.");
+        appAlert("Completa la fecha, el nombre del producto y un precio base mayor a $0.", {
+            title: "Datos Incompletos",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2375,7 +2964,7 @@ function addDailyProduction(e) {
         const blocks = parseFloat(document.getElementById('prod-blocks-entry').value) || 0;
         const kilos = parseFloat(document.getElementById('prod-kilos-entry').value) || 0;
         if (kilos <= 0) {
-            alert("⚠️ Ingresa el peso total en kilos (mayor a 0).");
+            appAlert("Ingresa el peso total en kilos (mayor a 0).", { title: "Kilos Requeridos", tone: "amber" });
             return;
         }
 
@@ -2391,7 +2980,7 @@ function addDailyProduction(e) {
     } else {
         const stockUnits = parseFloat(document.getElementById('prod-units-entry').value) || 0;
         if (stockUnits <= 0) {
-            alert("⚠️ Ingresa la cantidad de unidades (mayor a 0).");
+            appAlert("Ingresa la cantidad de unidades (mayor a 0).", { title: "Unidades Requeridas", tone: "amber" });
             return;
         }
 
@@ -2441,26 +3030,40 @@ function renderInventoryTable() {
     });
 }
 
-function deleteProduct(id) {
-    if (confirm("¿Eliminar producto?")) {
-        state.products = state.products.filter(p => p.id !== id);
-        saveData();
-        renderInventoryTable();
-        renderProductsPOS();
-    }
+async function deleteProduct(id) {
+    const p = state.products.find(item => item.id === id);
+    const ok = await appConfirm(`¿Eliminar el producto "${p ? p.name : ''}" del inventario?\n\nLas ventas anteriores de este producto se conservan en el historial.`, {
+        title: "Eliminar Producto",
+        tone: "red",
+        confirmText: "Sí, Eliminar"
+    });
+    if (!ok) return;
+
+    state.products = state.products.filter(item => item.id !== id);
+    saveData();
+    renderInventoryTable();
+    renderProductsPOS();
 }
 
-function editProductPrice(id) {
+async function editProductPrice(id) {
     const p = state.products.find(item => item.id === id);
     if (!p) return;
     const cur = p.saleType === 'kilos' ? p.pricePerKg : p.pricePerUnit;
-    const np = prompt(`Nuevo precio base para ${p.name}:`, cur);
+    const unitLabel = p.saleType === 'kilos' ? 'por Kilo' : 'por Unidad';
+
+    const np = await appPrompt(`Actualiza el precio base general ${unitLabel} de este producto:`, {
+        title: `Precio Base: ${p.name}`,
+        tone: "amber",
+        badgeText: "ACTUALIZAR PRECIO BASE",
+        label: `Nuevo precio base ${unitLabel} ($)`,
+        defaultValue: String(cur),
+        inputType: "number",
+        confirmText: "Guardar Precio",
+        validate: (val) => (parseNumericInput(val) > 0 ? '' : 'Ingresa un precio válido mayor a $0.')
+    });
     if (np === null) return;
+
     const newPrice = parseNumericInput(np);
-    if (newPrice <= 0) {
-        alert("⚠️ Ingresa un precio válido mayor a 0.");
-        return;
-    }
     if (p.saleType === 'kilos') p.pricePerKg = newPrice;
     else p.pricePerUnit = newPrice;
     saveData();
@@ -2589,13 +3192,16 @@ function onClientSelectChange() {
     renderCart();
 }
 
-function promptSellProduct(productId) {
+async function promptSellProduct(productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
 
     const client = getSelectedClient();
     if (!client) {
-        alert("⚠️ Primero selecciona el comprador (paso 1): cada comprador tiene su propio precio.");
+        await appAlert("Primero selecciona el comprador en el paso 1: cada comprador tiene su propia tarifa.", {
+            title: "Selecciona un Comprador",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2605,39 +3211,26 @@ function promptSellProduct(productId) {
     const available = (isKilos ? product.kilos : product.stockUnits) - inCart;
     const unitName = isKilos ? 'kilos' : 'unidades';
 
-    const inputQty = prompt(`¿Cuántos ${unitName} de "${product.name}" vas a vender a ${client.name}? (Disponible: ${available})`, "1");
-    if (inputQty === null) return;
-    const qty = parseNumericInput(inputQty);
-    if (qty <= 0 || qty > available) {
-        alert(`⚠️ Cantidad no válida. Disponible: ${available} ${unitName}.`);
+    if (available <= 0) {
+        await appAlert(`Ya agregaste todo el stock disponible de "${product.name}" (${available} ${unitName}).`, {
+            title: "Sin Stock Disponible",
+            tone: "amber"
+        });
         return;
     }
 
-    let blocks = 0;
-    if (isKilos) {
-        const inputBlocks = prompt(`¿Cuántos bloques físicos equivalentes se entregan? (Stock: ${product.blocks || 0} blq):`, "1");
-        blocks = inputBlocks !== null ? parseNumericInput(inputBlocks) : 0;
-    }
+    const result = await openPosItemModal(product, client, false);
+    if (!result) return;
 
+    const { qty, blocks, price, saveClientPrice } = result;
     const basePrice = getBasePrice(product);
-    const suggested = getClientPrice(client, product);
-    const priceLabel = isKilos ? 'por kilo' : 'por unidad';
-    const inputPrice = prompt(`Precio ${priceLabel} para ${client.name}\n(Precio base: $${basePrice.toLocaleString('es-CO')})`, suggested);
-    if (inputPrice === null) return;
-    const price = parseNumericInput(inputPrice);
-    if (price <= 0) {
-        alert("⚠️ El precio debe ser mayor a 0.");
-        return;
-    }
 
-    if (price !== suggested) {
-        if (confirm(`¿Guardar $${price.toLocaleString('es-CO')} como precio de ${client.name} para "${product.name}"?\n\nAceptar = queda guardado para próximas ventas.\nCancelar = solo aplica a esta venta.`)) {
-            client.prices = client.prices || {};
-            if (price === basePrice) delete client.prices['p_' + product.id];
-            else client.prices['p_' + product.id] = price;
-            saveData();
-            renderProductsPOS();
-        }
+    if (saveClientPrice) {
+        client.prices = client.prices || {};
+        if (price === basePrice) delete client.prices['p_' + product.id];
+        else client.prices['p_' + product.id] = price;
+        saveData();
+        renderProductsPOS();
     }
 
     state.cart.push({
@@ -2747,11 +3340,17 @@ function calculateChange() {
 function processSaleAndPrint() {
     const clientId = document.getElementById('client-select').value;
     if (!clientId) {
-        alert("⚠️ Por favor selecciona un comprador en la sección '1. Seleccionar Comprador'.");
+        appAlert("Selecciona un comprador en la sección '1. Seleccionar Comprador' antes de registrar la venta.", {
+            title: "Comprador Requerido",
+            tone: "amber"
+        });
         return;
     }
     if (state.cart.length === 0) {
-        alert("⚠️ El resumen de venta está vacío. Agrega al menos un producto.");
+        appAlert("El resumen de venta está vacío. Agrega al menos un producto antes de cobrar.", {
+            title: "Venta Vacía",
+            tone: "amber"
+        });
         return;
     }
 
@@ -2760,7 +3359,10 @@ function processSaleAndPrint() {
     const { subtotalVentas, totalDevoluciones, totalNeto: totalVenta } = getCartTotals();
 
     if (totalVenta < 0) {
-        alert("⚠️ Las devoluciones ($" + Math.abs(totalVenta).toLocaleString('es-CO') + " de más) superan el valor de la venta. Agrega el producto que se le entrega o quita una devolución.");
+        appAlert("Las devoluciones ($" + Math.abs(totalVenta).toLocaleString('es-CO') + " de más) superan el valor de la venta. Agrega el producto que se entrega o quita una devolución.", {
+            title: "Devolución Mayor a la Venta",
+            tone: "amber"
+        });
         return;
     }
     const dineroRecibido = parseFloat(document.getElementById('received-amount').value) || 0;
@@ -2777,7 +3379,10 @@ function processSaleAndPrint() {
         if (!p) continue;
         const short = p.saleType === 'kilos' ? needed[id].kilos > p.kilos + 1e-9 : needed[id].units > p.stockUnits;
         if (short) {
-            alert(`⚠️ No hay stock suficiente de "${p.name}" en bodega para cubrir la venta y la devolución. Quita o reduce cantidades.`);
+            appAlert(`No hay stock suficiente de "${p.name}" en bodega para cubrir la venta y la devolución. Quita o reduce cantidades.`, {
+                title: "Stock Insuficiente",
+                tone: "red"
+            });
             return;
         }
     }
@@ -3149,14 +3754,22 @@ function renderMonthlyBalance() {
     }
 }
 
-function clearSalesHistory() {
-    const typed = prompt("⚠️ Esto borra TODO el historial de ingresos (de todos los meses) y cambia el balance.\n\nPara confirmar escribe BORRAR:");
-    if (typed !== null && typed.trim().toUpperCase() === 'BORRAR') {
-        state.salesHistory = [];
-        saveData();
-        renderSalesHistory();
-        renderMonthlyBalance();
-    }
+async function clearSalesHistory() {
+    const typed = await appPrompt("Esta acción borra TODO el historial de ingresos de todos los meses y altera el balance.\n\nEscribe BORRAR en el cuadro para confirmar:", {
+        title: "Vaciar Historial de Caja",
+        tone: "red",
+        badgeText: "ACCIÓN CRÍTICA",
+        label: "Escribe BORRAR para continuar",
+        placeholder: "BORRAR",
+        confirmText: "Vaciar Historial",
+        validate: (val) => (val.trim().toUpperCase() === 'BORRAR' ? '' : 'Debes escribir exactamente la palabra BORRAR para confirmar.')
+    });
+    if (typed === null) return;
+
+    state.salesHistory = [];
+    saveData();
+    renderSalesHistory();
+    renderMonthlyBalance();
 }
 
 function closeReceiptModal() {
@@ -3458,7 +4071,7 @@ function findDebtForAbono(entry) {
     return matches.length === 1 ? matches[0] : null;
 }
 
-function annulSale(saleId) {
+async function annulSale(saleId) {
     const entry = state.salesHistory.find(x => x.id === saleId);
     if (!entry) return;
 
@@ -3466,8 +4079,14 @@ function annulSale(saleId) {
         const debt = findDebtForAbono(entry);
         const msg = `¿Anular este abono de $${entry.total.toLocaleString('es-CO')} de ${entry.clientName}?\n\n` +
             (debt ? 'La factura vuelve a quedar con ese saldo pendiente y el dinero sale de la caja.'
-                  : '⚠️ No se encontró la factura original: se quita el dinero de la caja pero la deuda NO se ajusta sola.');
-        if (!confirm(msg)) return;
+                  : 'No se encontró la factura original: se quita el dinero de la caja pero la deuda NO se ajusta sola.');
+        const ok = await appConfirm(msg, {
+            title: "Anular Abono",
+            tone: "red",
+            confirmText: "Sí, Anular Abono"
+        });
+        if (!ok) return;
+
         if (debt) reverseDebtPayment(debt, entry.total);
         state.salesHistory = state.salesHistory.filter(x => x.id !== saleId);
         saveData();
@@ -3480,16 +4099,24 @@ function annulSale(saleId) {
     const debt = entry.txId ? state.clientDebts.find(d => d.txId === entry.txId) : null;
 
     if (debt && debt.paidAmount > 0) {
-        alert("⚠️ Esta venta quedó fiada y ya tiene abonos posteriores. Anula primero esos abonos y luego esta venta.");
+        await appAlert("Esta venta quedó fiada y ya tiene abonos posteriores. Anula primero esos abonos y luego esta venta.", {
+            title: "Venta con Abonos Posteriores",
+            tone: "amber"
+        });
         return;
     }
 
     const legacyNote = entry.txId ? '' :
-        '\n\n⚠️ Venta antigua: se devuelve el stock y se quita el dinero de caja. Si quedó algo fiado, bórralo en Cuentas por Cobrar.';
+        '\n\nVenta antigua: se devuelve el stock y se quita el dinero de caja. Si quedó algo fiado, bórralo en Cuentas por Cobrar.';
     const detail = entry.items.map(describeItem).join(', ');
-    if (!confirm(`¿Anular la venta a ${entry.clientName}?\n${detail}\n\nSe devuelve el stock, se quita el dinero de la caja` +
+    const ok = await appConfirm(`¿Anular la venta a ${entry.clientName}?\n${detail}\n\nSe devuelve el stock, se quita el dinero de la caja` +
         (entry.returnStockDeducted ? ', se revierte la pérdida de devolución en gastos' : '') +
-        (debt ? ', se elimina lo fiado' : '') + (abonos.length ? ' y se revierten los abonos a deudas viejas' : '') + '.' + legacyNote)) return;
+        (debt ? ', se elimina lo fiado' : '') + (abonos.length ? ' y se revierten los abonos a deudas viejas' : '') + '.' + legacyNote, {
+        title: "Anular Venta",
+        tone: "red",
+        confirmText: "Sí, Anular Venta"
+    });
+    if (!ok) return;
 
     entry.items.forEach(item => {
         if (item.isReturn && !entry.returnStockDeducted) return;
@@ -3538,14 +4165,20 @@ function sendWhatsAppReminder(clientId) {
     if (!client) return;
     const phone = normalizePhoneCO(client.phone);
     if (!phone) {
-        alert(`⚠️ ${client.name} no tiene un teléfono válido. Agrégalo en Ventas → Seleccionar comprador → Editar.`);
+        appAlert(`${client.name} no tiene un teléfono válido. Agrégalo en Módulo 2 (POS Ventas) → Seleccionar comprador → Editar.`, {
+            title: "Teléfono No Registrado",
+            tone: "amber"
+        });
         return;
     }
     const pending = state.clientDebts
         .filter(d => String(d.clientId) === String(client.id) && d.totalAmount - d.paidAmount > 0)
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const total = pending.reduce((acc, d) => acc + (d.totalAmount - d.paidAmount), 0);
-    if (total <= 0) { alert("Este comprador no tiene saldo pendiente."); return; }
+    if (total <= 0) {
+        appAlert("Este comprador no tiene saldo pendiente.", { title: "Cliente al Día", tone: "emerald" });
+        return;
+    }
 
     const lines = pending.slice(0, 8).map(d =>
         `• ${d.date} · ${String(d.concept).slice(0, 60)} → $${(d.totalAmount - d.paidAmount).toLocaleString('es-CO')}`);
@@ -3655,21 +4288,33 @@ function importBackupFile(input) {
     input.value = '';
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
         try {
             const backup = JSON.parse(reader.result);
             if (backup.format !== 'lacteos-backup' || !backup.data) throw new Error('formato');
             const arrays = SYNC_KEYS.filter(k => k !== 'companyName');
             if (!arrays.every(k => backup.data[k] === undefined || Array.isArray(backup.data[k]))) throw new Error('datos');
-            if (!confirm(`¿Restaurar la copia del ${String(backup.exportedAt).slice(0, 10)}?\n\nEsto REEMPLAZA todos los datos actuales (ventas, stock, deudas, leche, etc.).`)) return;
+            const ok = await appConfirm(`¿Restaurar la copia de seguridad del ${String(backup.exportedAt).slice(0, 10)}?\n\nEsto REEMPLAZA todos los datos actuales (ventas, stock, deudas, leche y gastos).`, {
+                title: "Restaurar Copia de Seguridad",
+                tone: "red",
+                confirmText: "Sí, Restaurar Todo"
+            });
+            if (!ok) return;
+
             arrays.forEach(k => { state[k] = backup.data[k] || []; });
             if (backup.data.companyName) state.companyName = backup.data.companyName;
             saveData();
             refreshAllVisibleTables();
             closeConfigModal();
-            alert("✅ Copia restaurada.");
+            await appAlert("Copia de seguridad restaurada correctamente.", {
+                title: "Restauración Completa",
+                tone: "emerald"
+            });
         } catch (err) {
-            alert("⚠️ Ese archivo no es una copia de seguridad válida de esta app.");
+            await appAlert("Ese archivo no es una copia de seguridad válida de esta aplicación.", {
+                title: "Archivo Inválido",
+                tone: "red"
+            });
         }
     };
     reader.readAsText(file);
@@ -3683,12 +4328,15 @@ function getPendingDebts(client) {
         .sort((a, b) => a.id - b.id);
 }
 
-function promptReturnProduct(productId) {
+async function promptReturnProduct(productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
     const client = getSelectedClient();
     if (!client) {
-        alert("⚠️ Primero selecciona el comprador (paso 1) que está devolviendo el producto.");
+        await appAlert("Primero selecciona el comprador en el paso 1 que está devolviendo el producto.", {
+            title: "Selecciona un Comprador",
+            tone: "amber"
+        });
         return;
     }
     const isKilos = product.saleType === 'kilos';
@@ -3698,28 +4346,17 @@ function promptReturnProduct(productId) {
     const available = (isKilos ? product.kilos : product.stockUnits) - inCart;
 
     if (available <= 0) {
-        alert(`⚠️ No queda stock disponible de "${product.name}" en bodega para descontar esta devolución.`);
+        await appAlert(`No queda stock disponible de "${product.name}" en bodega para descontar esta devolución.`, {
+            title: "Sin Stock Disponible",
+            tone: "amber"
+        });
         return;
     }
 
-    const qtyInput = prompt(`↩ DEVOLUCIÓN de ${client.name}\n¿Cuántos ${unitName} de "${product.name}" devuelve? (Stock disponible: ${available})`, "1");
-    if (qtyInput === null) return;
-    const qty = parseNumericInput(qtyInput);
-    if (qty <= 0 || qty > available) {
-        alert(`⚠️ Cantidad no válida. Stock disponible para descontar: ${available} ${unitName}.`);
-        return;
-    }
+    const result = await openPosItemModal(product, client, true);
+    if (!result) return;
 
-    let blocks = 0;
-    if (isKilos) {
-        const bIn = prompt(`¿Cuántos bloques físicos equivalentes devuelve? (Se descontarán del stock):`, "1");
-        blocks = bIn !== null ? parseNumericInput(bIn) : 0;
-    }
-
-    const priceIn = prompt(`Precio ${isKilos ? 'por kilo' : 'por unidad'} al que se le vendió a ${client.name}:`, getClientPrice(client, product));
-    if (priceIn === null) return;
-    const price = parseNumericInput(priceIn);
-    if (price <= 0) { alert("⚠️ El precio debe ser mayor a 0."); return; }
+    const { qty, blocks, price } = result;
 
     state.cart.push({
         id: product.id, name: product.name, saleType: product.saleType, price, basePrice: getBasePrice(product),
@@ -3755,20 +4392,28 @@ function renderReturnsList() {
     }).join('');
 }
 
-function annulReturn(id) {
+async function annulReturn(id) {
     const r = state.returnsLog.find(x => x.id === id);
     if (!r) return;
     const product = state.products.find(p => p.id === r.productId);
     if (r.restock && product) {
         const have = r.saleType === 'kilos' ? (product.kilos || 0) : (product.stockUnits || 0);
         if (have < r.qty) {
-            alert("⚠️ No se puede anular: ese producto ya se volvió a vender y no hay stock suficiente para deshacer el ingreso.");
+            await appAlert("No se puede anular: ese producto ya se volvió a vender y no hay stock suficiente para deshacer el ingreso.", {
+                title: "Stock Insuficiente",
+                tone: "amber"
+            });
             return;
         }
     }
-    if (!confirm(`¿Anular la devolución de ${r.clientName} ($${r.total.toLocaleString('es-CO')})?\n\n` +
+    const ok = await appConfirm(`¿Anular la devolución de ${r.clientName} ($${r.total.toLocaleString('es-CO')})?\n\n` +
         (r.mode === 'deuda' ? 'La deuda vuelve a quedar como estaba.' : 'El dinero vuelve a la caja (se quita el gasto).') +
-        (r.restock ? '\nEl producto sale otra vez del stock.' : ''))) return;
+        (r.restock ? '\nEl producto sale otra vez del stock.' : ''), {
+        title: "Anular Devolución",
+        tone: "red",
+        confirmText: "Sí, Anular"
+    });
+    if (!ok) return;
 
     if (r.restock && product) {
         if (r.saleType === 'kilos') {
