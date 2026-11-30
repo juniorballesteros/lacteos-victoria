@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=10">
+    <link rel="stylesheet" href="./styles.css?v=11">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -127,10 +127,18 @@
 
                 <div class="flex items-center space-x-2">
                     <span id="current-date" class="hidden sm:inline-block text-xs font-mono bg-emerald-900 px-3 py-1.5 rounded-lg text-emerald-200 border border-emerald-800"></span>
-                    <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos">
+                    <button type="button" onclick="openWhatsNewModal(true)" class="px-3 py-2 bg-emerald-800 hover:bg-emerald-700 text-emerald-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors" title="Ver mejoras de la actualización">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-300"></i>
+                        <span>Novedades</span>
+                    </button>
+                    <button type="button" onclick="openSupportModal()" class="px-3 py-2 bg-sky-800 hover:bg-sky-700 text-sky-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors" title="Enviar aviso o reporte por WhatsApp">
+                        <i data-lucide="life-buoy" class="w-4 h-4 text-sky-300"></i>
+                        <span>Soporte</span>
+                    </button>
+                    <button type="button" id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos">
                         <i data-lucide="settings" class="w-5 h-5"></i>
                     </button>
-                    <button onclick="logout()" class="px-3 py-2 bg-red-900/60 hover:bg-red-800 text-red-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors">
+                    <button type="button" onclick="logout()" class="px-3 py-2 bg-red-900/60 hover:bg-red-800 text-red-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors">
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                         <span>Salir</span>
                     </button>
@@ -140,35 +148,35 @@
             <!-- NAVEGACIÓN DE MÓDULOS -->
             <nav id="main-nav-modules" class="bg-white border-b border-emerald-100 px-2 pt-2 overflow-x-auto">
                 <div class="max-w-7xl mx-auto flex space-x-1 min-w-max">
-                    <button id="mod-btn-cuentas" onclick="switchModule('cuentas')" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50/50 rounded-t-lg">
+                    <button type="button" id="mod-btn-cuentas" onclick="switchModule('cuentas')" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50/50 rounded-t-lg">
                         <i data-lucide="users" class="w-4 h-4"></i>
                         <span>1. Cuentas por Cobrar</span>
                     </button>
-                    <button id="mod-btn-ventas" onclick="switchModule('ventas')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-ventas" onclick="switchModule('ventas')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                         <span>2. POS Ventas</span>
                     </button>
-                    <button id="mod-btn-historial" onclick="switchModule('historial')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-historial" onclick="switchModule('historial')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
                         <span>Historial Caja</span>
                     </button>
-                    <button id="mod-btn-inventario" onclick="switchModule('inventario')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-inventario" onclick="switchModule('inventario')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="package" class="w-4 h-4"></i>
                         <span>3. Inventario</span>
                     </button>
-                    <button id="mod-btn-leche" onclick="switchModule('leche')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-leche" onclick="switchModule('leche')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="droplets" class="w-4 h-4"></i>
                         <span>4. Acopio de Leche</span>
                     </button>
-                    <button id="mod-btn-vehiculos" onclick="switchModule('vehiculos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-vehiculos" onclick="switchModule('vehiculos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="scale" class="w-4 h-4"></i>
                         <span>5. Rendimiento</span>
                     </button>
-                    <button id="mod-btn-gastos" onclick="switchModule('gastos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-gastos" onclick="switchModule('gastos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="wallet" class="w-4 h-4"></i>
                         <span>Gastos</span>
                     </button>
-                    <button id="mod-btn-contabilidad" onclick="switchModule('contabilidad')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                    <button type="button" id="mod-btn-contabilidad" onclick="switchModule('contabilidad')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                         <span>6. Balance Mensual</span>
                     </button>
@@ -1007,9 +1015,9 @@
         </div>
     </div>
 
-    <!-- MODAL DE CONFIGURACIÓN Y COPIA DE SEGURIDAD -->
+    <!-- MODAL DE CONFIGURACIÓN, SOPORTE Y COPIA DE SEGURIDAD -->
     <div id="modal-config" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="font-black text-emerald-950 text-base uppercase">Configuración y Respaldo</h3>
                 <button type="button" onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
@@ -1023,6 +1031,24 @@
                         Guardar
                     </button>
                 </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-2">
+                <label class="block text-xs font-bold text-slate-700 uppercase">WhatsApp de Soporte (Predeterminado: 3017101865)</label>
+                <div class="flex gap-2">
+                    <input type="tel" id="modal-support-phone-input" placeholder="3017101865" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                    <button type="button" onclick="saveSupportPhone()" class="bg-sky-700 hover:bg-sky-800 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+
+            <div id="admin-support-inbox-box" class="hidden border-t border-slate-100 pt-4 space-y-2">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold text-sky-900 uppercase">Buzón de Reportes (Nube)</p>
+                    <button type="button" onclick="clearSupportReports()" class="text-[11px] bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1 rounded-lg">Vaciar Buzón</button>
+                </div>
+                <div id="admin-support-reports-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
             </div>
 
             <div class="border-t border-slate-100 pt-4 space-y-2">
@@ -1040,11 +1066,31 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js?v=10"></script>
+    <script type="module" src="./app.js?v=11"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js')
+                    .then((reg) => {
+                        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                        reg.addEventListener('updatefound', () => {
+                            const worker = reg.installing;
+                            if (!worker) return;
+                            worker.addEventListener('statechange', () => {
+                                if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    worker.postMessage({ type: 'SKIP_WAITING' });
+                                }
+                            });
+                        });
+                    })
+                    .catch(() => {});
+
+                let reloadingSw = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (reloadingSw) return;
+                    reloadingSw = true;
+                    window.location.reload();
+                });
             });
         }
     </script>
