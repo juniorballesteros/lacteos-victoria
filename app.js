@@ -201,8 +201,6 @@ function resolveWorkspaceForOwner(email, companyName) {
         };
     }
 
-    // Cada correo de dueño distinto obtiene su propia base de datos única e independiente,
-    // sin importar si dos dueños escriben el mismo nombre de empresa.
     return {
         workspaceKey: getOwnerWorkspaceKey(cleanEmail),
         resolvedCompanyName: cleanCompany || 'Mi Empresa Láctea'
@@ -292,7 +290,6 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
         const parsed = snapshot.val();
         if (parsed) {
             let resolvedName = parsed.companyName || accountRecord.companyName || 'Lácteos Victoria';
-            // Restaurar el nombre oficial de Lácteos Victoria si una prueba anterior lo sobrescribió
             if (workspaceKey === DEFAULT_STORAGE_KEY && resolvedName.trim().toLowerCase() === 'pipe') {
                 resolvedName = 'Lácteos Victoria';
                 set(ref(db, `${DEFAULT_STORAGE_KEY}/companyName`), 'Lácteos Victoria').catch(() => {});
@@ -316,7 +313,6 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
             });
             snapshotSyncState();
         } else {
-            // Espacio de trabajo nuevo e independiente (sin compartir datos de otras cuentas)
             const fresh = createEmptyAppState();
             fresh.companyName = accountRecord.companyName || 'Mi Empresa Láctea';
             fresh.currentUserRole = accountRecord.role || 'admin';
@@ -333,8 +329,6 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 function saveData() {
     if (!currentWorkspaceKey) return;
 
-    // Solo se escriben las colecciones que cambiaron. Así el conductor (leche) y el dueño
-    // no se sobrescriben entre sí cuando trabajan al mismo tiempo en colecciones distintas.
     const changes = {};
     SYNC_KEYS.forEach(k => {
         const json = JSON.stringify(state[k] ?? null);
@@ -578,7 +572,6 @@ async function handleAuthSubmit(e) {
                     alert("❌ Contraseña incorrecta para este correo. Verifica e intenta nuevamente.");
                     return;
                 }
-                // Garantizar que cada dueño entre siempre a su propia base de datos aislada por correo
                 if (existingUser.role === 'admin') {
                     const expectedKey = getOwnerWorkspaceKey(email);
                     if (existingUser.workspaceKey !== expectedKey) {
@@ -593,7 +586,6 @@ async function handleAuthSubmit(e) {
                 return;
             }
 
-            // Recuperación automática de tu cuenta base anterior (ballesterosjunior3@gmail.com)
             if (email === PRIMARY_OWNER_EMAIL) {
                 const ownerAccount = {
                     email: PRIMARY_OWNER_EMAIL,
@@ -835,7 +827,6 @@ function saveClient() {
 
     saveData();
 
-    // Si el filtro de zona actual esconde a este comprador, se ajusta el filtro para que se vea
     updateZoneSuggestionsAndFilter();
     const filterSelect = document.getElementById('client-zone-filter');
     if (filterSelect && filterSelect.value && filterSelect.value !== '__sin_zona__'
@@ -1215,6 +1206,10 @@ function deleteExpense(id) {
         alert("↩ Este gasto es una devolución. Para deshacerla usa el botón 'Anular' en 'Devoluciones registradas' (módulo de Ventas), así también se corrige el stock.");
         return;
     }
+    if (target && (target.paymentId || target.name.startsWith('Pago Quincena Leche'))) {
+        alert("🥛 Este egreso corresponde a un pago de leche. Para revertirlo usa el botón 'Anular Pago' en Módulo 4 → Historial de Pagos, así también se desbloquean los litros.");
+        return;
+    }
     if (confirm("¿Eliminar gasto?")) {
         state.expenses = state.expenses.filter(exp => exp.id !== id);
         saveData();
@@ -1333,10 +1328,14 @@ function payProviderQuincena(providerId) {
     if (!confirm(`¿Pagar quincena a ${prov.name} por $${totalToPay.toLocaleString('es-CO')} (${totalLiters} L)?`)) return;
 
     const paymentDate = getLocalDateString();
+    const paymentId = Date.now();
+    const expenseId = paymentId + 1;
 
     state.milkPayments.unshift({
-        id: Date.now(),
+        id: paymentId,
+        expenseId,
         date: paymentDate,
+        providerId: prov.id,
         providerName: prov.name,
         liters: totalLiters,
         pricePerLiter: prov.pricePerLiter,
@@ -1344,15 +1343,19 @@ function payProviderQuincena(providerId) {
     });
 
     state.expenses.unshift({
-        id: Date.now() + 1,
+        id: expenseId,
+        paymentId,
         date: paymentDate,
         name: `Pago Quincena Leche: ${prov.name} (${totalLiters} L)`,
         amount: totalToPay
     });
 
-    // Los registros se marcan como liquidados (no se borran) para conservar el historial y el costo del Módulo 5.
+    // Los registros se marcan como liquidados y se vinculan al pago (paymentId) para poder ajustarse o revertirse si hubo error.
     state.dailyMilkLogs = state.dailyMilkLogs.map(log =>
-        (log.providerId === prov.id && !log.paid) ? { ...log, paid: true, paidDate: paymentDate } : log);
+        (log.providerId === prov.id && !log.paid)
+            ? { ...log, paid: true, paidDate: paymentDate, paymentId }
+            : log
+    );
 
     saveData();
     renderProvidersTable();
@@ -1361,6 +1364,34 @@ function payProviderQuincena(providerId) {
     renderExpensesTable();
     renderSalesHistory();
     renderMonthlyBalance();
+}
+
+// Sincroniza automáticamente el pago y el gasto si se edita o elimina un registro diario ya liquidado
+function syncPaymentAfterMilkLogChange(paymentId) {
+    if (!paymentId) return;
+    const payment = state.milkPayments.find(p => p.id === paymentId);
+    if (!payment) return;
+
+    const remainingLiters = state.dailyMilkLogs
+        .filter(l => l.paymentId === paymentId)
+        .reduce((acc, l) => acc + (Number(l.liters) || 0), 0);
+
+    const expIdx = state.expenses.findIndex(e =>
+        e.paymentId === paymentId ||
+        (payment.expenseId && e.id === payment.expenseId)
+    );
+
+    if (remainingLiters <= 0) {
+        state.milkPayments = state.milkPayments.filter(p => p.id !== paymentId);
+        if (expIdx !== -1) state.expenses.splice(expIdx, 1);
+    } else {
+        payment.liters = parseFloat(remainingLiters.toFixed(2));
+        payment.totalPaid = Math.round(payment.liters * (Number(payment.pricePerLiter) || 0));
+        if (expIdx !== -1) {
+            state.expenses[expIdx].amount = payment.totalPaid;
+            state.expenses[expIdx].name = `Pago Quincena Leche: ${payment.providerName} (${payment.liters} L)`;
+        }
+    }
 }
 
 function renderMilkPaymentsTable() {
@@ -1381,18 +1412,56 @@ function renderMilkPaymentsTable() {
                 <td class="py-3 px-4 font-mono text-sky-800 font-bold">${payment.liters} Litros</td>
                 <td class="py-3 px-4 font-mono text-slate-600">$${(payment.pricePerLiter || 0).toLocaleString('es-CO')}</td>
                 <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">$${payment.totalPaid.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 text-right"><button onclick="deleteMilkPayment(${payment.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></td>
+                <td class="py-3 px-4 text-right"><button onclick="deleteMilkPayment(${payment.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1 rounded-lg">Anular Pago</button></td>
             </tr>`;
     });
 }
 
 function deleteMilkPayment(id) {
-    if (confirm("¿Eliminar este registro de pago de leche?")) {
-        state.milkPayments = state.milkPayments.filter(p => p.id !== id);
-        saveData();
-        renderMilkPaymentsTable();
-        renderMonthlyBalance();
-    }
+    const payment = state.milkPayments.find(p => p.id === id);
+    if (!payment) return;
+
+    const msg = `¿Anular este pago de $${(payment.totalPaid || 0).toLocaleString('es-CO')} a ${payment.providerName} (${payment.liters} L)?\n\n` +
+        `• Los litros vuelven a quedar pendientes por pagar.\n` +
+        `• Se desbloquean en "Registro Diario de Litros" por si necesitas editarlos o eliminarlos.\n` +
+        `• Se elimina el egreso en gastos y balance.`;
+    if (!confirm(msg)) return;
+
+    // 1. Devolver los registros diarios liquidados por este pago a estado pendiente
+    state.dailyMilkLogs = state.dailyMilkLogs.map(log => {
+        const matchesById = log.paymentId && log.paymentId === payment.id;
+        const matchesLegacy = !log.paymentId && log.paid &&
+            (payment.providerId ? log.providerId === payment.providerId : log.providerName === payment.providerName) &&
+            log.paidDate === payment.date;
+
+        if (matchesById || matchesLegacy) {
+            const updated = { ...log };
+            delete updated.paid;
+            delete updated.paidDate;
+            delete updated.paymentId;
+            return updated;
+        }
+        return log;
+    });
+
+    // 2. Eliminar el gasto asociado en caja/gastos
+    state.expenses = state.expenses.filter(e => {
+        if (e.paymentId && e.paymentId === payment.id) return false;
+        if (payment.expenseId && e.id === payment.expenseId) return false;
+        if (e.date === payment.date && e.name === `Pago Quincena Leche: ${payment.providerName} (${payment.liters} L)`) return false;
+        return true;
+    });
+
+    // 3. Eliminar el pago del historial
+    state.milkPayments = state.milkPayments.filter(p => p.id !== id);
+
+    saveData();
+    renderProvidersTable();
+    renderMilkPaymentsTable();
+    renderDailyMilkTable();
+    renderExpensesTable();
+    renderSalesHistory();
+    renderMonthlyBalance();
 }
 
 function editProviderPrice(id) {
@@ -1456,6 +1525,9 @@ function addDailyMilk(e) {
     litersInput.value = '';
     renderDailyMilkTable();
     renderProvidersTable();
+    if (document.getElementById('yield-date')?.value === toISODate(date)) {
+        onYieldDateChange();
+    }
 }
 
 function getMilkViewDate() {
@@ -1552,9 +1624,11 @@ function renderDailyMilkTable() {
         const edited = log.originalLiters !== undefined && log.originalLiters !== log.liters
             ? ` <span title="${esc(log.editNote || 'Sin motivo')}" class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-sans cursor-help">Editado (antes ${log.originalLiters} L)</span>` : '';
         const paid = log.paid ? ' <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-sans">Liquidado</span>' : '';
-        const actions = log.paid ? '' :
-            (isAdmin ? `<button onclick="editDailyMilk(${log.id})" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2 py-1 rounded-lg">Editar</button> ` : '') +
-            `<button onclick="deleteDailyMilk(${log.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button>`;
+        const canModify = !log.paid || isAdmin;
+        const actions = canModify
+            ? (isAdmin ? `<button onclick="editDailyMilk(${log.id})" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2 py-1 rounded-lg">Editar</button> ` : '') +
+              `<button onclick="deleteDailyMilk(${log.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button>`
+            : '';
         tbody.innerHTML += `
             <tr class="border-b border-sky-50">
                 <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(log.date)}</td>
@@ -1568,20 +1642,63 @@ function renderDailyMilkTable() {
 function deleteDailyMilk(id) {
     const log = state.dailyMilkLogs.find(l => l.id === id);
     if (!log) return;
-    if (log.paid) {
-        alert("⚠️ Este registro ya fue liquidado (pagado) y no se puede eliminar.");
+    if (log.paid && state.currentUserRole === 'conductor') {
+        alert("⚠️ Este registro ya fue liquidado (pagado) y solo el dueño puede modificarlo.");
         return;
     }
-    if (confirm("¿Eliminar registro?")) {
-        state.milkEditLog.unshift({
-            id: Date.now(), at: new Date().toISOString(), type: 'eliminado', entregaDate: log.date,
-            providerId: log.providerId, providerName: log.providerName,
-            before: log.liters, after: 0, note: 'Registro eliminado', by: state.currentUserEmail || ''
-        });
-        state.dailyMilkLogs = state.dailyMilkLogs.filter(l => l.id !== id);
-        saveData();
-        renderDailyMilkTable();
-        renderProvidersTable();
+    const confirmMsg = log.paid
+        ? `⚠️ Este registro de ${log.liters} L de ${log.providerName} (${log.date}) ya estaba marcado como LIQUIDADO.\n\n¿Eliminarlo de todas formas?\n• Se restará de los litros del día y del Módulo 5 (Rendimiento).\n• Se ajustará o anulará automáticamente el pago y gasto asociado.`
+        : "¿Eliminar registro?";
+    if (!confirm(confirmMsg)) return;
+
+    state.milkEditLog.unshift({
+        id: Date.now(), at: new Date().toISOString(), type: 'eliminado', entregaDate: log.date,
+        providerId: log.providerId, providerName: log.providerName,
+        before: log.liters, after: 0,
+        note: log.paid ? 'Registro liquidado eliminado' : 'Registro eliminado',
+        by: state.currentUserEmail || ''
+    });
+
+    const linkedPaymentId = log.paymentId;
+    state.dailyMilkLogs = state.dailyMilkLogs.filter(l => l.id !== id);
+
+    if (linkedPaymentId) {
+        syncPaymentAfterMilkLogChange(linkedPaymentId);
+    } else if (log.paid && log.paidDate) {
+        // Ajuste para pagos antiguos sin paymentId
+        const legacyPay = state.milkPayments.find(p =>
+            (p.providerId ? p.providerId === log.providerId : p.providerName === log.providerName) &&
+            p.date === log.paidDate
+        );
+        if (legacyPay) {
+            const newLiters = Math.max(0, (Number(legacyPay.liters) || 0) - (Number(log.liters) || 0));
+            const expIdx = state.expenses.findIndex(e =>
+                e.date === legacyPay.date &&
+                e.name === `Pago Quincena Leche: ${legacyPay.providerName} (${legacyPay.liters} L)`
+            );
+            if (newLiters <= 0) {
+                state.milkPayments = state.milkPayments.filter(p => p.id !== legacyPay.id);
+                if (expIdx !== -1) state.expenses.splice(expIdx, 1);
+            } else {
+                legacyPay.liters = newLiters;
+                legacyPay.totalPaid = Math.round(newLiters * (Number(legacyPay.pricePerLiter) || 0));
+                if (expIdx !== -1) {
+                    state.expenses[expIdx].amount = legacyPay.totalPaid;
+                    state.expenses[expIdx].name = `Pago Quincena Leche: ${legacyPay.providerName} (${newLiters} L)`;
+                }
+            }
+        }
+    }
+
+    saveData();
+    renderDailyMilkTable();
+    renderProvidersTable();
+    renderMilkPaymentsTable();
+    renderExpensesTable();
+    renderSalesHistory();
+    renderMonthlyBalance();
+    if (document.getElementById('yield-date')?.value === toISODate(log.date)) {
+        onYieldDateChange();
     }
 }
 
@@ -1592,11 +1709,9 @@ function editDailyMilk(id) {
     }
     const log = state.dailyMilkLogs.find(l => l.id === id);
     if (!log) return;
-    if (log.paid) {
-        alert("⚠️ Este registro ya fue liquidado (pagado) y no se puede modificar.");
-        return;
-    }
-    const input = prompt(`${log.providerName} · ${log.date}\nLitros registrados: ${log.liters}\n\nEscribe los litros CORRECTOS.\n(Ej: si entraron ${log.liters} y vendiste 20 por otro lado, escribe ${Math.max(0, log.liters - 20)})`, log.liters);
+
+    const paidNotice = log.paid ? "\n⚠️ Nota: este registro ya estaba Liquidado; el pago y el gasto se recalcularán automáticamente." : "";
+    const input = prompt(`${log.providerName} · ${log.date}\nLitros registrados: ${log.liters}${paidNotice}\n\nEscribe los litros CORRECTOS.\n(Ej: si entraron ${log.liters} y vendiste 20 por otro lado, escribe ${Math.max(0, log.liters - 20)})`, log.liters);
     if (input === null) return;
     const liters = parseFloat(String(input).trim().replace(',', '.'));
     if (!(liters > 0)) {
@@ -1607,19 +1722,51 @@ function editDailyMilk(id) {
     const note = prompt("¿A quién se los diste o por qué cambias los litros?\nEj: se los vendí a Don Carlos.\n(Queda en el historial de cambios, abajo.)", "");
     if (note === null) return;
 
+    const oldLiters = log.liters;
     state.milkEditLog.unshift({
         id: Date.now(), at: new Date().toISOString(), type: 'editado', entregaDate: log.date,
         providerId: log.providerId, providerName: log.providerName,
-        before: log.liters, after: liters, note: note.trim(), by: state.currentUserEmail || ''
+        before: oldLiters, after: liters, note: note.trim(), by: state.currentUserEmail || ''
     });
-    if (log.originalLiters === undefined) log.originalLiters = log.liters;
+    if (log.originalLiters === undefined) log.originalLiters = oldLiters;
     log.liters = liters;
     log.editNote = note.trim();
     log.editedAt = getLocalDateString();
     log.editedBy = state.currentUserEmail || '';
+
+    if (log.paymentId) {
+        syncPaymentAfterMilkLogChange(log.paymentId);
+    } else if (log.paid && log.paidDate) {
+        const legacyPay = state.milkPayments.find(p =>
+            (p.providerId ? p.providerId === log.providerId : p.providerName === log.providerName) &&
+            p.date === log.paidDate
+        );
+        if (legacyPay) {
+            const diff = liters - oldLiters;
+            const newLiters = Math.max(0, (Number(legacyPay.liters) || 0) + diff);
+            const expIdx = state.expenses.findIndex(e =>
+                e.date === legacyPay.date &&
+                e.name === `Pago Quincena Leche: ${legacyPay.providerName} (${legacyPay.liters} L)`
+            );
+            legacyPay.liters = newLiters;
+            legacyPay.totalPaid = Math.round(newLiters * (Number(legacyPay.pricePerLiter) || 0));
+            if (expIdx !== -1) {
+                state.expenses[expIdx].amount = legacyPay.totalPaid;
+                state.expenses[expIdx].name = `Pago Quincena Leche: ${legacyPay.providerName} (${newLiters} L)`;
+            }
+        }
+    }
+
     saveData();
     renderDailyMilkTable();
     renderProvidersTable();
+    renderMilkPaymentsTable();
+    renderExpensesTable();
+    renderSalesHistory();
+    renderMonthlyBalance();
+    if (document.getElementById('yield-date')?.value === toISODate(log.date)) {
+        onYieldDateChange();
+    }
 }
 
 function resetQuincena() {
@@ -1638,14 +1785,11 @@ function parseNumericInput(rawVal) {
     if (typeof rawVal === 'number') return isNaN(rawVal) ? 0 : rawVal;
     let str = String(rawVal).trim().replace(/\$/g, '').replace(/\s+/g, '');
     if (!str) return 0;
-    // Si tiene punto de miles colombiano (ej: 18.000 o 1.250.000), quitar los puntos de miles
     if (/^-?\d{1,3}(\.\d{3})+$/.test(str)) {
         str = str.replace(/\./g, '');
     } else if (str.includes(',') && !str.includes('.')) {
-        // Decimal con coma (ej: 8,25 -> 8.25)
         str = str.replace(',', '.');
     } else if (str.includes('.') && str.includes(',')) {
-        // Formato 18.000,50 -> 18000.50
         str = str.replace(/\./g, '').replace(',', '.');
     }
     const num = parseFloat(str);
@@ -1741,7 +1885,6 @@ function onYieldProductSelectChange() {
 
     nameInput.value = val;
 
-    // Buscar si ya existe historial de este producto para respetar la última meta y presentación usadas
     const searchKey = val.toLowerCase().trim();
     const lastLogForProduct = state.yieldLogs.find(l => (l.productName || '').toLowerCase().trim() === searchKey);
 
@@ -1815,7 +1958,6 @@ function updateYieldTopCardForSelectedProduct(productName) {
     if (logsOfProduct.length === 0) {
         statPromedioEl.innerText = `${targetVal || 0} ${currentUnit} (Meta)`;
     } else {
-        // Promedio ponderado real: Peso Total Acumulado / Cantinas Totales Acumuladas
         let totalWeightSum = 0;
         let totalCantinasSum = 0;
         logsOfProduct.forEach(l => {
@@ -1908,7 +2050,7 @@ function updateYieldLivePreview() {
 }
 
 function onYieldDateChange() {
-    const dateVal = document.getElementById('yield-date').value;
+    const dateVal = toISODate(document.getElementById('yield-date').value);
     const litersInput = document.getElementById('yield-liters');
     const costInput = document.getElementById('yield-milk-cost');
     const detailsEl = document.getElementById('milk-pull-details');
@@ -1927,7 +2069,7 @@ function onYieldDateChange() {
         return;
     }
 
-    const logsForDate = state.dailyMilkLogs.filter(l => l.date === dateVal);
+    const logsForDate = state.dailyMilkLogs.filter(l => toISODate(l.date) === dateVal);
 
     if (logsForDate.length === 0) {
         const fallbackAvgPrice = getGlobalProvidersAvgPrice();
@@ -1964,7 +2106,7 @@ function onYieldDateChange() {
 
     let usedLitersDay = 0;
     state.yieldLogs.forEach(y => {
-        if (y.date === dateVal) {
+        if (toISODate(y.date) === dateVal) {
             usedLitersDay += (Number(y.liters) || 0);
         }
     });
@@ -2023,7 +2165,7 @@ function onYieldLitersInput() {
 
 function addYieldLog(e) {
     e.preventDefault();
-    const date = document.getElementById('yield-date').value;
+    const date = toISODate(document.getElementById('yield-date').value);
     const productSelect = document.getElementById('yield-product-select');
     const selectedOption = productSelect ? productSelect.value : 'Bloque Pasteurizado';
     const productNameInput = document.getElementById('yield-product-name');
@@ -2059,9 +2201,9 @@ function addYieldLog(e) {
 
     if (currentDayMilkData.hasDayLogs) {
         let totalLitersDay = 0;
-        state.dailyMilkLogs.forEach(l => { if (l.date === date) totalLitersDay += (Number(l.liters) || 0); });
+        state.dailyMilkLogs.forEach(l => { if (toISODate(l.date) === date) totalLitersDay += (Number(l.liters) || 0); });
         let usedLitersDay = 0;
-        state.yieldLogs.forEach(y => { if (y.date === date) usedLitersDay += (Number(y.liters) || 0); });
+        state.yieldLogs.forEach(y => { if (toISODate(y.date) === date) usedLitersDay += (Number(y.liters) || 0); });
         const remainingLiters = totalLitersDay - usedLitersDay;
 
         if (liters > remainingLiters + 0.001) {
@@ -2070,7 +2212,6 @@ function addYieldLog(e) {
         }
     }
 
-    // Cálculo exacto sobre cantinas de 40 L (sin redondear prematuramente antes de dividir)
     const exactCantinas = liters / 40;
     const cantinasExactas = parseFloat(exactCantinas.toFixed(2));
     const cantinasEnteras = Math.floor(liters / 40);
@@ -2100,7 +2241,6 @@ function addYieldLog(e) {
 
     saveData();
 
-    // Limpiar solo peso y precio de venta, manteniendo la fecha, el producto y tu meta configurada
     const weightInput = document.getElementById('yield-weight-val');
     const priceInput = document.getElementById('yield-sale-price');
     if (weightInput) weightInput.value = '';
@@ -2328,13 +2468,11 @@ function editProductPrice(id) {
         alert("⚠️ Ingresa un precio válido mayor a 0.");
         return;
     }
-    {
-        if (p.saleType === 'kilos') p.pricePerKg = newPrice;
-        else p.pricePerUnit = newPrice;
-        saveData();
-        renderInventoryTable();
-        renderProductsPOS();
-    }
+    if (p.saleType === 'kilos') p.pricePerKg = newPrice;
+    else p.pricePerUnit = newPrice;
+    saveData();
+    renderInventoryTable();
+    renderProductsPOS();
 }
 
 function renderProductionHistory() {
@@ -2430,7 +2568,6 @@ function renderClientDebtBanner() {
 
 function onClientSelectChange() {
     const client = getSelectedClient();
-    // Si ya hay productos en el carrito, se recalculan con los precios del comprador elegido
     state.cart.forEach(item => {
         if (item.isReturn) return;
         const product = state.products.find(p => p.id === item.id);
@@ -2589,7 +2726,6 @@ function processSaleAndPrint() {
     }
     const dineroRecibido = parseFloat(document.getElementById('received-amount').value) || 0;
 
-    // Validar stock total por producto (el mismo producto puede estar en varias líneas)
     const needed = {};
     state.cart.forEach(i => {
         if (i.isReturn) return;
@@ -2608,7 +2744,7 @@ function processSaleAndPrint() {
     }
 
     state.cart.forEach(item => {
-        if (item.isReturn) return; // el queso devuelto está dañado: nunca vuelve al stock
+        if (item.isReturn) return;
         const product = state.products.find(p => p.id === item.id);
         if (product) {
             if (product.saleType === 'kilos') {
@@ -2652,7 +2788,6 @@ function processSaleAndPrint() {
         dineroEntraCaja = totalVenta;
         let excedente = dineroRecibido - totalVenta;
 
-        // El sobrante abona primero a las deudas más antiguas; lo que no se use es el cambio real
         const clientPendings = state.clientDebts.filter(d => d.clientId == client.id && d.status === 'pendiente');
         clientPendings.sort((a, b) => a.id - b.id);
 
@@ -2687,7 +2822,6 @@ function processSaleAndPrint() {
         debtId: montoFiado > 0 ? txId : null
     });
 
-    // Cada abono a una deuda vieja también es dinero que entra a la caja
     abonosAplicados.forEach(({ debt, aplicado }, idx) => {
         state.salesHistory.unshift({
             id: txId + idx + 1,
@@ -2703,7 +2837,6 @@ function processSaleAndPrint() {
         });
     });
 
-    // Las devoluciones quedan registradas (ya descontadas en esta factura)
     state.cart.filter(i => i.isReturn).forEach((i, n) => {
         const qty = i.saleType === 'kilos' ? i.kilos : i.units;
         state.returnsLog.unshift({
@@ -2857,7 +2990,7 @@ function renderMonthlyBalance() {
 
     // 3. Gastos e Inversiones (Excluyendo duplicados de pagos de leche)
     state.expenses.forEach(e => {
-        if (e.name.startsWith('Pago Quincena Leche')) return;
+        if (e.paymentId || e.name.startsWith('Pago Quincena Leche')) return;
         if (!inMonth(e.date)) return;
 
         totalGastosMes += e.amount;
@@ -3110,6 +3243,7 @@ window.promptPaySpecificDebt = promptPaySpecificDebt;
 window.deleteDebtRecord = deleteDebtRecord;
 window.renderMilkPaymentsTable = renderMilkPaymentsTable;
 window.deleteMilkPayment = deleteMilkPayment;
+window.annulMilkPayment = deleteMilkPayment;
 window.renderMilkEditLog = renderMilkEditLog;
 window.editDailyMilk = editDailyMilk;
 window.setMilkViewToday = setMilkViewToday;
@@ -3194,7 +3328,6 @@ function reverseDebtPayment(debt, amount) {
 
 function findDebtForAbono(entry) {
     if (entry.debtId) return state.clientDebts.find(d => d.id === entry.debtId) || null;
-    // abonos antiguos (sin enlace): se busca por cliente y concepto
     const label = (entry.items && entry.items[0] && entry.items[0].name) || '';
     const matches = state.clientDebts.filter(d => d.clientName === entry.clientName
         && label.includes(d.concept) && d.paidAmount >= entry.total);
@@ -3234,7 +3367,7 @@ function annulSale(saleId) {
         (debt ? ', se elimina lo fiado' : '') + (abonos.length ? ' y se revierten los abonos a deudas viejas' : '') + '.' + legacyNote)) return;
 
     entry.items.forEach(item => {
-        if (item.isReturn) return; // lo devuelto nunca entró al stock
+        if (item.isReturn) return;
         const p = state.products.find(x => x.id === item.id);
         if (!p) return;
         if (item.saleType === 'kilos') {
@@ -3449,7 +3582,6 @@ function promptReturnProduct(productId) {
     const price = parseNumericInput(priceIn);
     if (price <= 0) { alert("⚠️ El precio debe ser mayor a 0."); return; }
 
-    // Queda como una línea que RESTA del total de la factura. No toca el stock: el queso devuelto está dañado.
     state.cart.push({
         id: product.id, name: product.name, saleType: product.saleType, price, basePrice: getBasePrice(product),
         kilos: isKilos ? qty : 0, blocksEquivalent: blocks, units: isKilos ? 0 : qty, isReturn: true

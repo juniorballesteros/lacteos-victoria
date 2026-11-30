@@ -1,36 +1,47 @@
-// Service Worker: red primero, caché como respaldo (la app abre aunque no haya internet;
-// Firebase sigue necesitando conexión para sincronizar datos).
-const CACHE_NAME = 'lacteos-shell-v7';
-const SHELL = ['./', './index.html', './styles.css', './app.js?v=7', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'lacteos-shell-v8';
+const SHELL_ASSETS = [
+    './',
+    './index.html',
+    './app.js?v=8',
+    './styles.css?v=8',
+    './manifest.json',
+    './icon.svg'
+];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).catch(() => {})
+        caches.open(CACHE_NAME)
+            .then((cache) => cache.addAll(SHELL_ASSETS))
+            .then(() => self.skipWaiting())
     );
-    self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
-            .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+            .then((keys) => Promise.all(
+                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+            ))
             .then(() => self.clients.claim())
     );
 });
 
 self.addEventListener('fetch', (event) => {
-    if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
-        return;
-    }
+    const req = event.request;
+    if (req.method !== 'GET') return;
+
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
+
     event.respondWith(
-        fetch(event.request)
-            .then((response) => {
-                if (response && response.ok) {
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        fetch(req)
+            .then((networkRes) => {
+                if (networkRes && networkRes.status === 200) {
+                    const copy = networkRes.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
                 }
-                return response;
+                return networkRes;
             })
-            .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+            .catch(() => caches.match(req))
     );
 });

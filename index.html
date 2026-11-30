@@ -3,89 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lácteos Victoria - Sistema de Gestión</title>
-    <!-- Tailwind CSS (respaldo dinámico) -->
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <!-- Iconos Lucide -->
-    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-    <!-- Estilos principales autónomos -->
-    <link rel="stylesheet" href="./styles.css">
-    <!-- Configuración de Aplicación Instalable (PWA) -->
+    <title>Lácteos Victoria — Gestión Integral</title>
+    <meta name="theme-color" content="#065f46">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="apple-touch-icon" href="./icon.svg">
-    <meta name="theme-color" content="#064e3b">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="./styles.css?v=8">
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col font-sans">
+<body class="bg-emerald-50/40 text-slate-800 font-sans min-h-screen">
 
     <!-- PANTALLA DE AUTENTICACIÓN -->
-    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-emerald-800 to-slate-900 relative z-10">
-        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-emerald-100">
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full mb-4 shadow-inner">
-                    <i data-lucide="milk" class="w-10 h-10"></i>
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-7 border border-emerald-100">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+                    <i data-lucide="milk" class="w-9 h-9"></i>
                 </div>
-                <h1 class="text-3xl font-extrabold text-emerald-950 tracking-tight" id="display-company-title">Lácteos Victoria</h1>
-                <p class="text-emerald-700 text-sm font-medium mt-1">Gestión Inteligente de Producción y Rutas</p>
+                <h1 id="display-company-title" class="text-2xl font-black text-emerald-950 tracking-tight">Lácteos Victoria</h1>
+                <p class="text-xs text-slate-500 mt-1">Sistema de Acopio, Producción, Cartera y Ventas</p>
             </div>
 
-            <div class="flex rounded-xl bg-emerald-50 p-1 mb-6 border border-emerald-200">
-                <button id="tab-login" type="button" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all bg-white text-emerald-800 shadow-sm">
-                    Iniciar Sesión
-                </button>
-                <button id="tab-register" type="button" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all text-emerald-600 hover:text-emerald-900">
-                    Registrarse
-                </button>
+            <div class="flex bg-emerald-50 p-1 rounded-xl mb-5">
+                <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all bg-white text-emerald-800 shadow-sm">Iniciar Sesión</button>
+                <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all text-emerald-600 hover:text-emerald-900">Registrarse</button>
             </div>
 
-            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
-                <div id="role-selection-field" class="hidden space-y-1">
-                    <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1">Tipo de Usuario / Rol a Registrar</label>
-                    <div class="relative">
-                        <i data-lucide="user-cog" class="w-5 h-5 absolute left-3 top-3 text-emerald-600"></i>
-                        <select id="user-role-input" onchange="handleRegisterRoleChange()" class="w-full pl-10 pr-4 py-2.5 bg-emerald-50/50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-bold text-emerald-950">
-                            <option value="admin">Dueño / Administrador (Acceso Total)</option>
-                            <option value="conductor">Conductor / Recolector de Ruta (Solo Acopio)</option>
-                        </select>
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Correo Electrónico</label>
+                    <input type="email" id="email-input" required placeholder="usuario@correo.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Contraseña</label>
+                    <input type="password" id="password-input" required placeholder="••••••••" oninput="checkPasswordStrength(this.value)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 outline-none text-sm">
+                    <div id="password-strength-container" class="hidden mt-2">
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-500">Seguridad de la clave:</span>
+                            <span id="strength-label" class="text-red-500 font-bold">Débil</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                            <div id="strength-bar" class="bg-red-500 h-full w-1/4 transition-all duration-300"></div>
+                        </div>
                     </div>
+                </div>
+
+                <div id="role-selection-field" class="hidden">
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tipo de Cuenta</label>
+                    <select id="user-role-input" onchange="handleRegisterRoleChange()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 outline-none text-sm bg-white font-semibold">
+                        <option value="admin">Dueño / Administrador (Acceso Total)</option>
+                        <option value="conductor">Conductor de Ruta (Solo Acopio Diario)</option>
+                    </select>
                 </div>
 
                 <div id="company-name-field" class="hidden">
-                    <label id="company-name-label" class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1">Nombre de tu Empresa / Quesera</label>
-                    <div class="relative">
-                        <i data-lucide="building-2" class="w-5 h-5 absolute left-3 top-3 text-emerald-600"></i>
-                        <input type="text" id="company-name-input" placeholder="Ej: Quesera El Prado" class="w-full pl-10 pr-4 py-2.5 bg-emerald-50/50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium">
-                    </div>
-                    <p id="company-name-hint" class="text-[11px] text-slate-500 mt-1">Cada correo de dueño crea una empresa 100% independiente, sin importar el nombre que elijas.</p>
+                    <label id="company-name-label" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre de tu Empresa / Quesera</label>
+                    <input type="text" id="company-name-input" placeholder="Ej: Quesera El Prado" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 outline-none text-sm">
+                    <p id="company-name-hint" class="text-[11px] text-slate-500 mt-1">Cada correo de dueño crea una empresa 100% independiente.</p>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1">Correo Electrónico</label>
-                    <div class="relative">
-                        <i data-lucide="mail" class="w-5 h-5 absolute left-3 top-3 text-emerald-600"></i>
-                        <input type="email" id="email-input" required placeholder="admin@lacteos.com" class="w-full pl-10 pr-4 py-2.5 bg-emerald-50/50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-1">Contraseña</label>
-                    <div class="relative">
-                        <i data-lucide="lock" class="w-5 h-5 absolute left-3 top-3 text-emerald-600"></i>
-                        <input type="password" id="password-input" required placeholder="••••••••" oninput="checkPasswordStrength(this.value)" class="w-full pl-10 pr-4 py-2.5 bg-emerald-50/50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none text-sm font-medium">
-                    </div>
-                </div>
-
-                <div id="password-strength-container" class="hidden space-y-2 pt-1">
-                    <div class="flex justify-between text-xs font-bold">
-                        <span class="text-slate-500">Seguridad de clave:</span>
-                        <span id="strength-label" class="text-red-500 font-bold">Débil</span>
-                    </div>
-                    <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                        <div id="strength-bar" class="bg-red-500 h-full w-1/3 transition-all duration-300"></div>
-                    </div>
-                </div>
-
-                <button type="submit" id="auth-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 mt-4">
+                <button type="submit" id="auth-btn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all">
                     <span>Ingresar al Sistema</span>
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </button>
@@ -93,150 +72,104 @@
         </div>
     </div>
 
-    <!-- PANTALLA PRINCIPAL -->
-    <div id="main-app" class="hidden flex-1 flex flex-col">
-        <header class="bg-white text-slate-900 shadow-sm sticky top-0 z-40 border-b border-slate-200">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="main-app" class="hidden pb-12">
+        <!-- BARRA SUPERIOR -->
+        <header class="bg-emerald-900 text-white shadow-lg sticky top-0 z-30 no-print">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center space-x-3">
-                    <div class="p-2 bg-emerald-100 rounded-xl border border-emerald-200">
-                        <i data-lucide="milk" class="w-6 h-6 text-emerald-700"></i>
+                    <div class="bg-emerald-800 p-2 rounded-xl border border-emerald-700">
+                        <i data-lucide="milk" class="w-6 h-6 text-emerald-300"></i>
                     </div>
                     <div>
-                        <h2 class="font-black text-xl leading-tight text-slate-900" id="app-company-name">Lácteos Victoria</h2>
-                        <p class="text-xs text-emerald-700 font-semibold" id="header-role-badge">Panel Principal</p>
+                        <h1 id="app-company-name" class="font-black text-lg leading-tight tracking-tight">Lácteos Victoria</h1>
+                        <p id="header-role-badge" class="text-[11px] text-emerald-300 font-medium">Panel de Administración</p>
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-3">
-                    <button id="config-btn-top" type="button" onclick="openConfigModal()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors">
+                <div class="flex items-center space-x-2">
+                    <span id="current-date" class="hidden sm:inline-block text-xs bg-emerald-950/60 px-3 py-1.5 rounded-lg font-mono text-emerald-200 border border-emerald-800"></span>
+                    <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-800 hover:bg-emerald-700 rounded-xl text-emerald-100 transition-colors" title="Configuración y Respaldos">
                         <i data-lucide="settings" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" onclick="logout()" class="flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm font-semibold transition-all text-slate-800 border border-slate-200">
+                    <button onclick="logout()" class="px-3 py-2 bg-red-600/90 hover:bg-red-600 text-white text-xs font-bold rounded-xl flex items-center space-x-1 transition-colors">
                         <i data-lucide="log-out" class="w-4 h-4"></i>
                         <span>Salir</span>
                     </button>
                 </div>
             </div>
+
+            <!-- NAVEGACIÓN DE MÓDULOS -->
+            <nav id="main-nav-modules" class="bg-white border-b border-emerald-100 overflow-x-auto">
+                <div class="max-w-7xl mx-auto px-4 flex space-x-1 pt-2">
+                    <button id="mod-btn-cuentas" onclick="switchModule('cuentas')" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50/50 rounded-t-lg">
+                        <i data-lucide="wallet" class="w-4 h-4"></i><span>1. Cuentas por Cobrar</span>
+                    </button>
+                    <button id="mod-btn-ventas" onclick="switchModule('ventas')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i><span>2. POS Ventas</span>
+                    </button>
+                    <button id="mod-btn-historial" onclick="switchModule('historial')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="receipt" class="w-4 h-4"></i><span>Historial Caja</span>
+                    </button>
+                    <button id="mod-btn-inventario" onclick="switchModule('inventario')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="package" class="w-4 h-4"></i><span>3. Inventario</span>
+                    </button>
+                    <button id="mod-btn-leche" onclick="switchModule('leche')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="droplets" class="w-4 h-4"></i><span>4. Acopio de Leche</span>
+                    </button>
+                    <button id="mod-btn-vehiculos" onclick="switchModule('vehiculos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="scale" class="w-4 h-4"></i><span>5. Rendimiento y Costos</span>
+                    </button>
+                    <button id="mod-btn-gastos" onclick="switchModule('gastos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="trending-down" class="w-4 h-4"></i><span>Gastos</span>
+                    </button>
+                    <button id="mod-btn-contabilidad" onclick="switchModule('contabilidad')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>6. Balance Mensual</span>
+                    </button>
+                </div>
+            </nav>
         </header>
 
-        <!-- MENÚ DE MÓDULOS -->
-        <nav id="main-nav-modules" class="bg-white border-b border-slate-200 shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 flex space-x-2 overflow-x-auto py-2">
-                <button type="button" onclick="switchModule('cuentas')" id="mod-btn-cuentas" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50 rounded-t-lg">
-                    <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i>
-                    <span>Módulo 1: Cuentas por Cobrar</span>
-                </button>
-                <button type="button" onclick="switchModule('ventas')" id="mod-btn-ventas" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                    <span>Módulo 2: POS Ventas</span>
-                </button>
-                <button type="button" onclick="switchModule('historial')" id="mod-btn-historial" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="receipt" class="w-4 h-4"></i>
-                    <span>Historial de Ventas / Caja</span>
-                </button>
-                <button type="button" onclick="switchModule('gastos')" id="mod-btn-gastos" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="dollar-sign" class="w-4 h-4"></i>
-                    <span>Gastos Diarios / Inversión</span>
-                </button>
-                <button type="button" onclick="switchModule('inventario')" id="mod-btn-inventario" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="package" class="w-4 h-4"></i>
-                    <span>Módulo 3: Producción y Stock</span>
-                </button>
-                <button type="button" onclick="switchModule('leche')" id="mod-btn-leche" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="droplet" class="w-4 h-4 text-sky-600"></i>
-                    <span>Módulo 4: Acopio de Leche</span>
-                </button>
-                <button type="button" onclick="switchModule('vehiculos')" id="mod-btn-vehiculos" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="scale" class="w-4 h-4 text-amber-600"></i>
-                    <span>Módulo 5: Rendimiento y Costos</span>
-                </button>
-                <button type="button" onclick="switchModule('contabilidad')" id="mod-btn-contabilidad" class="mod-btn text-slate-600 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
-                    <i data-lucide="calculator" class="w-4 h-4"></i>
-                    <span>Módulo 6: Balance Mensual</span>
-                </button>
-            </div>
-        </nav>
+        <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6 no-print">
 
-        <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-1 space-y-6">
-
-            <!-- VISTA MÓDULO 1: CUENTAS POR COBRAR -->
-            <div id="view-cuentas" class="space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Total Cartera por Cobrar (Deudas)</p>
-                            <h3 class="text-2xl font-black text-amber-700 mt-1 font-mono" id="stat-total-deudas">$0</h3>
-                        </div>
-                        <div class="p-3 bg-amber-100 text-amber-700 rounded-xl">
-                            <i data-lucide="book-open" class="w-6 h-6"></i>
-                        </div>
+            <!-- MÓDULO 1: CUENTAS POR COBRAR -->
+            <section id="view-cuentas" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm">
+                        <p class="text-xs font-bold text-amber-800 uppercase">Total Cartera Pendiente</p>
+                        <p id="stat-total-deudas" class="text-2xl font-black text-amber-700 font-mono mt-1">$0</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Clientes con Saldo Pendiente</p>
-                            <h3 class="text-2xl font-black text-emerald-800 mt-1 font-mono" id="stat-clients-debtors">0</h3>
-                        </div>
-                        <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                            <i data-lucide="users" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Clientes con Saldo Pendiente</p>
+                        <p id="stat-clients-debtors" class="text-2xl font-black text-slate-900 font-mono mt-1">0</p>
                     </div>
                 </div>
 
-                <!-- FORMULARIO PARA REGISTRAR DEUDAS ANTERIORES / SALDOS INICIALES -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                    <div class="border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Registrar Deuda de Meses Anteriores (Saldo Inicial)</span>
-                        </h3>
-                        <p class="text-xs text-slate-500 mt-1">Agrega deudas antiguas de clientes para poner al día los saldos pendientes previos a la app.</p>
-                    </div>
-                    <form id="past-debt-form" onsubmit="addPastDebt(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Comprador</label>
-                            <select id="past-debt-client-select" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                <option value="">-- Selecciona cliente --</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha de la Deuda</label>
-                            <input type="date" id="past-debt-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Concepto / Detalle</label>
-                            <input type="text" id="past-debt-concept" required placeholder="Ej: Saldo pendiente mes pasado" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Valor Pendiente ($)</label>
-                            <input type="number" id="past-debt-amount" required placeholder="500000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                        </div>
-                        <div>
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition-all shadow-sm">
-                                Guardar Deuda
-                            </button>
-                        </div>
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                    <h2 class="text-base font-black text-emerald-950 mb-3">Registrar Saldo Anterior / Fiado Histórico</h2>
+                    <form id="past-debt-form" onsubmit="addPastDebt(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <select id="past-debt-client-select" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                        <input type="date" id="past-debt-date" required class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="past-debt-concept" required placeholder="Concepto (ej: 10 kg queso)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input type="number" id="past-debt-amount" required min="1" step="any" placeholder="Valor ($)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded-xl text-sm shadow-sm">Agregar Deuda</button>
                     </form>
                 </div>
 
-                <!-- SECCIÓN 1: RESUMEN CONSOLIDADO POR CLIENTE -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Resumen de Cuentas por Comprador</span>
-                        </h3>
-                        <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">Consolidado General</span>
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-50 bg-emerald-50/40">
+                        <h3 class="font-black text-emerald-950 text-sm">Resumen de Cartera por Comprador</h3>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                    <th class="py-2.5 px-4 font-bold">Comprador</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Total Fiado Acumulado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Total Abonado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Saldo Pendiente Real</th>
-                                    <th class="py-2.5 px-4 font-bold text-center">Estado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Cobro</th>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4 text-right">Total Fiado</th>
+                                    <th class="py-3 px-4 text-right">Total Abonado</th>
+                                    <th class="py-3 px-4 text-right">Saldo Pendiente</th>
+                                    <th class="py-3 px-4 text-center">Estado</th>
+                                    <th class="py-3 px-4 text-right">Recordatorio</th>
                                 </tr>
                             </thead>
                             <tbody id="client-summary-table-body"></tbody>
@@ -244,570 +177,397 @@
                     </div>
                 </div>
 
-                <!-- SECCIÓN 2: HISTORIAL DETALLADO DE FACTURAS POR FECHAS -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="list-ordered" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Historial Detallado de Facturas y Créditos (Por Fechas)</span>
-                        </h3>
-                        <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">Elige exactamente a qué factura abonar</span>
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-50 bg-emerald-50/40">
+                        <h3 class="font-black text-emerald-950 text-sm">Historial Detallado de Facturas Fiadas</h3>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                    <th class="py-2.5 px-4 font-bold">Fecha / ID</th>
-                                    <th class="py-2.5 px-4 font-bold">Comprador</th>
-                                    <th class="py-2.5 px-4 font-bold">Concepto / Detalle</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Valor Factura</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Abonado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Saldo Pendiente</th>
-                                    <th class="py-2.5 px-4 font-bold text-center">Estado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Acción Específica</th>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4">Detalle</th>
+                                    <th class="py-3 px-4 text-right">Valor</th>
+                                    <th class="py-3 px-4 text-right">Abonado</th>
+                                    <th class="py-3 px-4 text-right">Saldo</th>
+                                    <th class="py-3 px-4 text-center">Estado</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="client-detailed-invoices-table-body"></tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA MÓDULO 2: POS VENTAS -->
-            <div id="view-ventas" class="hidden space-y-6">
+            <!-- MÓDULO 2: POS VENTAS -->
+            <section id="view-ventas" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 space-y-6">
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                            <div class="flex items-center justify-between mb-4">
-                                <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                    <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
-                                    <span>1. Seleccionar Comprador</span>
-                                </h3>
-                                <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center space-x-1">
-                                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                                    <span>Nuevo Comprador</span>
-                                </button>
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="text-sm font-black text-emerald-950 uppercase">1. Seleccionar Comprador</h2>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">+ Nuevo</button>
+                                    <button type="button" onclick="editClient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg">Editar</button>
+                                    <button type="button" onclick="deleteClient()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-3 py-1.5 rounded-lg">Eliminar</button>
+                                </div>
                             </div>
 
-                            <div id="new-client-form" class="hidden mb-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3">
-                                <h4 id="new-client-title" class="text-xs font-bold text-emerald-900 uppercase">Agregar Comprador</h4>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <input type="text" id="new-client-name" placeholder="Nombre completo / Local" class="bg-white px-3 py-2 border border-emerald-200 rounded-lg text-sm">
-                                    <div>
-                                        <input type="text" id="new-client-zone" list="client-zones-list" placeholder="Ciudad / Ruta (Ej: Ubaté, Bogotá, Lenguazaque)" class="w-full bg-white px-3 py-2 border border-emerald-200 rounded-lg text-sm">
-                                        <datalist id="client-zones-list">
-                                            <option value="Ubaté"></option>
-                                            <option value="Bogotá"></option>
-                                            <option value="Lenguazaque"></option>
-                                        </datalist>
-                                    </div>
-                                    <input type="text" id="new-client-phone" placeholder="Teléfono / WhatsApp (ej: 3001234567)" class="bg-white px-3 py-2 border border-emerald-200 rounded-lg text-sm">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select id="client-zone-filter" onchange="renderClientSelect()" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-slate-50 font-semibold"></select>
+                                <select id="client-select" onchange="onClientSelectChange()" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-emerald-300 text-sm bg-white font-bold text-slate-800"></select>
+                            </div>
+
+                            <div id="client-debt-banner" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-center justify-between gap-2"></div>
+
+                            <div id="new-client-form" class="hidden bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 space-y-3">
+                                <h3 id="new-client-title" class="text-xs font-black text-emerald-900 uppercase">Agregar Comprador</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="new-client-name" placeholder="Nombre del comprador o local" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                    <input type="tel" id="new-client-phone" placeholder="WhatsApp / Teléfono" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                    <input type="text" id="new-client-zone" list="client-zones-list" placeholder="Zona (Ubaté, Bogotá...)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                    <datalist id="client-zones-list"></datalist>
                                 </div>
                                 <div id="client-prices-list" class="hidden space-y-1.5"></div>
-                                <div class="flex justify-end space-x-2">
-                                    <button type="button" onclick="toggleNewClientForm()" class="px-3 py-1.5 text-xs text-slate-600 font-bold">Cancelar</button>
-                                    <button type="button" onclick="saveClient()" class="px-4 py-1.5 text-xs bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700">Guardar</button>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg">Cancelar</button>
+                                    <button type="button" onclick="saveClient()" class="text-xs bg-emerald-700 text-white font-bold px-4 py-1.5 rounded-lg">Guardar Comprador</button>
                                 </div>
                             </div>
+                        </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                            <h2 class="text-sm font-black text-emerald-950 uppercase mb-3">2. Productos Disponibles</h2>
+                            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                            <h3 class="text-xs font-black text-slate-700 uppercase mb-2">Devoluciones Registradas Recientes</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <tbody id="returns-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARRITO / CAJA -->
+                    <div class="bg-emerald-950 text-white p-5 rounded-2xl shadow-xl flex flex-col justify-between space-y-4 h-fit sticky top-24">
+                        <div>
+                            <h2 class="text-sm font-black uppercase tracking-wider text-emerald-300 border-b border-emerald-800 pb-3">3. Resumen de Venta</h2>
+                            <div id="cart-items" class="space-y-2 my-4 max-h-72 overflow-y-auto"></div>
+                        </div>
+
+                        <div class="border-t border-emerald-800 pt-4 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs uppercase text-emerald-300 font-bold">Total Venta:</span>
+                                <span id="cart-total" class="text-2xl font-mono font-black text-white">$0</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filtrar por Ciudad / Ruta</label>
-                                    <select id="client-zone-filter" onchange="renderClientSelect()" class="w-full bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 font-bold text-emerald-950 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                        <option value="">Todas las zonas</option>
-                                    </select>
-                                </div>
-                                <div class="sm:col-span-2">
-                                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Comprador</label>
-                                    <select id="client-select" onchange="onClientSelectChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                        <option value="">-- Selecciona un comprador registrado --</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="flex justify-end gap-2 mt-2">
-                                <button type="button" onclick="editClient()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg">Editar comprador / precios</button>
-                                <button type="button" onclick="deleteClient()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg">Eliminar</button>
-                            </div>
-                            <div id="client-debt-banner" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></div>
-                        </div>
-
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-                            <h3 class="font-bold text-slate-900 mb-4 flex items-center space-x-2">
-                                <i data-lucide="layout-grid" class="w-5 h-5 text-emerald-600"></i>
-                                <span>2. Catálogo Disponible (Vender / Devolución)</span>
-                            </h3>
-                            <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">↩ <b>Devolución</b>: se agrega a la factura y se <b>descuenta del total</b>. El queso devuelto está dañado y no vuelve al stock; el queso que le entregas de reemplazo sí sale del stock al venderlo.</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="product-grid"></div>
-                            <div class="mt-5 pt-4 border-t border-slate-200">
-                                <h4 class="text-xs font-bold text-amber-800 uppercase mb-2">↩ Devoluciones registradas</h4>
-                                <div class="overflow-x-auto"><table class="w-full text-left text-xs"><tbody id="returns-list"></tbody></table></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="space-y-6">
-                        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-lg border border-slate-800 flex flex-col h-full justify-between">
-                            <div>
-                                <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
-                                    <h3 class="font-bold text-lg text-emerald-300 flex items-center space-x-2">
-                                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-                                        <span>Resumen de Venta</span>
-                                    </h3>
-                                    <span class="text-xs bg-slate-800 text-emerald-300 px-2 py-1 rounded-md font-mono" id="current-date"></span>
-                                </div>
-                                <div id="cart-items" class="space-y-3 max-h-48 overflow-y-auto pr-1">
-                                    <p class="text-slate-400 text-center text-sm py-6">No has agregado productos.</p>
-                                </div>
-                            </div>
-
-                            <div class="border-t border-slate-800 pt-4 mt-4 space-y-3">
-                                <div class="flex justify-between items-center text-lg font-bold">
-                                    <span class="text-emerald-300">TOTAL VENTA:</span>
-                                    <span class="text-2xl font-black text-white font-mono" id="cart-total">$0</span>
-                                </div>
-
-                                <div class="space-y-1">
-                                    <label class="block text-xs font-bold text-emerald-300 uppercase">Método de Pago Principal</label>
-                                    <select id="payment-method" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-white font-bold text-sm focus:ring-2 focus:ring-emerald-400 focus:outline-none">
+                                    <label class="block text-[11px] text-emerald-300 font-bold mb-1">Método de Pago</label>
+                                    <select id="payment-method" class="w-full px-3 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-sm text-white font-bold">
                                         <option value="Efectivo">Efectivo</option>
-                                        <option value="Nequi">Nequi (Transferencia)</option>
+                                        <option value="Nequi">Nequi</option>
                                     </select>
                                 </div>
-
-                                <div class="space-y-1">
-                                    <label class="block text-xs font-bold text-emerald-300 uppercase" id="label-received-amt">Dinero Recibido Hoy ($)</label>
-                                    <input type="number" id="received-amount" oninput="calculateChange()" placeholder="0" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-mono font-bold text-lg focus:ring-2 focus:ring-emerald-400 focus:outline-none">
-                                    <p class="text-[10px] text-slate-400">Si paga menos del total, la diferencia queda fiada. Si paga más, cubre la venta y abona a deudas anteriores.</p>
+                                <div>
+                                    <label class="block text-[11px] text-emerald-300 font-bold mb-1">Dinero Recibido ($)</label>
+                                    <input type="number" id="received-amount" oninput="calculateChange()" placeholder="0" class="w-full px-3 py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-sm text-white font-mono font-bold">
                                 </div>
-
-                                <div class="flex justify-between items-center text-sm font-semibold bg-slate-800 p-2.5 rounded-xl">
-                                    <span id="label-change-text" class="text-emerald-300">Cambio / Vueltas:</span>
-                                    <span class="text-lg font-mono font-bold text-emerald-400" id="change-amount">$0</span>
-                                </div>
-
-                                <button type="button" onclick="processSaleAndPrint()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3 rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 text-sm">
-                                    <i data-lucide="printer" class="w-5 h-5"></i>
-                                    <span>CONFIRMAR E IMPRIMIR TIRILLA</span>
-                                </button>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            <!-- VISTA HISTORIAL DE VENTAS Y ARQUEO DE CAJA -->
-            <div id="view-historial" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center gap-3">
-                    <label class="text-xs font-bold text-slate-700 uppercase">Día:</label>
-                    <input type="date" id="hist-date" onchange="renderSalesHistory()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold">
-                    <button type="button" onclick="setHistoryToday()" class="text-xs bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-3 py-2 rounded-lg">Hoy</button>
-                    <label class="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" id="hist-all" onchange="renderSalesHistory()"> Ver todos los días</label>
-                    <span id="hist-range-label" class="text-xs text-slate-500 font-semibold capitalize"></span>
+                            <div class="bg-emerald-900/80 p-3 rounded-xl flex justify-between items-center border border-emerald-800">
+                                <span id="label-change-text" class="text-xs font-bold text-emerald-200">Cambio / Vueltas:</span>
+                                <span id="change-amount" class="text-lg font-mono font-bold text-emerald-400">$0</span>
+                            </div>
+
+                            <button type="button" onclick="processSaleAndPrint()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black py-3.5 rounded-xl shadow-lg text-sm transition-all">
+                                Registrar Venta e Imprimir Tirilla
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Dinero Recibido (Caja)</p>
-                            <h3 class="text-2xl font-black text-emerald-800 mt-1 font-mono" id="stat-total-hoy">$0</h3>
-                        </div>
-                        <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                            <i data-lucide="trending-up" class="w-6 h-6"></i>
-                        </div>
+            </section>
+
+            <!-- HISTORIAL DE CAJA -->
+            <section id="view-historial" class="hidden space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Ingresos (Filtro)</p>
+                        <p id="stat-total-hoy" class="text-xl font-black text-emerald-700 font-mono mt-1">$0</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Nequi (neto de devoluciones)</p>
-                            <h3 class="text-2xl font-black text-sky-700 mt-1 font-mono" id="stat-total-nequi">$0</h3>
-                        </div>
-                        <div class="p-3 bg-sky-100 text-sky-700 rounded-xl">
-                            <i data-lucide="smartphone" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Neto Nequi</p>
+                        <p id="stat-total-nequi" class="text-xl font-black text-sky-700 font-mono mt-1">$0</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Gastos / Pagos Leche</p>
-                            <h3 class="text-2xl font-black text-red-600 mt-1 font-mono" id="stat-total-gastos">$0</h3>
-                        </div>
-                        <div class="p-3 bg-red-100 text-red-700 rounded-xl">
-                            <i data-lucide="dollar-sign" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Gastos (Filtro)</p>
+                        <p id="stat-total-gastos" class="text-xl font-black text-red-600 font-mono mt-1">-$0</p>
                     </div>
-                    <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-emerald-300 uppercase">Efectivo Real en Caja</p>
-                            <h3 class="text-2xl font-black text-white mt-1 font-mono" id="stat-efectivo-caja">$0</h3>
-                        </div>
-                        <div class="p-3 bg-slate-800 text-emerald-300 rounded-xl">
-                            <i data-lucide="banknote" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Efectivo Neto Caja</p>
+                        <p id="stat-efectivo-caja" class="text-xl font-black text-slate-900 font-mono mt-1">$0</p>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="receipt" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Registro de Dinero Recibido (Ventas y Abonos)</span>
-                        </h3>
-                        <button type="button" onclick="clearSalesHistory()" class="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded-lg transition-colors">
-                            Limpiar Historial
-                        </button>
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-50 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-black text-emerald-950 text-base">Historial de Ventas e Ingresos</h2>
+                            <p id="hist-range-label" class="text-xs text-slate-500"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="hist-date" onchange="renderSalesHistory()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono">
+                            <label class="text-xs font-bold text-slate-700 flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                                <input type="checkbox" id="hist-all" onchange="renderSalesHistory()"> Ver todo
+                            </label>
+                            <button type="button" onclick="setHistoryToday()" class="text-xs bg-emerald-100 text-emerald-800 font-bold px-3 py-1.5 rounded-xl">Hoy</button>
+                            <button type="button" onclick="clearSalesHistory()" class="text-xs bg-red-100 text-red-700 font-bold px-3 py-1.5 rounded-xl">Vaciar</button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                    <th class="py-2.5 px-4 font-bold">Fecha / Hora</th>
-                                    <th class="py-2.5 px-4 font-bold">Comprador</th>
-                                    <th class="py-2.5 px-4 font-bold">Detalle / Concepto</th>
-                                    <th class="py-2.5 px-4 font-bold">Método de Pago</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Dinero Ingresado</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Acción</th>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Fecha / Hora</th>
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4">Detalle</th>
+                                    <th class="py-3 px-4">Método</th>
+                                    <th class="py-3 px-4 text-right">Ingresado</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="sales-history-table-body"></tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA GASTOS DIARIOS / INVERSIÓN -->
-            <div id="view-gastos" class="hidden space-y-6">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div class="border-b border-slate-100 pb-3">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="minus-circle" class="w-5 h-5 text-red-600"></i>
-                                <span>Registrar Gasto o Inversión</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1">Registra lo que pagaste hoy en efectivo o materiales.</p>
+            <!-- MÓDULO 3: INVENTARIO Y PRODUCCIÓN -->
+            <section id="view-inventario" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                    <h2 class="text-base font-black text-emerald-950 mb-3">Registrar Producción / Entrada a Bodega</h2>
+                    <form id="production-form" onsubmit="addDailyProduction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+                            <input type="date" id="prod-date-entry" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
-                        <form id="expense-form" onsubmit="addExpense(event)" class="space-y-3">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha</label>
-                                <input type="date" id="exp-date-entry" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Concepto / Nombre del Gasto</label>
-                                <input type="text" id="exp-name-entry" required placeholder="Ej: Compra Cuajada, Transporte, etc." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Valor Gastado ($)</label>
-                                <input type="number" id="exp-amount-entry" required placeholder="50000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                            </div>
-                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm">
-                                Registrar Gasto (Resta de Caja)
-                            </button>
-                        </form>
-                    </div>
-
-                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="dollar-sign" class="w-5 h-5 text-red-600"></i>
-                            <span>Historial de Gastos e Inversiones</span>
-                        </h3>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
-                                <thead>
-                                    <tr class="bg-red-50 text-red-900 border-b border-red-100">
-                                        <th class="py-2.5 px-4 font-bold">Fecha</th>
-                                        <th class="py-2.5 px-4 font-bold">Concepto</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Valor</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="expenses-table-body"></tbody>
-                            </table>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Producto</label>
+                            <input type="text" id="prod-name-entry" required placeholder="Ej: Queso Campesino" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                         </div>
-                    </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Modo de Venta</label>
+                            <select id="prod-sale-type" onchange="handleSaleTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                <option value="kilos">Por Kilos / Bloques</option>
+                                <option value="unidad">Por Unidades</option>
+                            </select>
+                        </div>
+                        <div id="group-blocks" class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Bloques</label>
+                                <input type="number" id="prod-blocks-entry" step="any" min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kilos</label>
+                                <input type="number" id="prod-kilos-entry" step="any" min="0" placeholder="0.0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                            </div>
+                        </div>
+                        <div id="group-units" class="hidden">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Unidades</label>
+                            <input type="number" id="prod-units-entry" step="any" min="0" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label id="label-price-unit" class="block text-xs font-bold text-slate-600 mb-1">Precio Base ($)</label>
+                                <input type="number" id="prod-price-entry" required min="1" step="any" placeholder="18000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                            </div>
+                            <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-3 rounded-xl text-sm self-end">Guardar</button>
+                        </div>
+                    </form>
                 </div>
-            </div>
 
-            <!-- VISTA MÓDULO 3: PRODUCCIÓN Y CONTROL DE STOCK -->
-            <div id="view-inventario" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div class="border-b border-slate-100 pb-3">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
-                                <span>Registrar Producción / Producto</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1">Elige si se vende por Kilos (Queso) o por Unidades. El precio es el precio base: en la venta puedes darle un precio distinto a cada comprador.</p>
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-emerald-50 bg-emerald-50/40">
+                            <h3 class="font-black text-emerald-950 text-sm">Inventario Disponible en Bodega</h3>
                         </div>
-                        <form id="production-form" onsubmit="addDailyProduction(event)" class="space-y-3">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha</label>
-                                <input type="date" id="prod-date-entry" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre del Producto</label>
-                                <input type="text" id="prod-name-entry" required placeholder="Ej: Pasteurizado, Mantequilla Arroba" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">¿Cómo se comercializa?</label>
-                                <select id="prod-sale-type" onchange="handleSaleTypeChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                    <option value="kilos">Por Kilos (Ej: Pasteurizado por bloque)</option>
-                                    <option value="unidad">Por Unidades Fijas (Ej: Mantequilla, Librita de queso)</option>
-                                </select>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3" id="group-blocks">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nro. Bloques</label>
-                                    <input type="number" id="prod-blocks-entry" placeholder="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                                </div>
-                                <div id="group-kilos">
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Peso Total (Kilos)</label>
-                                    <input type="number" step="any" id="prod-kilos-entry" placeholder="12" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                                </div>
-                            </div>
-
-                            <div id="group-units" class="hidden">
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cantidad en Stock (Unidades)</label>
-                                <input type="number" id="prod-units-entry" placeholder="10" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1" id="label-price-unit">Precio Base por Kilo ($)</label>
-                                <input type="number" id="prod-price-entry" required placeholder="18000" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                            </div>
-
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm">
-                                Registrar en Inventario
-                            </button>
-                        </form>
-                    </div>
-
-                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="boxes" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Stock Real Acumulado</span>
-                        </h3>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm">
                                 <thead>
-                                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                        <th class="py-2.5 px-4 font-bold">Producto</th>
-                                        <th class="py-2.5 px-4 font-bold">Precio Base</th>
-                                        <th class="py-2.5 px-4 font-bold">Stock Disponible</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Acciones</th>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                        <th class="py-3 px-4">Producto</th>
+                                        <th class="py-3 px-4">Precio Base</th>
+                                        <th class="py-3 px-4">Stock Actual</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="inventory-table-body"></tbody>
                             </table>
                         </div>
+                    </div>
 
-                        <div class="pt-4 border-t border-slate-100">
-                            <h4 class="font-bold text-slate-900 text-sm mb-3 flex items-center space-x-2">
-                                <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i>
-                                <span>Historial de Producción Reciente</span>
-                            </h4>
-                            <div id="production-history-list" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
-                        </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm space-y-3">
+                        <h3 class="font-black text-emerald-950 text-sm">Últimas Entradas a Bodega</h3>
+                        <div id="production-history-list" class="space-y-2"></div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA MÓDULO 4: ACOPIO DE LECHE Y CORTE QUINCENAL -->
-            <div id="view-leche" class="hidden space-y-6">
-                <div id="milk-tabs-container" class="flex space-x-2 border-b border-slate-200 pb-3 overflow-x-auto">
-                    <button type="button" onclick="switchMilkTab('registro')" id="milk-tab-registro" class="px-4 py-2 bg-sky-600 text-white font-bold text-sm rounded-xl shadow-sm transition-all whitespace-nowrap">
+            <!-- MÓDULO 4: ACOPIO DE LECHE -->
+            <section id="view-leche" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+                        <p class="text-xs font-bold text-sky-800 uppercase">Litros Recibidos Hoy</p>
+                        <p id="stat-milk-today" class="text-2xl font-black text-sky-900 font-mono mt-1">0 L</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Costo Leche Hoy</p>
+                        <p id="stat-milk-cost" class="text-2xl font-black text-emerald-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Proveedores Activos</p>
+                        <p id="stat-milk-providers" class="text-2xl font-black text-slate-900 font-mono mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- PESTAÑAS DEL MÓDULO 4 -->
+                <div id="milk-tabs-container" class="flex flex-wrap gap-2">
+                    <button type="button" id="milk-tab-registro" onclick="switchMilkTab('registro')" class="px-4 py-2 bg-sky-600 text-white font-bold text-sm rounded-xl shadow-sm transition-all whitespace-nowrap">
                         1. Registro Diario de Litros
                     </button>
-                    <button type="button" onclick="switchMilkTab('proveedores')" id="milk-tab-proveedores" class="px-4 py-2 bg-white text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-100 transition-all whitespace-nowrap border border-slate-200">
+                    <button type="button" id="milk-tab-proveedores" onclick="switchMilkTab('proveedores')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap">
                         2. Proveedores y Quincena
                     </button>
-                    <button type="button" onclick="switchMilkTab('pagos')" id="milk-tab-pagos" class="px-4 py-2 bg-white text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-100 transition-all whitespace-nowrap border border-slate-200">
+                    <button type="button" id="milk-tab-pagos" onclick="switchMilkTab('pagos')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap">
                         3. Historial de Pagos
                     </button>
                 </div>
 
-                <!-- SECCIÓN 1: REGISTRO DIARIO -->
+                <!-- SUBMÓDULO 4.1: REGISTRO DIARIO DE LITROS -->
                 <div id="milk-section-registro" class="space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold text-slate-500 uppercase">Litros Recibidos Hoy</p>
-                                <h3 class="text-2xl font-black text-sky-800 mt-1 font-mono" id="stat-milk-today">0 L</h3>
-                            </div>
-                            <div class="p-3 bg-sky-100 text-sky-700 rounded-xl">
-                                <i data-lucide="droplet" class="w-6 h-6"></i>
-                            </div>
-                        </div>
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold text-slate-500 uppercase">Costo Est. Leche Hoy</p>
-                                <h3 class="text-2xl font-black text-emerald-700 mt-1 font-mono" id="stat-milk-cost">$0</h3>
-                            </div>
-                            <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                                <i data-lucide="dollar-sign" class="w-6 h-6"></i>
-                            </div>
-                        </div>
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                            <div>
-                                <p class="text-xs font-bold text-slate-500 uppercase">Proveedores Activos</p>
-                                <h3 class="text-2xl font-black text-slate-800 mt-1 font-mono" id="stat-milk-providers">0</h3>
-                            </div>
-                            <div class="p-3 bg-slate-100 text-slate-700 rounded-xl">
-                                <i data-lucide="users" class="w-6 h-6"></i>
-                            </div>
-                        </div>
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                        <h2 class="text-base font-black text-sky-950 mb-3">Ingresar Entrega Diaria de Leche</h2>
+                        <form onsubmit="addDailyMilk(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="date" id="daily-milk-date" required class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            <select id="daily-milk-provider-select" required class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold"></select>
+                            <input type="number" id="daily-milk-liters" required min="0.1" step="any" placeholder="Cantidad de Litros (ej: 45)" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm">Registrar Litros</button>
+                        </form>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                            <div class="border-b border-slate-100 pb-3">
-                                <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                    <i data-lucide="plus-circle" class="w-5 h-5 text-sky-600"></i>
-                                    <span>Registrar Litros de Ruta</span>
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-1">Selecciona el proveedor y anota los litros que te entregó hoy en campo.</p>
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-50 pb-3">
+                            <div>
+                                <h3 class="font-black text-sky-950 text-sm">Resumen por Proveedor del Día</h3>
+                                <p id="milk-view-label" class="text-xs text-slate-500 capitalize"></p>
                             </div>
-                            <form id="milk-daily-form" onsubmit="addDailyMilk(event)" class="space-y-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha</label>
-                                    <input type="date" id="daily-milk-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Seleccionar Proveedor / Finca</label>
-                                    <select id="daily-milk-provider-select" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                        <option value="">-- Elige un proveedor --</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Litros Entregados Hoy</label>
-                                    <input type="number" step="any" id="daily-milk-liters" required placeholder="Ej: 45" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                                </div>
-                                <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm">
-                                    Registrar Litros en Ruta
-                                </button>
-                            </form>
-                        </div>
-
-                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="history" class="w-5 h-5 text-sky-600"></i>
-                                <span>Entregas por Día (Ruta)</span>
-                            </h3>
-                            <div class="flex flex-wrap items-center gap-3 mb-3">
-                                <label class="text-xs font-bold text-slate-700 uppercase">Día:</label>
-                                <input type="date" id="milk-view-date" onchange="renderDailyMilkTable()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold">
-                                <button type="button" onclick="setMilkViewToday()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-lg">Hoy</button>
-                                <span id="milk-view-label" class="text-xs text-slate-500 font-semibold capitalize"></span>
-                            </div>
-                            <div id="milk-day-summary" class="mb-4"></div>
-                            <h4 class="text-xs font-bold text-slate-600 uppercase mb-2">Detalle de entregas del día</h4>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left text-sm">
-                                    <thead>
-                                        <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                            <th class="py-2.5 px-4 font-bold">Fecha</th>
-                                            <th class="py-2.5 px-4 font-bold">Proveedor</th>
-                                            <th class="py-2.5 px-4 font-bold">Litros</th>
-                                            <th class="py-2.5 px-4 font-bold text-right">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="daily-milk-table-body"></tbody>
-                                </table>
-                            </div>
-
-                            <div id="milk-edit-log-box" class="mt-6 pt-4 border-t border-slate-200">
-                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                    <h4 class="text-xs font-bold text-amber-800 uppercase">📝 Historial de cambios de litros</h4>
-                                    <label class="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" id="milk-log-all" onchange="renderMilkEditLog()"> Ver todos los días</label>
-                                </div>
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-left text-xs">
-                                        <thead><tr class="bg-amber-50 text-amber-900 border-b border-amber-100">
-                                            <th class="py-2 px-3 font-bold">Cuándo se cambió</th>
-                                            <th class="py-2 px-3 font-bold">Proveedor</th>
-                                            <th class="py-2 px-3 font-bold">Cambio</th>
-                                            <th class="py-2 px-3 font-bold">A quién / motivo</th>
-                                            <th class="py-2 px-3 font-bold">Hecho por</th>
-                                        </tr></thead>
-                                        <tbody id="milk-edit-log-body"></tbody>
-                                    </table>
-                                </div>
+                            <div class="flex items-center gap-2">
+                                <input type="date" id="milk-view-date" onchange="renderDailyMilkTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono">
+                                <button type="button" onclick="setMilkViewToday()" class="text-xs bg-sky-100 text-sky-800 font-bold px-3 py-1.5 rounded-xl">Hoy</button>
                             </div>
                         </div>
+                        <div id="milk-day-summary"></div>
                     </div>
-                </div>
 
-                <!-- SECCIÓN 2: ADMINISTRAR PROVEEDORES Y CORTE QUINCENAL -->
-                <div id="milk-section-proveedores" class="hidden space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                            <div class="border-b border-slate-100 pb-3">
-                                <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                    <i data-lucide="user-plus" class="w-5 h-5 text-sky-600"></i>
-                                    <span>Crear / Registrar Proveedor</span>
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-1">Ingresa el nombre del proveedor y su precio quincenal por litro.</p>
-                            </div>
-                            <form id="provider-form" onsubmit="addMilkProvider(event)" class="space-y-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre del Proveedor / Finca</label>
-                                    <input type="text" id="prov-name" required placeholder="Ej: Don Pedro, Finca El Recuerdo" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Precio por Litro Quincenal ($)</label>
-                                    <input type="number" id="prov-price" required placeholder="2100" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
-                                </div>
-                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm">
-                                    Guardar Proveedor
-                                </button>
-                            </form>
-                        </div>
-
-                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                                <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                    <i data-lucide="users" class="w-5 h-5 text-sky-600"></i>
-                                    <span>Corte Quincenal y Estado de Proveedores</span>
-                                </h3>
-                                <button type="button" onclick="resetQuincena()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
-                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                    <span>Reiniciar Ciclo Quincenal</span>
-                                </button>
-                            </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left text-sm">
-                                    <thead>
-                                        <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                            <th class="py-2.5 px-4 font-bold">Proveedor</th>
-                                            <th class="py-2.5 px-4 font-bold">Precio/Litro</th>
-                                            <th class="py-2.5 px-4 font-bold">Total Litros (Quincena)</th>
-                                            <th class="py-2.5 px-4 font-bold text-right">Total a Pagar ($)</th>
-                                            <th class="py-2.5 px-4 font-bold text-right">Acciones de Pago</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="providers-table-body"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SECCIÓN 3: HISTORIAL DE PAGOS A PROVEEDORES -->
-                <div id="milk-section-pagos" class="hidden space-y-6">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="receipt" class="w-5 h-5 text-sky-600"></i>
-                                <span>Historial de Pagos Realizados a Proveedores de Leche</span>
-                            </h3>
-                            <span class="text-xs font-bold bg-sky-50 text-sky-800 px-3 py-1 rounded-full border border-sky-200">Trazabilidad de Ruta</span>
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-50 bg-sky-50/40">
+                            <h3 class="font-black text-sky-950 text-sm">Detalle de Entregas del Día</h3>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm">
                                 <thead>
-                                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                        <th class="py-2.5 px-4 font-bold">Fecha de Pago</th>
-                                        <th class="py-2.5 px-4 font-bold">Proveedor</th>
-                                        <th class="py-2.5 px-4 font-bold">Litros Liquidados</th>
-                                        <th class="py-2.5 px-4 font-bold">Precio / Litro</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Total Pagado ($)</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Acción</th>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Litros</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daily-milk-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="milk-edit-log-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="font-black text-slate-800 text-xs uppercase">Auditoría: Cambios y Eliminaciones en Litros</h3>
+                            <label class="text-xs font-bold text-slate-600 flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" id="milk-log-all" onchange="renderMilkEditLog()"> Ver historial completo
+                            </label>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 uppercase border-b">
+                                        <th class="py-2 px-3">Fecha Cambio</th>
+                                        <th class="py-2 px-3">Proveedor / Entrega</th>
+                                        <th class="py-2 px-3">Movimiento</th>
+                                        <th class="py-2 px-3">Motivo</th>
+                                        <th class="py-2 px-3">Usuario</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="milk-edit-log-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUBMÓDULO 4.2: PROVEEDORES Y QUINCENA -->
+                <div id="milk-section-proveedores" class="hidden space-y-6">
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h2 class="text-base font-black text-sky-950">Agregar Proveedor de Leche</h2>
+                            <button type="button" onclick="resetQuincena()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3 py-1.5 rounded-xl">Cerrar Quincena sin Pago</button>
+                        </div>
+                        <form id="provider-form" onsubmit="addMilkProvider(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="text" id="prov-name" required placeholder="Nombre del proveedor / finca" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                            <input type="number" id="prov-price" required min="1" step="any" placeholder="Precio por Litro ($)" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                            <button type="submit" class="bg-sky-700 hover:bg-sky-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm">Guardar Proveedor</button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-50 bg-sky-50/40">
+                            <h3 class="font-black text-sky-950 text-sm">Acumulado Pendiente por Pagar (Quincena Actual)</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Tarifa / Litro</th>
+                                        <th class="py-3 px-4">Litros Pendientes</th>
+                                        <th class="py-3 px-4 text-right">Total a Pagar</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="providers-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUBMÓDULO 4.3: HISTORIAL DE PAGOS -->
+                <div id="milk-section-pagos" class="hidden space-y-6">
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-50 bg-sky-50/40">
+                            <h3 class="font-black text-sky-950 text-sm">Historial de Quincenas Pagadas a Proveedores</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                        <th class="py-3 px-4">Fecha Pago</th>
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Litros Pagados</th>
+                                        <th class="py-3 px-4">Precio / Litro</th>
+                                        <th class="py-3 px-4 text-right">Total Pagado</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="milk-payments-table-body"></tbody>
@@ -815,348 +575,294 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- VISTA MÓDULO 5: RENDIMIENTO, CANTINAS Y COSTOS -->
-            <div id="view-vehiculos" class="hidden space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Total Cantinas Acopiadas</p>
-                            <h3 class="text-2xl font-black text-amber-800 mt-1 font-mono" id="stat-yield-cantinas">0 Cantinas</h3>
-                        </div>
-                        <div class="p-3 bg-amber-100 text-amber-800 rounded-xl">
-                            <i data-lucide="database" class="w-6 h-6"></i>
-                        </div>
+            <!-- MÓDULO 5: RENDIMIENTO Y COSTOS -->
+            <section id="view-vehiculos" class="hidden space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm">
+                        <p class="text-xs font-bold text-amber-800 uppercase">Total Cantinas Procesadas</p>
+                        <p id="stat-yield-cantinas" class="text-2xl font-black text-slate-900 font-mono mt-1">0 Cantinas</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Promedio del Producto Seleccionado</p>
-                            <h3 class="text-2xl font-black text-emerald-700 mt-1 font-mono" id="stat-yield-promedio">0 / cant</h3>
-                        </div>
-                        <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                            <i data-lucide="scale" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm">
+                        <p class="text-xs font-bold text-emerald-800 uppercase">Rendimiento Promedio</p>
+                        <p id="stat-yield-promedio" class="text-xl font-black text-emerald-700 font-mono mt-1">8.25 kg/cant</p>
                     </div>
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-bold text-slate-500 uppercase">Ganancia Neta Promedio / Lote</p>
-                            <h3 class="text-2xl font-black text-emerald-800 mt-1 font-mono" id="stat-yield-profit">$0</h3>
-                        </div>
-                        <div class="p-3 bg-emerald-100 text-emerald-800 rounded-xl">
-                            <i data-lucide="dollar-sign" class="w-6 h-6"></i>
-                        </div>
+                    <div class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm">
+                        <p class="text-xs font-bold text-sky-800 uppercase">Ganancia Promedio / Lote</p>
+                        <p id="stat-yield-profit" class="text-2xl font-black text-sky-900 font-mono mt-1">$0</p>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div class="border-b border-slate-100 pb-3">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="plus-circle" class="w-5 h-5 text-amber-600"></i>
-                                <span>Registrar Lote y Rendimiento</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1">Elige fecha, selecciona o escribe el producto, asigna litros y pon tu meta.</p>
-                        </div>
-                        <form id="yield-form" onsubmit="addYieldLog(event)" class="space-y-3">
+                <div class="bg-white p-5 rounded-2xl border border-amber-100 shadow-sm space-y-4">
+                    <h2 class="text-base font-black text-slate-900">Calcular Rendimiento y Rentabilidad del Lote (Cantina = 40 L)</h2>
+                    <form id="yield-form" onsubmit="addYieldLog(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha de Procesamiento</label>
-                                <input type="date" id="yield-date" onchange="onYieldDateChange()" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Fecha de Producción</label>
+                                <input type="date" id="yield-date" required onchange="onYieldDateChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                             </div>
-
-                            <div id="milk-pull-summary" class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs space-y-1 text-sky-900">
-                                <p class="font-bold flex items-center gap-1"><i data-lucide="info" class="w-3.5 h-3.5"></i> Leche en Módulo 4:</p>
-                                <div id="milk-pull-details" class="font-mono text-slate-700">Selecciona una fecha para cargar la leche...</div>
-                            </div>
-
-                            <div class="space-y-1.5">
-                                <label class="block text-xs font-bold text-slate-700 uppercase">Seleccionar o Escribir Producto</label>
-                                <select id="yield-product-select" onchange="onYieldProductSelectChange()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold text-slate-900">
-                                    <option value="Bloque Pasteurizado">Bloque Pasteurizado (Kilos)</option>
-                                    <option value="Bloque Criollo">Bloque Criollo (Kilos)</option>
-                                    <option value="Libras de Queso">Libras de Queso (Libras)</option>
-                                    <option value="Cuajada Cruda">Cuajada Cruda (Kilos)</option>
-                                    <option value="Cuajadas por Unidad">Cuajadas por Unidad</option>
-                                    <option value="Personalizado">✏️ Otro (Escribir nombre manual)</option>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Tipo de Producto</label>
+                                <select id="yield-product-select" onchange="onYieldProductSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-bold">
+                                    <option value="Bloque Pasteurizado">Bloque Pasteurizado</option>
+                                    <option value="Queso Criollo">Queso Criollo</option>
+                                    <option value="Cuajada">Cuajada</option>
+                                    <option value="Queso por Libras">Queso por Libras</option>
+                                    <option value="Personalizado">Personalizado...</option>
                                 </select>
-                                <input type="text" id="yield-product-name" oninput="onYieldProductNameInput()" required value="Bloque Pasteurizado" placeholder="Ej: Bloque Queso Pasteurizado" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold text-slate-900 mt-1">
                             </div>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Litros a Usar</label>
-                                    <input type="number" step="any" id="yield-liters" oninput="onYieldLitersInput()" required class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm font-bold text-slate-900">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Costo Leche ($ Auto)</label>
-                                    <input type="number" step="any" id="yield-milk-cost" oninput="updateYieldLivePreview()" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm font-bold text-slate-800">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Presentación</label>
-                                    <select id="yield-type" onchange="handleYieldTypeChange(true)" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-semibold">
-                                        <option value="kilos">Kilogramos (kg)</option>
-                                        <option value="libras">Libras (lb)</option>
-                                        <option value="unidades">Unidades (und)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-emerald-900 uppercase mb-1" id="yield-target-label">Tu Meta / Promedio</label>
-                                    <input type="number" step="any" id="yield-custom-target" oninput="onYieldTargetInput()" required value="8.25" class="w-full bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-sm font-bold text-emerald-950">
-                                </div>
-                            </div>
-
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 uppercase mb-1" id="yield-weight-label">Peso Total Obtenido (Kilos)</label>
-                                <input type="number" step="any" id="yield-weight-val" oninput="updateYieldLivePreview()" required placeholder="Ej: 85.5" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm font-bold">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Lote</label>
+                                <input type="text" id="yield-product-name" required oninput="onYieldProductNameInput()" value="Bloque Pasteurizado" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                             </div>
-
                             <div>
-                                <label class="block text-xs font-bold text-amber-900 uppercase mb-1" id="yield-price-label">Precio de Venta por Kilo ($)</label>
-                                <input type="text" inputmode="numeric" id="yield-sale-price" oninput="updateYieldLivePreview()" required placeholder="Ej: 18000" class="w-full bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-sm font-bold text-amber-950">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Presentación</label>
+                                <select id="yield-type" onchange="handleYieldTypeChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                                    <option value="kilos">Kilos (kg)</option>
+                                    <option value="libras">Libras (lb)</option>
+                                    <option value="unidades">Unidades (und)</option>
+                                </select>
                             </div>
+                        </div>
 
-                            <div id="yield-live-preview" class="bg-slate-900 text-white rounded-xl p-3.5 text-xs space-y-2 border border-slate-800">
-                                <div class="flex items-center justify-between border-b border-slate-700 pb-1.5">
-                                    <span class="font-bold text-amber-300 uppercase tracking-wider text-[11px]">Cálculo en Vivo del Lote</span>
-                                    <span id="live-cantinas-badge" class="font-mono text-[11px] bg-slate-800 px-2 py-0.5 rounded text-slate-200">0.00 cantinas</span>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-slate-300">Promedio Obtenido:</span>
-                                    <span id="live-promedio-val" class="font-mono font-black text-sm text-emerald-400">0.00 kg/cant</span>
-                                </div>
-                                <div class="flex items-center justify-between text-[11px]">
-                                    <span class="text-slate-400">Comparado con tu Meta:</span>
-                                    <span id="live-meta-status" class="font-bold text-slate-300">Ingresa litros y peso</span>
-                                </div>
-                                <div class="border-t border-slate-800 pt-1.5 space-y-1 font-mono text-[11px]">
-                                    <div class="flex justify-between">
-                                        <span class="text-slate-400">Costo Unitario Leche:</span>
-                                        <span id="live-unit-cost" class="text-slate-200">$0</span>
-                                    </div>
-                                    <div class="flex justify-between">
-                                        <span class="text-slate-400">Total Venta del Lote:</span>
-                                        <span id="live-total-sale" class="text-sky-300 font-bold">$0</span>
-                                    </div>
-                                    <div class="flex justify-between text-xs pt-0.5">
-                                        <span class="font-sans font-bold text-slate-200">Ganancia Neta Lote:</span>
-                                        <span id="live-net-profit" class="font-black text-emerald-400">$0</span>
-                                    </div>
-                                </div>
+                        <div id="milk-pull-details" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs text-slate-700">
+                            Selecciona una fecha de producción...
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Litros Utilizados</label>
+                                <input type="number" id="yield-liters" required min="1" step="any" oninput="onYieldLitersInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold">
                             </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Costo Total Leche ($)</label>
+                                <input type="number" id="yield-milk-cost" required min="1" step="any" oninput="updateYieldLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label id="yield-target-label" class="block text-xs font-bold text-slate-600 mb-1">Tu Meta / Promedio (kg/cant)</label>
+                                <input type="number" id="yield-custom-target" step="any" value="8.25" oninput="onYieldTargetInput()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label id="yield-weight-label" class="block text-xs font-bold text-slate-600 mb-1">Peso Total Obtenido (Kilos)</label>
+                                <input type="number" id="yield-weight-val" required min="0.1" step="any" oninput="updateYieldLivePreview()" placeholder="Ej: 85.5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label id="yield-price-label" class="block text-xs font-bold text-slate-600 mb-1">Precio de Venta por Kilo ($)</label>
+                                <input type="number" id="yield-sale-price" required min="1" step="any" oninput="updateYieldLivePreview()" placeholder="Ej: 18000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold">
+                            </div>
+                        </div>
 
-                            <button type="submit" id="yield-submit-btn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-sm">
-                                Registrar este Producto (Descuenta Litros)
-                            </button>
-                        </form>
-                    </div>
+                        <!-- VISTA PREVIA EN VIVO -->
+                        <div class="bg-slate-900 text-white rounded-2xl p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 items-center text-xs">
+                            <div>
+                                <p class="text-slate-400">Cantinas:</p>
+                                <p id="live-cantinas-badge" class="font-mono font-bold text-amber-300">0.00 cantinas (0 L)</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Rendimiento:</p>
+                                <p id="live-promedio-val" class="font-mono font-black text-sm text-slate-300">0.00 kg/cant</p>
+                                <p id="live-meta-status" class="text-[11px] text-slate-400">Meta: 8.25 kg/cant</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Costo Producción:</p>
+                                <p id="live-unit-cost" class="font-mono font-bold text-sky-300">$0 / kg</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Venta Estimada Lote:</p>
+                                <p id="live-total-sale" class="font-mono font-bold text-white">$0</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Ganancia Neta Lote:</p>
+                                <p id="live-net-profit" class="font-mono font-black text-base text-slate-300">$0</p>
+                            </div>
+                        </div>
 
-                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-                            <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                                <i data-lucide="scale" class="w-5 h-5 text-amber-600"></i>
-                                <span>Historial de Rendimientos y Márgenes por Producto</span>
-                            </h3>
-                            <span class="text-xs font-bold bg-amber-50 text-amber-800 px-3 py-1 rounded-full border border-amber-200">Múltiples Productos por Día</span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                        <th class="py-2.5 px-4 font-bold">Fecha / Producto</th>
-                                        <th class="py-2.5 px-4 font-bold">Cantinas</th>
-                                        <th class="py-2.5 px-4 font-bold">Producción</th>
-                                        <th class="py-2.5 px-4 font-bold">Promedio / Meta</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Costo / Venta (Unit)</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Ganancia Lote</th>
-                                        <th class="py-2.5 px-4 font-bold text-right">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="yield-table-body"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- VISTA MÓDULO 6: BALANCE MENSUAL -->
-            <div id="view-contabilidad" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
-                    <div class="border-b border-slate-100 pb-4 flex justify-between items-center">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-xl flex items-center space-x-2">
-                                <i data-lucide="calculator" class="w-6 h-6 text-emerald-600"></i>
-                                <span>Balance Consolidado del Mes</span>
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-1">Resumen total de ventas, ingresos digitales (Nequi), gastos y ganancia neta.</p>
-                        </div>
-                        <label class="flex items-center gap-2 bg-emerald-50 text-emerald-800 font-bold px-4 py-2 rounded-xl text-sm border border-emerald-200">
-                            <span>Mes:</span>
-                            <input type="month" id="balance-month" onchange="renderMonthlyBalance()" class="bg-white border border-emerald-200 rounded-lg px-2 py-1 text-sm font-semibold text-emerald-900">
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-                            <p class="text-xs font-bold text-slate-500 uppercase">Total Ventas (Mes)</p>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2 font-mono" id="monthly-total-sales">$0</h4>
-                        </div>
-                        <div class="bg-sky-50 p-5 rounded-2xl border border-sky-200">
-                            <p class="text-xs font-bold text-sky-700 uppercase">Total Nequi (Mes)</p>
-                            <h4 class="text-2xl font-black text-sky-900 mt-2 font-mono" id="monthly-total-nequi">$0</h4>
-                        </div>
-                        <div class="bg-red-50 p-5 rounded-2xl border border-red-200">
-                            <p class="text-xs font-bold text-red-700 uppercase">Total Gastos (Mes)</p>
-                            <h4 class="text-2xl font-black text-red-900 mt-2 font-mono" id="monthly-total-expenses">$0</h4>
-                        </div>
-                        <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-md">
-                            <p class="text-xs font-bold text-emerald-300 uppercase">Ganancia Neta (Libre)</p>
-                            <h4 class="text-2xl font-black text-white mt-2 font-mono" id="monthly-net-profit">$0</h4>
-                        </div>
-                    </div>
+                        <button type="submit" id="yield-submit-btn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-md">
+                            Guardar Registro de Rendimiento
+                        </button>
+                    </form>
                 </div>
 
-                <!-- HISTORIAL DETALLADO CONSOLIDADO POR MÓDULOS -->
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-900 flex items-center space-x-2">
-                            <i data-lucide="list-tree" class="w-5 h-5 text-emerald-600"></i>
-                            <span>Historial Detallado Consolidado (Por Módulos y Movimientos)</span>
-                        </h3>
-                        <span class="text-xs font-bold bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full border border-emerald-200">Entradas y Salidas de Dinero</span>
+                <div class="bg-white rounded-2xl border border-amber-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-amber-50 bg-amber-50/40">
+                        <h3 class="font-black text-slate-900 text-sm">Historial de Rendimientos y Costos</h3>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
-                                    <th class="py-2.5 px-4 font-bold">Fecha</th>
-                                    <th class="py-2.5 px-4 font-bold">Módulo / Origen</th>
-                                    <th class="py-2.5 px-4 font-bold">Detalle / Concepto</th>
-                                    <th class="py-2.5 px-4 font-bold">Tipo de Movimiento</th>
-                                    <th class="py-2.5 px-4 font-bold text-right">Valor ($)</th>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Producto / Fecha</th>
+                                    <th class="py-3 px-4">Leche / Cantinas</th>
+                                    <th class="py-3 px-4">Producción</th>
+                                    <th class="py-3 px-4">Rendimiento</th>
+                                    <th class="py-3 px-4 text-right">Análisis Unitario</th>
+                                    <th class="py-3 px-4 text-right">Ganancia Lote</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="yield-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO DE GASTOS -->
+            <section id="view-gastos" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm">
+                    <h2 class="text-base font-black text-red-950 mb-3">Registrar Gasto Operativo o Inversión</h2>
+                    <form id="expense-form" onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="date" id="exp-date-entry" required class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        <input type="text" id="exp-name-entry" required placeholder="Concepto (ej: Cuajo, Sal, Gasolina)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-300 text-sm">
+                        <div class="flex gap-2">
+                            <input type="number" id="exp-amount-entry" required min="1" step="any" placeholder="Valor ($)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm whitespace-nowrap">Guardar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-red-50 bg-red-50/40">
+                        <h3 class="font-black text-red-950 text-sm">Historial de Gastos Registrados</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4 text-right">Valor</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenses-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 6: BALANCE MENSUAL Y EXPORTACIÓN -->
+            <section id="view-contabilidad" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-black text-slate-700 uppercase">Mes a Consultar:</label>
+                        <input type="month" id="balance-month" onchange="renderMonthlyBalance()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="export-kind" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-bold">
+                            <option value="ventas">Ventas y Abonos (CSV)</option>
+                            <option value="deudas">Cuentas por Cobrar (CSV)</option>
+                            <option value="gastos">Gastos (CSV)</option>
+                            <option value="leche">Acopio de Leche (CSV)</option>
+                            <option value="pagos">Pagos a Proveedores (CSV)</option>
+                            <option value="rendimientos">Rendimientos (CSV)</option>
+                            <option value="cambiosleche">Cambios en Litros (CSV)</option>
+                            <option value="devoluciones">Devoluciones (CSV)</option>
+                            <option value="inventario">Inventario (CSV)</option>
+                            <option value="clientes">Compradores (CSV)</option>
+                        </select>
+                        <button type="button" onclick="exportCsv()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Descargar Excel (CSV)</button>
+                        <button type="button" onclick="exportBackup()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Copia Seguridad</button>
+                        <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                            Restaurar Copia
+                            <input type="file" accept=".json" onchange="importBackupFile(this)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Ingresos Mes</p>
+                        <p id="monthly-total-sales" class="text-xl font-black text-emerald-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Ingresos Nequi Mes</p>
+                        <p id="monthly-total-nequi" class="text-xl font-black text-sky-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Egresos Mes</p>
+                        <p id="monthly-total-expenses" class="text-xl font-black text-red-600 font-mono mt-1">-$0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-300 shadow-sm">
+                        <p class="text-xs font-bold text-emerald-900 uppercase">Utilidad Neta Mes</p>
+                        <p id="monthly-net-profit" class="text-xl font-black text-slate-900 font-mono mt-1">$0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-50 bg-emerald-50/40">
+                        <h3 class="font-black text-emerald-950 text-sm">Movimientos Consolidados del Mes</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Módulo</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4">Tipo</th>
+                                    <th class="py-3 px-4 text-right">Valor</th>
                                 </tr>
                             </thead>
                             <tbody id="monthly-detailed-transactions-body"></tbody>
                         </table>
                     </div>
                 </div>
-            </div>
+            </section>
         </main>
     </div>
 
-    <!-- MODALES -->
-    <div id="modal-config" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 border border-slate-200">
-            <h3 class="font-bold text-slate-900 text-lg">Ajustes de la Empresa</h3>
-            <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Nombre en la Tirilla</label>
-                <input type="text" id="modal-company-name-input" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm font-semibold">
-            </div>
-            <div class="border-t border-slate-200 pt-3 space-y-2">
-                <p class="text-xs font-bold text-slate-600 uppercase">Exportar a Excel (CSV)</p>
-                <div class="flex gap-2">
-                    <select id="export-kind" class="flex-1 border border-slate-300 rounded-xl p-2 text-sm font-semibold">
-                        <option value="ventas">Ventas y abonos</option>
-                        <option value="deudas">Cuentas por cobrar</option>
-                        <option value="gastos">Gastos</option>
-                        <option value="leche">Acopio de leche</option>
-                        <option value="pagos">Pagos a proveedores</option>
-                        <option value="rendimientos">Rendimientos</option>
-                        <option value="devoluciones">Devoluciones</option>
-                        <option value="cambiosleche">Cambios en litros (leche)</option>
-                        <option value="inventario">Inventario</option>
-                        <option value="clientes">Compradores</option>
-                    </select>
-                    <button type="button" onclick="exportCsv()" class="px-3 py-2 text-sm bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl">Descargar</button>
+    <!-- MODAL DE TIRILLA / RECIBO -->
+    <div id="modal-receipt" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div id="printable-receipt" class="font-mono text-xs text-slate-900 space-y-2 border border-dashed border-slate-300 p-4 rounded-xl">
+                <div class="text-center border-b border-dashed border-slate-300 pb-2">
+                    <h3 id="receipt-company" class="font-black text-sm">LÁCTEOS VICTORIA</h3>
+                    <p class="text-[11px] text-slate-500">Comprobante de Venta Directa</p>
+                    <p id="receipt-date" class="text-[11px] text-slate-500"></p>
                 </div>
-                <p class="text-xs font-bold text-slate-600 uppercase pt-1">Copia de seguridad</p>
-                <div class="flex gap-2">
-                    <button type="button" onclick="exportBackup()" class="flex-1 px-3 py-2 text-sm bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl">Guardar copia</button>
-                    <button type="button" onclick="document.getElementById('backup-file-input').click()" class="flex-1 px-3 py-2 text-sm bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-xl">Restaurar copia</button>
-                    <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="importBackupFile(this)">
-                </div>
-            </div>
-            <div class="flex justify-end space-x-2">
-                <button type="button" onclick="closeConfigModal()" class="px-4 py-2 text-sm text-slate-600 font-bold">Cancelar</button>
-                <button type="button" onclick="saveCompanyName()" class="px-4 py-2 text-sm bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700">Guardar</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="modal-receipt" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center border border-slate-200">
-            <div class="flex justify-between items-center border-b pb-2">
-                <h4 class="font-bold text-slate-800">Vista Previa de Tirilla</h4>
-                <button type="button" onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-
-            <div id="printable-receipt" class="receipt-font bg-white p-4 border border-dashed border-slate-300 text-left text-xs space-y-2 rounded-lg font-mono">
-                <div class="text-center space-y-1">
-                    <h3 class="font-bold text-base uppercase text-black" id="receipt-company">LÁCTEOS VICTORIA</h3>
-                    <p class="text-[10px] text-slate-600">Comprobante de Venta Directa</p>
-                    <p class="text-[10px] text-slate-600" id="receipt-date"></p>
-                </div>
-                <div class="border-t border-b border-black py-1 space-y-0.5">
+                <div class="text-[11px] space-y-0.5 border-b border-dashed border-slate-300 pb-2">
                     <p><strong>Cliente:</strong> <span id="receipt-client"></span></p>
                     <p><strong>Pago:</strong> <span id="receipt-payment-method"></span></p>
                 </div>
-                <table class="w-full text-left mt-2">
-                    <thead>
-                        <tr class="border-b border-black">
-                            <th class="py-1">Cant/Item</th>
-                            <th class="text-right">Total</th>
-                        </tr>
-                    </thead>
+                <table class="w-full text-[11px]">
                     <tbody id="receipt-items-body"></tbody>
                 </table>
-                <div class="border-t border-black pt-2 space-y-1 font-bold">
-                    <div class="flex justify-between text-sm">
-                        <span>TOTAL VENTA:</span>
-                        <span id="receipt-total"></span>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-normal">
-                        <span>Dinero Ingresado:</span>
-                        <span id="receipt-received"></span>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-normal" id="receipt-change-row">
-                        <span>Cambio / Vueltas:</span>
-                        <span id="receipt-change"></span>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-normal" id="receipt-abono-row" style="display:none">
-                        <span>Abonado a Deudas:</span>
-                        <span id="receipt-abono"></span>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-bold text-amber-700" id="receipt-debt-row">
-                        <span>Quedó Fiado:</span>
-                        <span id="receipt-debt"></span>
-                    </div>
-                </div>
-                <div class="text-center pt-3 text-[10px] text-slate-500">
-                    <p>¡Gracias por su compra!</p>
-                    <p>Producto Fresco de Calidad</p>
+                <div class="border-t border-dashed border-slate-300 pt-2 space-y-1 text-[11px]">
+                    <div class="flex justify-between font-bold"><span>TOTAL VENTA:</span><span id="receipt-total">$0</span></div>
+                    <div class="flex justify-between"><span>Dinero Ingresado:</span><span id="receipt-received">$0</span></div>
+                    <div id="receipt-abono-row" class="flex justify-between text-emerald-700 font-bold"><span>Abono a deudas:</span><span id="receipt-abono">$0</span></div>
+                    <div id="receipt-change-row" class="flex justify-between font-bold"><span>Cambio / Vueltas:</span><span id="receipt-change">$0</span></div>
+                    <div id="receipt-debt-row" class="flex justify-between text-amber-700 font-bold"><span>Quedó Fiado:</span><span id="receipt-debt">$0</span></div>
                 </div>
             </div>
-
-            <div class="flex space-x-2 pt-2">
-                <button type="button" onclick="closeReceiptModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm">Cerrar</button>
-                <button type="button" onclick="triggerPrint()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm flex items-center justify-center space-x-1">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Imprimir Tirilla</span>
-                </button>
+            <div class="flex gap-2 no-print">
+                <button type="button" onclick="triggerPrint()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs">Imprimir Tirilla</button>
+                <button type="button" onclick="closeReceiptModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl text-xs">Cerrar</button>
             </div>
         </div>
     </div>
 
-    <!-- Script Principal -->
-    <script type="module" src="./app.js?v=7"></script>
-    <!-- Activación como App Instalable -->
+    <!-- MODAL DE CONFIGURACIÓN -->
+    <div id="modal-config" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-base font-black text-emerald-950">Configuración de Empresa</h3>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Empresa</label>
+                <input type="text" id="modal-company-name-input" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeConfigModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
+                <button type="button" onclick="saveCompanyName()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./app.js?v=8"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .catch(err => console.error('Error registrando Service Worker:', err));
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
         }
     </script>
