@@ -1,9 +1,9 @@
-const CACHE_NAME = 'lacteos-shell-v8';
+const CACHE_NAME = 'lacteos-shell-v9';
 const SHELL_ASSETS = [
     './',
     './index.html',
-    './app.js?v=8',
-    './styles.css?v=8',
+    './app.js?v=9',
+    './styles.css?v=9',
     './manifest.json',
     './icon.svg'
 ];
