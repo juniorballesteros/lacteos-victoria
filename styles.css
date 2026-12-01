@@ -382,25 +382,6 @@ table tbody tr:hover {
     background-color: #f8fafc;
 }
 
-/* Impresión de tirilla */
-@media print {
-    body * {
-        visibility: hidden;
-    }
-    #modal-receipt, #modal-receipt * {
-        visibility: visible;
-    }
-    #modal-receipt {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        background: #ffffff !important;
-    }
-}
-
 /* Botón de devolución en las tarjetas del POS */
 #product-grid button.btn-return {
     background-color: #fffbeb;
@@ -411,4 +392,121 @@ table tbody tr:hover {
 
 #product-grid button.btn-return:hover {
     background-color: #fef3c7;
+}
+
+/* =====================================================================
+   v11 — Mejoras de experiencia (móvil, accesibilidad, componentes nuevos)
+   ===================================================================== */
+:root { --ticket-w: 58mm; }
+
+/* Foco visible para quien navega con teclado */
+button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid #34d399; outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Textos mínimos legibles */
+body .text-\[10px\], body .text-\[11px\] { font-size: 12px; line-height: 1.25; }
+
+/* Pantallas táctiles: objetivos de 44px y sin zoom automático en inputs */
+@media (pointer: coarse) {
+    button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), summary { min-height: 44px; }
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+    table button { min-width: 44px; }
+}
+
+/* ---------- Estado de conexión ---------- */
+.sync-pill { display: inline-flex; align-items: center; gap: .4rem; font-size: 12px; font-weight: 700; padding: .35rem .65rem; border-radius: 9999px; border: 1px solid transparent; white-space: nowrap; }
+.sync-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: currentColor; }
+.sync-ok { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
+.sync-pending { background: #78350f; color: #fde68a; border-color: #92400e; }
+.sync-off { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
+
+/* ---------- Navegación inferior (celular) ---------- */
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; background: #ffffff; border-top: 1px solid #d1fae5; box-shadow: 0 -6px 18px -8px rgba(15,23,42,.18); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.bn-btn { flex: 1 1 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; color: #64748b; background: transparent; }
+.bn-btn svg { width: 22px; height: 22px; }
+.bn-btn.active { color: #047857; background: #ecfdf5; box-shadow: inset 0 3px 0 #059669; }
+@media (min-width: 768px) { .bottom-nav, .cart-bar, .more-sheet { display: none !important; } }
+@media (max-width: 767px) {
+    #main-nav-modules { display: none !important; }
+    body.has-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+    #main-app > header { position: static !important; }
+    .sync-pill { font-size: 11px; padding: .3rem .55rem; }
+}
+.more-sheet { position: fixed; inset: 0; z-index: 45; background: rgba(2,6,23,.6); display: flex; align-items: flex-end; }
+.more-sheet-card { width: 100%; background: #fff; border-radius: 1.25rem 1.25rem 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); }
+.more-item { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .85rem .75rem; border-radius: .75rem; font-size: 1rem; font-weight: 700; color: #064e3b; text-align: left; background: transparent; }
+.more-item:hover, .more-item:focus-visible { background: #ecfdf5; }
+.more-item svg { width: 22px; height: 22px; color: #059669; }
+
+/* ---------- Barra fija del total en el POS ---------- */
+.cart-bar { position: fixed; left: .75rem; right: .75rem; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 39; display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #022c22; color: #fff; border-radius: 1rem; padding: .6rem .6rem .6rem 1rem; box-shadow: 0 12px 24px -6px rgba(2,44,34,.5); }
+.cart-bar strong { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.15rem; }
+.cart-bar button { background: #10b981; color: #022c22; font-weight: 800; border-radius: .75rem; padding: .6rem 1.1rem; }
+
+/* ---------- Avisos pequeños (toasts) y banner de actualización ---------- */
+#toast-root { position: fixed; left: 0; right: 0; top: calc(.75rem + env(safe-area-inset-top, 0px)); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: .5rem; pointer-events: none; padding: 0 .75rem; }
+.toast { pointer-events: auto; max-width: 28rem; width: 100%; display: flex; align-items: center; gap: .6rem; padding: .75rem 1rem; border-radius: .9rem; font-size: .9rem; font-weight: 700; color: #fff; background: #047857; box-shadow: 0 12px 24px -6px rgba(15,23,42,.35); animation: toast-in .2s ease-out; }
+.toast.toast-amber { background: #b45309; }
+.toast.toast-red { background: #b91c1c; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.update-banner { position: fixed; left: .75rem; right: .75rem; top: calc(.75rem + env(safe-area-inset-top, 0px)); z-index: 70; max-width: 32rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #0f172a; color: #fff; border-radius: 1rem; padding: .75rem .75rem .75rem 1rem; font-weight: 700; font-size: .9rem; box-shadow: 0 16px 32px -8px rgba(15,23,42,.5); }
+.update-banner button { background: #10b981; color: #022c22; font-weight: 800; border-radius: .7rem; padding: .5rem 1rem; }
+
+/* ---------- Pantalla "Hoy" ---------- */
+.hoy-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .hoy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hoy-card { background: #fff; border: 1px solid #d1fae5; border-radius: 1rem; padding: 1rem; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
+.hoy-card .k { font-size: 12px; font-weight: 700; color: #64748b; }
+.hoy-card .v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.5rem; font-weight: 800; color: #064e3b; margin-top: .25rem; line-height: 1.15; word-break: break-word; }
+.hoy-card .s { font-size: 12px; color: #64748b; margin-top: .25rem; }
+.hoy-card.warn { border-color: #fde68a; } .hoy-card.warn .v { color: #92400e; }
+.hoy-card.milk { border-color: #bae6fd; } .hoy-card.milk .v { color: #075985; }
+.hoy-two { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .hoy-two { grid-template-columns: 1fr 1fr; } }
+.cierre-row { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px dashed #e2e8f0; font-size: .9rem; }
+.cierre-row b { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.cierre-row.total { border-bottom: 0; border-top: 2px solid #064e3b; margin-top: .25rem; padding-top: .75rem; font-weight: 800; font-size: 1.05rem; color: #064e3b; }
+.low-row { display: flex; justify-content: space-between; gap: .75rem; padding: .55rem .75rem; border-radius: .6rem; background: #fffbeb; border: 1px solid #fde68a; font-size: .9rem; font-weight: 600; color: #78350f; }
+
+/* ---------- Buscador, filtros y pago rápido del POS ---------- */
+.pos-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.pos-tools input[type="search"] { flex: 1 1 12rem; padding: .6rem .9rem; border: 1px solid #cbd5e1; border-radius: .75rem; font-size: .9rem; background: #f8fafc; }
+.chip { padding: .45rem .9rem; border-radius: 9999px; border: 1px solid #a7f3d0; background: #fff; color: #065f46; font-weight: 700; font-size: .85rem; }
+.chip.active { background: #059669; color: #fff; border-color: #059669; }
+.quickpay { display: flex; flex-wrap: wrap; gap: .4rem; }
+.quickpay button { flex: 1 1 auto; padding: .5rem .75rem; border-radius: .7rem; background: #064e3b; border: 1px solid #047857; color: #d1fae5; font-weight: 700; font-size: .85rem; }
+.quickpay button:hover { background: #065f46; }
+
+/* ---------- Tablas como tarjetas en el celular ---------- */
+@media (max-width: 639px) {
+    table.rc, table.rc tbody { display: block; width: 100%; }
+    table.rc thead { display: none; }
+    table.rc tr { display: block; margin: 0 0 .75rem; padding: .5rem .75rem; border: 1px solid #d1fae5; border-radius: .9rem; background: #fff; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
+    table.rc tbody tr:hover { background: #fff; }
+    table.rc td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .4rem 0; border: 0; text-align: right !important; }
+    table.rc td[data-label]:not([data-label=""])::before { content: attr(data-label); flex: none; font-size: 12px; font-weight: 700; color: #64748b; text-align: left; }
+    table.rc td[colspan] { display: block; text-align: center !important; }
+    table.rc td:last-child:not([data-label]), table.rc td[data-label=""] { justify-content: flex-end; flex-wrap: wrap; }
+}
+
+/* ---------- Gráficas ---------- */
+.chart-box { background: #fff; border: 1px solid #d1fae5; border-radius: 1rem; padding: 1rem; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
+.chart-box h3 { font-weight: 700; color: #022c22; font-size: .9rem; margin: 0 0 .5rem; }
+.chart-box svg { width: 100%; height: auto; display: block; }
+.chart-empty { color: #94a3b8; font-size: .9rem; text-align: center; padding: 1.5rem 0; }
+
+/* ---------- Impresión de tirilla (única regla, ancho configurable) ---------- */
+@media print {
+    html, body { background: #fff !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+    body > *:not(#modal-receipt) { display: none !important; }
+    #modal-receipt { position: static !important; display: block !important; padding: 0 !important; background: #fff !important; }
+    #modal-receipt > div { width: var(--ticket-w) !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
+    #receipt-printable-area { width: 100% !important; padding: 2mm !important; font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace !important; font-size: 10px !important; line-height: 1.3; background: #fff !important; }
+    #receipt-printable-area, #receipt-printable-area * { color: #000 !important; }
+    #receipt-printable-area .text-base { font-size: 12px !important; }
+    .no-print { display: none !important; }
 }

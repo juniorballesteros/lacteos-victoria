@@ -1,11 +1,21 @@
-const CACHE_NAME = 'lacteos-shell-v10';
+const CACHE_NAME = 'lacteos-shell-v11';
+const CDN_CACHE = 'lacteos-cdn-v1';
 const SHELL_ASSETS = [
     './',
     './index.html',
-    './app.js?v=10',
-    './styles.css?v=10',
+    './app.js?v=11',
+    './novedades.js?v=11',
+    './styles.css?v=11',
     './manifest.json',
     './icon.svg'
+];
+// Librerías externas que se guardan la primera vez para que la app abra sin internet
+const CDN_HOSTS = [
+    'cdn.tailwindcss.com',
+    'unpkg.com',
+    'www.gstatic.com',
+    'fonts.googleapis.com',
+    'fonts.gstatic.com'
 ];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +30,7 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((keys) => Promise.all(
-                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+                keys.filter((key) => key !== CACHE_NAME && key !== CDN_CACHE).map((key) => caches.delete(key))
             ))
             .then(() => self.clients.claim())
     );
@@ -31,8 +41,25 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    if (url.origin !== self.location.origin) return;
 
+    // Librerías externas: usar la copia guardada y actualizarla en segundo plano
+    if (url.origin !== self.location.origin) {
+        if (!CDN_HOSTS.includes(url.hostname)) return;
+        event.respondWith(
+            caches.open(CDN_CACHE).then((cache) =>
+                cache.match(req).then((cached) => {
+                    const network = fetch(req).then((res) => {
+                        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+                        return res;
+                    }).catch(() => cached);
+                    return cached || network;
+                })
+            )
+        );
+        return;
+    }
+
+    // Archivos propios: primero internet (para recibir mejoras), si no hay señal usa la copia
     event.respondWith(
         fetch(req)
             .then((networkRes) => {
@@ -42,6 +69,6 @@ self.addEventListener('fetch', (event) => {
                 }
                 return networkRes;
             })
-            .catch(() => caches.match(req))
+            .catch(() => caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })))
     );
 });

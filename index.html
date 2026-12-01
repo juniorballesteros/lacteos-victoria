@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#065f46">
     <title>Lácteos Victoria — Sistema de Gestión</title>
     <link rel="manifest" href="./manifest.json">
@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=10">
+    <link rel="stylesheet" href="./styles.css?v=11">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -20,26 +20,6 @@
         }
         .btn-return:hover:not(:disabled) {
             background-color: #fde68a;
-        }
-        @media print {
-            body * {
-                visibility: hidden;
-            }
-            #receipt-printable-area, #receipt-printable-area * {
-                visibility: visible;
-            }
-            #receipt-printable-area {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100%;
-                background: white;
-                padding: 12px;
-                box-shadow: none !important;
-            }
-            .no-print {
-                display: none !important;
-            }
         }
     </style>
 </head>
@@ -126,8 +106,9 @@
                 </div>
 
                 <div class="flex items-center space-x-2">
+                    <span id="sync-status" class="sync-pill sync-ok" role="status" aria-live="polite"><span class="sync-dot"></span><span id="sync-text">En línea</span></span>
                     <span id="current-date" class="hidden sm:inline-block text-xs font-mono bg-emerald-900 px-3 py-1.5 rounded-lg text-emerald-200 border border-emerald-800"></span>
-                    <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos">
+                    <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos" aria-label="Configuración y respaldos">
                         <i data-lucide="settings" class="w-5 h-5"></i>
                     </button>
                     <button onclick="logout()" class="px-3 py-2 bg-red-900/60 hover:bg-red-800 text-red-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors">
@@ -140,13 +121,17 @@
             <!-- NAVEGACIÓN DE MÓDULOS -->
             <nav id="main-nav-modules" class="bg-white border-b border-emerald-100 px-2 pt-2 overflow-x-auto">
                 <div class="max-w-7xl mx-auto flex space-x-1 min-w-max">
+                    <button id="mod-btn-hoy" onclick="switchModule('hoy')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Hoy</span>
+                    </button>
                     <button id="mod-btn-cuentas" onclick="switchModule('cuentas')" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50/50 rounded-t-lg">
                         <i data-lucide="users" class="w-4 h-4"></i>
-                        <span>1. Cuentas por Cobrar</span>
+                        <span>Cuentas por Cobrar</span>
                     </button>
                     <button id="mod-btn-ventas" onclick="switchModule('ventas')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                        <span>2. POS Ventas</span>
+                        <span>Ventas (POS)</span>
                     </button>
                     <button id="mod-btn-historial" onclick="switchModule('historial')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -154,15 +139,15 @@
                     </button>
                     <button id="mod-btn-inventario" onclick="switchModule('inventario')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="package" class="w-4 h-4"></i>
-                        <span>3. Inventario</span>
+                        <span>Inventario</span>
                     </button>
                     <button id="mod-btn-leche" onclick="switchModule('leche')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="droplets" class="w-4 h-4"></i>
-                        <span>4. Acopio de Leche</span>
+                        <span>Acopio de Leche</span>
                     </button>
                     <button id="mod-btn-vehiculos" onclick="switchModule('vehiculos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="scale" class="w-4 h-4"></i>
-                        <span>5. Rendimiento</span>
+                        <span>Rendimiento</span>
                     </button>
                     <button id="mod-btn-gastos" onclick="switchModule('gastos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="wallet" class="w-4 h-4"></i>
@@ -170,7 +155,7 @@
                     </button>
                     <button id="mod-btn-contabilidad" onclick="switchModule('contabilidad')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
                         <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                        <span>6. Balance Mensual</span>
+                        <span>Balance Mensual</span>
                     </button>
                 </div>
             </nav>
@@ -178,6 +163,45 @@
 
         <!-- CONTENIDO PRINCIPAL -->
         <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+            <!-- PANTALLA HOY -->
+            <section id="view-hoy" class="hidden space-y-5">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 id="hoy-title" class="text-xl font-black text-emerald-950 leading-tight">Resumen de hoy</h2>
+                        <p id="hoy-subtitle" class="text-sm text-slate-500"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="hoy-date" class="text-sm font-bold text-emerald-950">Día</label>
+                        <input type="date" id="hoy-date" onchange="renderHoy()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                        <button type="button" onclick="setHoyToday()" class="text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold px-3 py-2 rounded-xl">Hoy</button>
+                    </div>
+                </div>
+
+                <div class="hoy-grid">
+                    <div class="hoy-card"><p class="k">Vendido</p><p id="hoy-vendido" class="v">$0</p><p id="hoy-vendido-sub" class="s"></p></div>
+                    <div class="hoy-card"><p class="k">Dinero cobrado</p><p id="hoy-cobrado" class="v">$0</p><p id="hoy-cobrado-sub" class="s"></p></div>
+                    <div class="hoy-card warn"><p class="k">Cartera por cobrar</p><p id="hoy-cartera" class="v">$0</p><p id="hoy-cartera-sub" class="s"></p></div>
+                    <div class="hoy-card milk"><p class="k">Leche recibida</p><p id="hoy-leche" class="v">0 L</p><p id="hoy-leche-sub" class="s"></p></div>
+                </div>
+
+                <div class="hoy-two">
+                    <div class="hoy-card">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-emerald-950 text-base">Cierre de caja</h3>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="shareCierre()" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl">WhatsApp</button>
+                                <button type="button" onclick="copyCierre()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 rounded-xl">Copiar</button>
+                            </div>
+                        </div>
+                        <div id="hoy-cierre"></div>
+                    </div>
+                    <div class="hoy-card">
+                        <h3 class="font-bold text-emerald-950 text-base mb-2">Stock bajo</h3>
+                        <div id="hoy-lowstock" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
 
             <!-- MÓDULO 1: CUENTAS POR COBRAR -->
             <section id="view-cuentas" class="space-y-6">
@@ -308,13 +332,19 @@
                         <!-- 2. Catálogo de Productos -->
                         <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
                             <h3 class="font-bold text-emerald-950 text-sm uppercase mb-3">2. Seleccionar Productos o Devolución</h3>
+                            <div class="pos-tools">
+                                <input type="search" id="pos-search" oninput="renderProductsPOS()" placeholder="Buscar producto..." aria-label="Buscar producto" autocomplete="off">
+                                <button type="button" class="chip active" data-filter="todos" onclick="setPosFilter('todos')">Todos</button>
+                                <button type="button" class="chip" data-filter="kilos" onclick="setPosFilter('kilos')">Por kilo</button>
+                                <button type="button" class="chip" data-filter="unidad" onclick="setPosFilter('unidad')">Por unidad</button>
+                            </div>
                             <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                         </div>
                     </div>
 
                     <!-- Columna Derecha: Resumen de Venta y Cobro -->
                     <div class="lg:col-span-5 space-y-5">
-                        <div class="bg-emerald-950 text-white p-5 rounded-2xl shadow-xl space-y-4">
+                        <div id="checkout-card" class="bg-emerald-950 text-white p-5 rounded-2xl shadow-xl space-y-4">
                             <div class="flex items-center justify-between border-b border-emerald-800 pb-3">
                                 <h3 class="font-black text-sm uppercase tracking-wide text-emerald-300">3. Resumen de Venta</h3>
                                 <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-400"></i>
@@ -343,6 +373,14 @@
                                         <label class="block text-[11px] font-bold text-emerald-300 uppercase mb-1">Dinero Recibido ($)</label>
                                         <input type="number" id="received-amount" oninput="calculateChange()" min="0" step="any" placeholder="0" class="w-full px-3 py-2.5 rounded-xl bg-emerald-900 border border-emerald-700 text-white text-sm font-mono font-bold">
                                     </div>
+                                </div>
+
+                                <div class="quickpay" role="group" aria-label="Pago rápido">
+                                    <button type="button" onclick="quickPay('exact')">Exacto</button>
+                                    <button type="button" onclick="quickPay(20000)">$20.000</button>
+                                    <button type="button" onclick="quickPay(50000)">$50.000</button>
+                                    <button type="button" onclick="quickPay(100000)">$100.000</button>
+                                    <button type="button" onclick="quickPay('clear')">Fiado</button>
                                 </div>
 
                                 <div class="bg-emerald-900/80 rounded-xl p-3 flex justify-between items-center border border-emerald-800">
@@ -883,6 +921,11 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="chart-box"><h3>Dinero cobrado por día</h3><div id="chart-sales-days"></div></div>
+                    <div class="chart-box"><h3>Ganancia neta por lote (rendimiento)</h3><div id="chart-yield-lots"></div></div>
+                </div>
+
                 <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
                         <h3 class="font-bold text-emerald-950 text-sm uppercase">Libro Mayor de Movimientos del Mes</h3>
@@ -908,7 +951,7 @@
     </div>
 
     <!-- MODAL PRIVADO DE LECTURA OBLIGATORIA Y FORMULARIOS UNIFICADOS -->
-    <div id="custom-dialog-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div id="custom-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div id="cd-card" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 border-emerald-600">
             <div id="cd-header" class="bg-emerald-900 p-5 text-white">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -934,7 +977,33 @@
     </div>
 
     <!-- MODAL DE TIRILLA DE VENTA -->
-    <div id="modal-receipt" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div id="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+    <div id="cart-bar" class="cart-bar hidden">
+        <div><span id="cart-bar-count" class="text-xs text-emerald-300 block"></span><strong id="cart-bar-total">$0</strong></div>
+        <button type="button" onclick="scrollToCheckout()">Cobrar</button>
+    </div>
+
+    <div id="more-sheet" class="more-sheet hidden" role="dialog" aria-modal="true" aria-label="Más secciones" onclick="if(event.target===this)closeMoreSheet()">
+        <div class="more-sheet-card">
+            <button type="button" class="more-item" onclick="goModule('historial')"><i data-lucide="receipt"></i><span>Historial de caja</span></button>
+            <button type="button" class="more-item" onclick="goModule('inventario')"><i data-lucide="package"></i><span>Inventario</span></button>
+            <button type="button" class="more-item" onclick="goModule('vehiculos')"><i data-lucide="scale"></i><span>Rendimiento</span></button>
+            <button type="button" class="more-item" onclick="goModule('gastos')"><i data-lucide="wallet"></i><span>Gastos</span></button>
+            <button type="button" class="more-item" onclick="goModule('contabilidad')"><i data-lucide="bar-chart-3"></i><span>Balance mensual</span></button>
+            <button type="button" class="more-item" onclick="closeMoreSheet(); openConfigModal()"><i data-lucide="settings"></i><span>Configuración</span></button>
+        </div>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navegación principal">
+        <button type="button" class="bn-btn" data-mod="hoy" onclick="switchModule('hoy')"><i data-lucide="layout-dashboard"></i><span>Hoy</span></button>
+        <button type="button" class="bn-btn" data-mod="ventas" onclick="switchModule('ventas')"><i data-lucide="shopping-cart"></i><span>Vender</span></button>
+        <button type="button" class="bn-btn" data-mod="cuentas" onclick="switchModule('cuentas')"><i data-lucide="users"></i><span>Cobrar</span></button>
+        <button type="button" class="bn-btn" data-mod="leche" onclick="switchModule('leche')"><i data-lucide="droplets"></i><span>Leche</span></button>
+        <button type="button" class="bn-btn" data-mod="mas" onclick="openMoreSheet()"><i data-lucide="menu"></i><span>Más</span></button>
+    </nav>
+
+    <div id="modal-receipt" role="dialog" aria-modal="true" aria-label="Comprobante de venta" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
             <div id="receipt-printable-area" class="p-5 font-mono text-xs text-slate-900 space-y-3">
                 <div class="text-center border-b border-dashed border-slate-400 pb-3">
@@ -1008,11 +1077,11 @@
     </div>
 
     <!-- MODAL DE CONFIGURACIÓN Y COPIA DE SEGURIDAD -->
-    <div id="modal-config" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div id="modal-config" role="dialog" aria-modal="true" aria-label="Configuración y respaldo" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="font-black text-emerald-950 text-base uppercase">Configuración y Respaldo</h3>
-                <button type="button" onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+                <button type="button" onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold px-2" aria-label="Cerrar configuración">✕</button>
             </div>
 
             <div class="space-y-2">
@@ -1022,6 +1091,17 @@
                     <button type="button" onclick="saveCompanyName()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-xl text-xs">
                         Guardar
                     </button>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-2">
+                <label for="ticket-width-select" class="block text-xs font-bold text-slate-700 uppercase">Ancho de la tirilla</label>
+                <div class="flex gap-2">
+                    <select id="ticket-width-select" onchange="setTicketWidth(this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                        <option value="58">Impresora de 58 mm</option>
+                        <option value="80">Impresora de 80 mm</option>
+                    </select>
+                    <button type="button" onclick="showReleaseNotes(true)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold px-4 py-2 rounded-xl text-xs">Ver novedades</button>
                 </div>
             </div>
 
@@ -1040,11 +1120,29 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js?v=10"></script>
+    <script type="module" src="./app.js?v=11"></script>
     <script>
         if ('serviceWorker' in navigator) {
+            const hadController = !!navigator.serviceWorker.controller;
+            let reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadController || reloading) return;
+                if (document.getElementById('update-banner')) return;
+                const bar = document.createElement('div');
+                bar.id = 'update-banner';
+                bar.className = 'update-banner';
+                bar.setAttribute('role', 'alert');
+                bar.innerHTML = '<span>Hay una versión nueva de la app.</span><button type="button" id="update-now">Actualizar</button>';
+                document.body.appendChild(bar);
+                document.getElementById('update-now').onclick = () => { reloading = true; location.reload(); };
+            });
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                navigator.serviceWorker.register('./sw.js').then((reg) => {
+                    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+                }).catch(() => {});
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
             });
         }
     </script>

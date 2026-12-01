@@ -14,6 +14,8 @@ const firebaseConfig = {
     measurementId: "G-NB2W7V2TGB"
 };
 
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=11";
+
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -24,6 +26,219 @@ const USERS_REGISTRY_KEY = 'lacteos_users_registry';
 const LOCAL_USERS_CACHE_KEY = 'lacteos_local_users_cache_v4';
 const PRIMARY_OWNER_EMAIL = 'ballesterosjunior3@gmail.com';
 const DEFAULT_CLIENT_ZONES = ['Ubaté', 'Bogotá', 'Lenguazaque'];
+
+
+
+// ===================== v11: AVISOS, CONEXIÓN, SIN SEÑAL, NOVEDADES =====================
+const LOW_STOCK = { kilos: 5, units: 5 };
+const PENDING_PREFIX = 'lacteos_pending_v1:';
+const CACHE_PREFIX = 'lacteos_cache_v1:';
+const SEEN_VERSION_KEY = 'lacteos_seen_version';
+const TICKET_KEY = 'lacteos_ticket_width';
+let isOnline = true;
+let unsubscribeConnection = null;
+let pendingReplayDone = false;
+let checkoutVisible = false;
+let posFilter = 'todos';
+let lastCierreText = '';
+let lastFocusedBeforeModal = null;
+
+function normText(v) {
+    return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function showToast(message, tone = 'emerald') {
+    const root = document.getElementById('toast-root');
+    if (!root) return;
+    const el = document.createElement('div');
+    el.className = 'toast' + (tone === 'amber' ? ' toast-amber' : tone === 'red' ? ' toast-red' : '');
+    el.textContent = message;
+    root.appendChild(el);
+    setTimeout(() => {
+        el.style.transition = 'opacity .25s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 280);
+    }, 3200);
+}
+
+// ----- Guardado sin señal: cambios pendientes + copia local de los datos -----
+function readPending(key = currentWorkspaceKey) {
+    if (!key) return {};
+    try { return JSON.parse(localStorage.getItem(PENDING_PREFIX + key) || '{}') || {}; } catch (_) { return {}; }
+}
+
+function writePending(obj, key = currentWorkspaceKey) {
+    if (!key) return;
+    try {
+        if (Object.keys(obj).length) localStorage.setItem(PENDING_PREFIX + key, JSON.stringify(obj));
+        else localStorage.removeItem(PENDING_PREFIX + key);
+    } catch (err) {
+        console.warn('No se pudo guardar el respaldo local de cambios pendientes:', err);
+    }
+    updateSyncPill();
+}
+
+function cacheKeysForRole() {
+    // El conductor solo guarda en el teléfono lo que necesita para registrar leche
+    return state.currentUserRole === 'conductor' ? ['milkProviders', 'dailyMilkLogs'] : SYNC_KEYS;
+}
+
+function writeWorkspaceCache() {
+    if (!currentWorkspaceKey) return;
+    try {
+        const o = {};
+        cacheKeysForRole().forEach(k => { o[k] = state[k]; });
+        localStorage.setItem(CACHE_PREFIX + currentWorkspaceKey, JSON.stringify(o));
+    } catch (_) { /* si no cabe, la app sigue funcionando en línea */ }
+}
+
+function hydrateFromCache(key) {
+    try {
+        const raw = localStorage.getItem(CACHE_PREFIX + key);
+        const pending = readPending(key);
+        if (!raw && !Object.keys(pending).length) return false;
+        const c = raw ? JSON.parse(raw) : {};
+        SYNC_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) state[k] = c[k]; });
+        Object.keys(pending).forEach(k => { if (SYNC_KEYS.includes(k) && pending[k] !== null) state[k] = pending[k]; });
+        snapshotSyncState();
+        return true;
+    } catch (_) { return false; }
+}
+
+function replayPendingIfAny() {
+    if (pendingReplayDone || !currentWorkspaceKey) return;
+    pendingReplayDone = true;
+    const ws = currentWorkspaceKey;
+    const pending = readPending(ws);
+    const keys = Object.keys(pending).filter(k => SYNC_KEYS.includes(k));
+    if (!keys.length) return;
+    const payload = {};
+    const sentJson = {};
+    keys.forEach(k => { payload[k] = pending[k]; sentJson[k] = JSON.stringify(pending[k] ?? null); });
+    update(ref(db, ws), payload).then(() => {
+        const cur = readPending(ws);
+        keys.forEach(k => { if (JSON.stringify(cur[k] ?? null) === sentJson[k]) delete cur[k]; });
+        writePending(cur, ws);
+        showToast('Se enviaron los cambios que hiciste sin señal');
+    }).catch(err => {
+        console.error('No se pudieron enviar los cambios pendientes:', err);
+        pendingReplayDone = false;
+    });
+}
+
+function updateSyncPill() {
+    const pill = document.getElementById('sync-status');
+    const txt = document.getElementById('sync-text');
+    if (!pill || !txt) return;
+    const n = currentWorkspaceKey ? Object.keys(readPending()).length : 0;
+    let cls = 'sync-ok', t = 'En línea';
+    if (!isOnline) { cls = 'sync-off'; t = n ? 'Sin señal · guardado en el teléfono' : 'Sin señal'; }
+    else if (n) { cls = 'sync-pending'; t = 'Guardando…'; }
+    pill.className = 'sync-pill ' + cls;
+    txt.textContent = t;
+}
+
+// ----- Novedades: se muestran una sola vez por versión -----
+async function showReleaseNotes(force = false) {
+    const latest = NOVEDADES[0];
+    if (!latest) return;
+    try {
+        if (!force && localStorage.getItem(SEEN_VERSION_KEY) === APP_VERSION) return;
+        if (!force) localStorage.setItem(SEEN_VERSION_KEY, APP_VERSION);
+    } catch (_) { if (!force) return; }
+    if (force) closeConfigModal();
+    await appAlert(latest.cambios.map(c => '• ' + c).join('\n\n'), {
+        title: `${latest.titulo} (versión ${latest.version})`,
+        tone: 'emerald',
+        badgeText: 'NOVEDADES',
+        buttonText: '¡Entendido!'
+    });
+}
+
+// ----- Ancho de tirilla -----
+function getTicketWidth() {
+    try { return localStorage.getItem(TICKET_KEY) === '80' ? '80' : '58'; } catch (_) { return '58'; }
+}
+
+function applyTicketWidth() {
+    const w = getTicketWidth();
+    document.documentElement.style.setProperty('--ticket-w', w + 'mm');
+    let st = document.getElementById('print-page-style');
+    if (!st) { st = document.createElement('style'); st.id = 'print-page-style'; document.head.appendChild(st); }
+    st.textContent = '@page { margin: 0; }';
+    const sel = document.getElementById('ticket-width-select');
+    if (sel) sel.value = w;
+}
+
+function setTicketWidth(v) {
+    try { localStorage.setItem(TICKET_KEY, v === '80' ? '80' : '58'); } catch (_) {}
+    applyTicketWidth();
+    showToast(`Tirilla de ${getTicketWidth()} mm guardada`);
+}
+
+// ----- Accesibilidad: foco dentro de ventanas y cierre con Esc -----
+function trapTab(ev, container) {
+    const f = [...container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter(e => !e.disabled && e.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+}
+
+function rememberFocus() { lastFocusedBeforeModal = document.activeElement; }
+function restoreFocus() {
+    const el = lastFocusedBeforeModal;
+    lastFocusedBeforeModal = null;
+    if (el && el.focus && document.contains(el)) { try { el.focus(); } catch (_) {} }
+}
+
+document.addEventListener('keydown', (ev) => {
+    const dlg = document.getElementById('custom-dialog-modal');
+    if (dlg && !dlg.classList.contains('hidden')) return;
+    const open = ['more-sheet', 'modal-config', 'modal-receipt']
+        .map(id => document.getElementById(id))
+        .find(m => m && !m.classList.contains('hidden'));
+    if (!open) return;
+    if (ev.key === 'Escape') {
+        ev.preventDefault();
+        if (open.id === 'more-sheet') closeMoreSheet();
+        else if (open.id === 'modal-config') closeConfigModal();
+        else closeReceiptModal();
+    } else if (ev.key === 'Tab') {
+        trapTab(ev, open);
+    }
+});
+
+// ----- Etiquetas de tablas (para verlas como tarjetas en el celular) y botones sin texto -----
+let enhanceQueued = false;
+function enhanceDom() {
+    enhanceQueued = false;
+    document.querySelectorAll('table').forEach(t => {
+        const ths = t.querySelectorAll('thead th');
+        if (!ths.length || t.closest('#receipt-printable-area')) return;
+        t.classList.add('rc');
+        const labels = [...ths].map(h => h.textContent.trim());
+        t.querySelectorAll('tbody tr:not([data-lbl])').forEach(tr => {
+            tr.setAttribute('data-lbl', '1');
+            let i = 0;
+            [...tr.children].forEach(td => {
+                if (td.tagName !== 'TD' || td.hasAttribute('colspan')) return;
+                if (!td.hasAttribute('data-label')) td.setAttribute('data-label', labels[i] || '');
+                i++;
+            });
+        });
+    });
+    document.querySelectorAll('button:not([aria-label])').forEach(b => {
+        if (b.textContent.trim()) return;
+        const t = b.getAttribute('title');
+        if (t) b.setAttribute('aria-label', t);
+    });
+}
+
+new MutationObserver(() => {
+    if (!enhanceQueued) { enhanceQueued = true; requestAnimationFrame(enhanceDom); }
+}).observe(document.documentElement, { childList: true, subtree: true });
 
 
 // ---------- Utilidades de seguridad y fechas ----------
@@ -212,6 +427,9 @@ function ensureCustomDialogDOM() {
     modal = document.createElement('div');
     modal.id = 'custom-dialog-modal';
     modal.className = 'fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'cd-title');
     modal.innerHTML = `
         <div id="cd-card" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 border-emerald-600">
             <div id="cd-header" class="bg-emerald-900 p-5 text-white">
@@ -253,6 +471,7 @@ function showCustomDialog({
     onConfirm = null
 }) {
     return new Promise((resolve) => {
+        const prevFocus = document.activeElement;
         const modal = ensureCustomDialogDOM();
         const card = document.getElementById('cd-card');
         const header = document.getElementById('cd-header');
@@ -317,6 +536,7 @@ function showCustomDialog({
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             fieldsEl.innerHTML = '';
+            if (prevFocus && prevFocus.focus && document.contains(prevFocus)) { try { prevFocus.focus(); } catch (_) {} }
             resolve(result);
         };
 
@@ -339,7 +559,9 @@ function showCustomDialog({
             if (ev.key === 'Escape') {
                 ev.preventDefault();
                 handleCancelClick();
-            } else if (ev.key === 'Enter' && document.activeElement?.tagName !== 'TEXTAREA') {
+            } else if (ev.key === 'Tab') {
+                trapTab(ev, modal);
+            } else if (ev.key === 'Enter' && document.activeElement?.tagName !== 'TEXTAREA' && document.activeElement !== cancelBtn) {
                 ev.preventDefault();
                 handleConfirmClick();
             }
@@ -716,6 +938,9 @@ function refreshAllVisibleTables() {
     if (receiptCompanyEl) receiptCompanyEl.innerText = state.companyName.toUpperCase();
 
     if (document.getElementById('main-app') && !document.getElementById('main-app').classList.contains('hidden')) {
+        renderHoy();
+        updateSyncPill();
+        updateCartBar();
         renderClientSelect();
         renderPastDebtClientSelect();
         renderProductsPOS();
@@ -746,7 +971,25 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
     }
 
     currentWorkspaceKey = workspaceKey;
+    pendingReplayDone = false;
     const dbRef = ref(db, workspaceKey);
+
+    // Mostrar de inmediato lo último que se guardó en este teléfono (sirve sin señal)
+    hydrateFromCache(workspaceKey);
+
+    if (unsubscribeConnection) { unsubscribeConnection(); unsubscribeConnection = null; }
+    isOnline = false;
+    updateSyncPill();
+    let firstConnectionEvent = true;
+    unsubscribeConnection = onValue(ref(db, '.info/connected'), (snap) => {
+        const wasOnline = isOnline;
+        isOnline = snap.val() === true;
+        updateSyncPill();
+        if (isOnline) replayPendingIfAny();
+        if (firstConnectionEvent) { firstConnectionEvent = false; if (!isOnline) return; }
+        else if (wasOnline && !isOnline) showToast('Sin señal: sigue trabajando, todo se guarda en el teléfono', 'amber');
+        else if (!wasOnline && isOnline) showToast('Conexión recuperada');
+    });
 
     unsubscribeWorkspaceListener = onValue(dbRef, (snapshot) => {
         const parsed = snapshot.val();
@@ -774,6 +1017,7 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
                 return iso && iso !== d.date ? { ...d, date: iso } : d;
             });
             snapshotSyncState();
+            writeWorkspaceCache();
         } else {
             const fresh = createEmptyAppState();
             fresh.companyName = accountRecord.companyName || 'Mi Empresa Láctea';
@@ -790,22 +1034,35 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 
 function saveData() {
     if (!currentWorkspaceKey) return;
+    const ws = currentWorkspaceKey;
 
     const changes = {};
+    const sentJson = {};
     SYNC_KEYS.forEach(k => {
         const json = JSON.stringify(state[k] ?? null);
         if (json !== lastSyncedJSON[k]) {
             changes[k] = state[k] ?? null;
+            sentJson[k] = json;
             lastSyncedJSON[k] = json;
         }
     });
     if (Object.keys(changes).length === 0) return;
 
-    update(ref(db, currentWorkspaceKey), changes).catch((error) => {
+    // Primero se guarda en el teléfono; se borra de pendientes cuando la nube confirma
+    const pending = readPending(ws);
+    Object.assign(pending, changes);
+    writePending(pending, ws);
+    writeWorkspaceCache();
+
+    update(ref(db, ws), changes).then(() => {
+        const cur = readPending(ws);
+        Object.keys(sentJson).forEach(k => { if (JSON.stringify(cur[k] ?? null) === sentJson[k]) delete cur[k]; });
+        writePending(cur, ws);
+    }).catch((error) => {
         console.error("Error al sincronizar con Firebase:", error);
-        appAlert("No se pudo guardar en la nube. Revisa tu conexión: el último cambio podría no haberse guardado.", {
-            title: "Error de Conexión",
-            tone: "red"
+        appAlert("No se pudo guardar en la nube, pero quedó guardado en este teléfono y se reintentará al volver la conexión.", {
+            title: "Guardado Sin Conexión",
+            tone: "amber"
         });
     });
 }
@@ -821,8 +1078,272 @@ document.addEventListener('DOMContentLoaded', () => {
     const pastDebtDateEl = document.getElementById('past-debt-date');
     if (pastDebtDateEl) pastDebtDateEl.value = getLocalDateString();
 
+    applyTicketWidth();
+    const checkout = document.getElementById('checkout-card');
+    if (checkout && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+            checkoutVisible = entries.some(e => e.isIntersecting);
+            updateCartBar();
+        }, { threshold: 0.2 }).observe(checkout);
+    }
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            const v = document.getElementById('view-contabilidad');
+            if (v && !v.classList.contains('hidden')) renderMonthlyBalance();
+        }, 200);
+    });
+    window.addEventListener('online', updateSyncPill);
+    window.addEventListener('offline', updateSyncPill);
+
     restoreSession();
 });
+
+
+// ===================== v11: POS (filtros, pago rápido, barra del total) =====================
+function setPosFilter(f) {
+    posFilter = f;
+    document.querySelectorAll('.pos-tools .chip').forEach(c => {
+        const on = c.dataset.filter === f;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    renderProductsPOS();
+}
+
+function quickPay(kind) {
+    const input = document.getElementById('received-amount');
+    if (!input) return;
+    if (kind === 'exact') {
+        const t = getCartTotals().totalNeto;
+        input.value = t > 0 ? String(t) : '';
+    } else if (kind === 'clear') {
+        input.value = '';
+    } else {
+        input.value = String(kind);
+    }
+    calculateChange();
+}
+
+function updateCartBar() {
+    const bar = document.getElementById('cart-bar');
+    if (!bar) return;
+    const n = state.cart.length;
+    const view = document.getElementById('view-ventas');
+    const inVentas = !!view && !view.classList.contains('hidden');
+    const show = n > 0 && inVentas && !checkoutVisible && state.currentUserRole !== 'conductor';
+    bar.classList.toggle('hidden', !show);
+    if (n > 0) {
+        document.getElementById('cart-bar-count').textContent = `${n} ${n === 1 ? 'producto' : 'productos'}`;
+        document.getElementById('cart-bar-total').textContent = signedMoney(getCartTotals().totalNeto);
+    }
+}
+
+function scrollToCheckout() {
+    const el = document.getElementById('checkout-card');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openMoreSheet() {
+    const sheet = document.getElementById('more-sheet');
+    if (!sheet) return;
+    rememberFocus();
+    sheet.classList.remove('hidden');
+    const first = sheet.querySelector('button');
+    if (first) first.focus();
+}
+
+function closeMoreSheet() {
+    const sheet = document.getElementById('more-sheet');
+    if (!sheet || sheet.classList.contains('hidden')) return;
+    sheet.classList.add('hidden');
+    restoreFocus();
+}
+
+function goModule(m) {
+    const sheet = document.getElementById('more-sheet');
+    if (sheet) sheet.classList.add('hidden');
+    lastFocusedBeforeModal = null;
+    switchModule(m);
+}
+
+// ===================== v11: PANTALLA "HOY" Y CIERRE DE CAJA =====================
+function setHoyToday() {
+    const el = document.getElementById('hoy-date');
+    if (el) { el.value = getLocalDateString(); renderHoy(); }
+}
+
+function renderHoy() {
+    const view = document.getElementById('view-hoy');
+    const dEl = document.getElementById('hoy-date');
+    if (!view || !dEl || view.classList.contains('hidden')) return;
+    if (!dEl.value) dEl.value = getLocalDateString();
+    const day = dEl.value;
+    const isToday = day === getLocalDateString();
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const sameDay = raw => toISODate(raw) === day;
+
+    let vendido = 0, nVentas = 0, efectivo = 0, nequi = 0, abonos = 0, fiado = 0;
+    state.salesHistory.forEach(sale => {
+        if (!sameDay(sale.rawDate || sale.date)) return;
+        if (sale.isAbono) {
+            if (sale.total > 0) abonos += sale.total;
+        } else {
+            nVentas++;
+            vendido += (sale.totalVentaOriginal != null) ? sale.totalVentaOriginal : ((sale.total || 0) + (sale.fiado || 0));
+            fiado += sale.fiado || 0;
+        }
+        if (sale.total > 0) {
+            if (sale.paymentMethod === 'Nequi') nequi += sale.total; else efectivo += sale.total;
+        }
+    });
+
+    let gastos = 0;
+    state.expenses.forEach(e => {
+        if (e.paymentId || e.deductedInInvoice || String(e.name || '').startsWith('Pago Quincena Leche')) return;
+        if (sameDay(e.date)) gastos += e.amount || 0;
+    });
+    let pagosLeche = 0;
+    state.milkPayments.forEach(p => { if (sameDay(p.date)) pagosLeche += p.totalPaid || 0; });
+
+    let cartera = 0;
+    const debtors = new Set();
+    state.clientDebts.forEach(d => {
+        if (d.status !== 'pendiente') return;
+        const saldo = Math.max(0, (d.totalAmount || 0) - (d.paidAmount || 0));
+        if (saldo > 0) { cartera += saldo; debtors.add(String(d.clientId)); }
+    });
+
+    let litros = 0, entregas = 0;
+    state.dailyMilkLogs.forEach(l => { if (sameDay(l.date)) { litros += l.liters || 0; entregas++; } });
+
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const long = new Date(day + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    set('hoy-title', isToday ? 'Resumen de hoy' : 'Resumen del día');
+    set('hoy-subtitle', long);
+    set('hoy-vendido', money(vendido));
+    set('hoy-vendido-sub', `${nVentas} ${nVentas === 1 ? 'venta' : 'ventas'}${fiado > 0 ? ' · fiado ' + money(fiado) : ''}`);
+    set('hoy-cobrado', money(efectivo + nequi));
+    set('hoy-cobrado-sub', `Efectivo ${money(efectivo)} · Nequi ${money(nequi)}`);
+    set('hoy-cartera', money(cartera));
+    set('hoy-cartera-sub', `${debtors.size} ${debtors.size === 1 ? 'cliente debe' : 'clientes deben'}`);
+    set('hoy-leche', `${(Math.round(litros * 10) / 10).toLocaleString('es-CO')} L`);
+    set('hoy-leche-sub', `${entregas} ${entregas === 1 ? 'entrega' : 'entregas'}`);
+
+    const neto = efectivo - gastos - pagosLeche;
+    const rows = [
+        ['Vendido (neto de devoluciones)', money(vendido)],
+        ['Cobrado en efectivo', money(efectivo)],
+        ['Cobrado por Nequi', money(nequi)],
+        ['Incluye abonos a deudas', money(abonos)],
+        ['Quedó fiado', money(fiado)],
+        ['Gastos del día', '-' + money(gastos)],
+        ['Pagos de leche del día', '-' + money(pagosLeche)]
+    ];
+    const cierre = document.getElementById('hoy-cierre');
+    if (cierre) {
+        cierre.innerHTML = rows.map(r => `<div class="cierre-row"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')
+            + `<div class="cierre-row total"><span>Efectivo neto del día</span><b>${esc(money(neto))}</b></div>`;
+    }
+    lastCierreText = `*Cierre de caja — ${state.companyName}*\n${long}\n\n`
+        + rows.map(r => `${r[0]}: ${r[1]}`).join('\n')
+        + `\n\n*Efectivo neto del día: ${money(neto)}*`;
+
+    const low = document.getElementById('hoy-lowstock');
+    if (low) {
+        if (state.products.length === 0) {
+            low.innerHTML = '<p class="text-sm text-slate-500">Aún no hay productos en inventario.</p>';
+        } else {
+            const items = state.products.filter(p => p.saleType === 'kilos' ? (p.kilos || 0) <= LOW_STOCK.kilos : (p.stockUnits || 0) <= LOW_STOCK.units);
+            low.innerHTML = items.length
+                ? items.slice(0, 8).map(p => `<div class="low-row"><span>${esc(p.name)}</span><span>${p.saleType === 'kilos' ? (p.kilos || 0) + ' kg' : (p.stockUnits || 0) + ' und'}</span></div>`).join('')
+                : '<p class="text-sm text-slate-500">Todo el inventario está por encima del mínimo.</p>';
+        }
+    }
+}
+
+function shareCierre() {
+    if (!lastCierreText) renderHoy();
+    window.open('https://wa.me/?text=' + encodeURIComponent(lastCierreText), '_blank', 'noopener');
+}
+
+async function copyCierre() {
+    if (!lastCierreText) renderHoy();
+    const plain = lastCierreText.replace(/\*/g, '');
+    try {
+        await navigator.clipboard.writeText(plain);
+        showToast('Cierre de caja copiado');
+    } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = plain; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Cierre de caja copiado'); } catch (__) { showToast('No se pudo copiar', 'amber'); }
+        ta.remove();
+    }
+}
+
+// ===================== v11: GRÁFICAS (SVG propio, funcionan sin internet) =====================
+function compactMoney(v) {
+    const a = Math.abs(v), sign = v < 0 ? '-' : '';
+    if (a >= 1e6) return sign + (a / 1e6).toFixed(1).replace('.0', '') + ' M';
+    if (a >= 1e3) return sign + Math.round(a / 1e3) + ' mil';
+    return sign + Math.round(a);
+}
+
+function svgBarChart(containerId, items, emptyText) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    if (!items.length || items.every(i => !i.value)) {
+        box.innerHTML = `<p class="chart-empty">${esc(emptyText)}</p>`;
+        return;
+    }
+    const W = Math.max(280, Math.round(box.clientWidth || 640)), H = 230, pad = 8, top = 22, bottom = 30;
+    const maxV = Math.max(0, ...items.map(i => i.value));
+    const minV = Math.min(0, ...items.map(i => i.value));
+    const range = (maxV - minV) || 1;
+    const plotH = H - top - bottom;
+    const y = v => top + (maxV - v) / range * plotH;
+    const bw = (W - pad * 2) / items.length;
+    const step = Math.ceil(items.length / Math.max(1, Math.floor(W / 36)));
+    const showVals = bw >= 38;
+    let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(items.length + ' barras')}">`;
+    out += `<line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" stroke="#cbd5e1" stroke-width="1"/>`;
+    items.forEach((it, i) => {
+        const x = pad + i * bw + bw * 0.15, w = bw * 0.7;
+        const y0 = y(0), y1 = y(it.value);
+        const h = Math.max(Math.abs(y1 - y0), it.value ? 2 : 0);
+        const yy = it.value >= 0 ? y0 - h : y0;
+        out += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${it.value >= 0 ? '#059669' : '#dc2626'}"><title>${esc(it.label)}: $${Math.round(it.value).toLocaleString('es-CO')}</title></rect>`;
+        if (showVals && it.value) {
+            out += `<text x="${(x + w / 2).toFixed(1)}" y="${(it.value >= 0 ? yy - 4 : yy + h + 12).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">${esc(compactMoney(it.value))}</text>`;
+        }
+        if (i % step === 0) {
+            out += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#64748b">${esc(it.label)}</text>`;
+        }
+    });
+    box.innerHTML = out + '</svg>';
+}
+
+function renderBalanceCharts(month) {
+    const [yy, mm] = month.split('-').map(Number);
+    if (!yy || !mm) return;
+    const days = new Date(yy, mm, 0).getDate();
+    const perDay = Array.from({ length: days }, (_, i) => ({ label: String(i + 1), value: 0 }));
+    state.salesHistory.forEach(sale => {
+        const iso = toISODate(sale.rawDate || sale.date);
+        if (iso.slice(0, 7) !== month || !(sale.total > 0)) return;
+        const d = parseInt(iso.slice(8, 10), 10);
+        if (perDay[d - 1]) perDay[d - 1].value += sale.total;
+    });
+    svgBarChart('chart-sales-days', perDay, 'No hay ventas cobradas en este mes.');
+
+    const lots = state.yieldLogs
+        .filter(l => toISODate(l.date).slice(0, 7) === month)
+        .sort((a, b) => toISODate(a.date).localeCompare(toISODate(b.date)))
+        .slice(-14)
+        .map(l => ({ label: toISODate(l.date).slice(8, 10), value: l.gananciaNetaLote || 0 }));
+    svgBarChart('chart-yield-lots', lots, 'No hay lotes registrados en este mes.');
+}
 
 function updateDateDisplay() {
     const now = new Date();
@@ -951,6 +1472,7 @@ function enterAuthenticatedSession(accountRecord, restoredExpiresAt) {
     applyUserRoleInterface();
     refreshAllVisibleTables();
     if (window.lucide) lucide.createIcons();
+    setTimeout(() => showReleaseNotes(), 700);
 }
 
 async function handleAuthSubmit(e) {
@@ -1108,6 +1630,8 @@ function applyUserRoleInterface() {
 
     if (state.currentUserRole === 'conductor') {
         if (navModules) navModules.classList.add('hidden');
+        const bnC = document.getElementById('bottom-nav'); if (bnC) bnC.classList.add('hidden');
+        document.body.classList.remove('has-bottom-nav');
         if (headerRoleBadge) headerRoleBadge.innerText = `Conductor de Ruta (${state.currentUserEmail})`;
         if (configBtnTop) configBtnTop.classList.add('hidden');
 
@@ -1119,6 +1643,8 @@ function applyUserRoleInterface() {
         if (tabPagos) tabPagos.classList.add('hidden');
     } else {
         if (navModules) navModules.classList.remove('hidden');
+        const bnA = document.getElementById('bottom-nav'); if (bnA) bnA.classList.remove('hidden');
+        document.body.classList.add('has-bottom-nav');
         if (headerRoleBadge) headerRoleBadge.innerText = `Panel de Administración (${state.currentUserEmail || 'Dueño'})`;
         if (configBtnTop) configBtnTop.classList.remove('hidden');
 
@@ -1126,7 +1652,7 @@ function applyUserRoleInterface() {
         const tabPagos = document.getElementById('milk-tab-pagos');
         if (tabProv) tabProv.classList.remove('hidden');
         if (tabPagos) tabPagos.classList.remove('hidden');
-        switchModule('cuentas');
+        switchModule('hoy');
     }
 }
 
@@ -1136,7 +1662,12 @@ function logout() {
         unsubscribeWorkspaceListener();
         unsubscribeWorkspaceListener = null;
     }
+    if (unsubscribeConnection) { unsubscribeConnection(); unsubscribeConnection = null; }
+    if (currentWorkspaceKey) { try { localStorage.removeItem(CACHE_PREFIX + currentWorkspaceKey); } catch (_) {} }
     currentWorkspaceKey = null;
+    document.body.classList.remove('has-bottom-nav');
+    const bn = document.getElementById('bottom-nav'); if (bn) bn.classList.add('hidden');
+    closeMoreSheet();
     state = createEmptyAppState();
 
     const passwordInput = document.getElementById('password-input');
@@ -1347,6 +1878,7 @@ async function saveClient() {
     }
 
     saveData();
+    showToast('Comprador guardado');
 
     updateZoneSuggestionsAndFilter();
     const filterSelect = document.getElementById('client-zone-filter');
@@ -1442,11 +1974,7 @@ async function addPastDebt(e) {
 
     renderClientAccountsTable();
     renderMonthlyBalance();
-    await appAlert(`Saldo anterior de $${amount.toLocaleString('es-CO')} registrado para ${client.name}.`, {
-        title: "Deuda Registrada",
-        tone: "emerald",
-        badgeText: "REGISTRO EXITOSO"
-    });
+    showToast(`Deuda de $${amount.toLocaleString('es-CO')} registrada para ${client.name}`);
 }
 
 function toggleDebtDetails(debtId) {
@@ -1693,6 +2221,7 @@ function addExpense(e) {
 
     state.expenses.unshift({ id: Date.now(), date, name, amount });
     saveData();
+    showToast('Gasto registrado');
 
     document.getElementById('expense-form').reset();
     document.getElementById('exp-date-entry').value = getLocalDateString();
@@ -1800,6 +2329,7 @@ function addMilkProvider(e) {
 
     state.milkProviders.push({ id: Date.now(), name, pricePerLiter });
     saveData();
+    showToast('Proveedor agregado');
     document.getElementById('provider-form').reset();
     renderMilkProvidersSelect();
     renderProvidersTable();
@@ -2087,6 +2617,7 @@ function addDailyMilk(e) {
     });
 
     saveData();
+    showToast('Leche registrada');
     litersInput.value = '';
     renderDailyMilkTable();
     renderProvidersTable();
@@ -2814,6 +3345,7 @@ function addYieldLog(e) {
     });
 
     saveData();
+    showToast('Rendimiento registrado');
 
     const weightInput = document.getElementById('yield-weight-val');
     const priceInput = document.getElementById('yield-sale-price');
@@ -2995,6 +3527,7 @@ function addDailyProduction(e) {
     }
 
     saveData();
+    showToast('Producción registrada');
     document.getElementById('production-form').reset();
     document.getElementById('prod-date-entry').value = getLocalDateString();
     handleSaleTypeChange();
@@ -3092,7 +3625,18 @@ function renderProductsPOS() {
 
     renderClientDebtBanner();
     const client = getSelectedClient();
-    state.products.forEach(p => {
+    const q = normText(document.getElementById('pos-search')?.value || '');
+    const list = state.products.filter(p => {
+        if (posFilter === 'kilos' && p.saleType !== 'kilos') return false;
+        if (posFilter === 'unidad' && p.saleType === 'kilos') return false;
+        return !q || normText(p.name).includes(q);
+    });
+    if (list.length === 0) {
+        grid.innerHTML = '<p class="text-slate-500 text-sm col-span-full text-center py-6">Ningún producto coincide con la búsqueda.</p>';
+        return;
+    }
+    let html = '';
+    list.forEach(p => {
         const isAvailable = p.saleType === 'kilos' ? p.kilos > 0 : p.stockUnits > 0;
         const stockBadge = p.saleType === 'kilos' ? `Stock: ${p.blocks || 0} blq (${p.kilos} kg)` : `Stock: ${p.stockUnits} und`;
         const unitSuffix = p.saleType === 'kilos' ? 'kg' : 'und';
@@ -3105,7 +3649,7 @@ function renderProductsPOS() {
             : `<p class="text-base font-black text-emerald-700 mt-1">$${basePrice.toLocaleString('es-CO')} / ${unitSuffix}</p>
                <p class="text-[11px] text-slate-500">Precio base</p>`;
 
-        grid.innerHTML += `
+        html += `
             <div class="bg-white border border-emerald-100 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                 <div>
                     <span class="text-[10px] font-bold ${isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'} px-2 py-0.5 rounded-full uppercase">${stockBadge}</span>
@@ -3118,6 +3662,7 @@ function renderProductsPOS() {
                 <button onclick="promptReturnProduct(${p.id})" ${!isAvailable ? 'disabled' : ''} class="btn-return mt-1.5 w-full ${isAvailable ? '' : 'opacity-50 cursor-not-allowed'} font-bold py-2 rounded-lg text-xs">↩ Devolución</button>
             </div>`;
     });
+    grid.innerHTML = html;
     if (window.lucide) lucide.createIcons();
 }
 
@@ -3253,6 +3798,7 @@ function renderCart() {
         if (totalLabelEl) totalLabelEl.innerText = 'Total Venta:';
         document.getElementById('cart-total').innerText = '$0';
         calculateChange();
+        updateCartBar();
         return;
     }
 
@@ -3268,7 +3814,7 @@ function renderCart() {
                     <p class="${item.isReturn ? 'text-amber-300' : 'text-emerald-300'}">${desc} — <span class="font-mono font-bold">${signedMoney(itemTotal)}</span></p>
                     ${item.isReturn ? '<p class="text-[10px] text-amber-200/90 mt-0.5">Descuenta de factura, sale del stock y va a Gastos</p>' : ''}
                 </div>
-                <button onclick="removeFromCart(${index})" class="text-red-400 hover:text-red-300 bg-emerald-950/80 p-1.5 rounded-lg transition-colors" title="Eliminar producto">
+                <button onclick="removeFromCart(${index})" class="text-red-400 hover:text-red-300 bg-emerald-950/80 p-1.5 rounded-lg transition-colors" title="Eliminar producto" aria-label="Quitar ${esc(item.name)} del resumen">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
             </div>`;
@@ -3298,6 +3844,7 @@ function renderCart() {
 
     document.getElementById('cart-total').innerText = signedMoney(totalNeto);
     calculateChange();
+    updateCartBar();
     if (window.lucide) lucide.createIcons();
 }
 
@@ -3713,6 +4260,7 @@ function renderMonthlyBalance() {
     });
 
     transactions.sort((a, b) => b.sortId - a.sortId);
+    renderBalanceCharts(selectedMonth);
 
     const mTotalSales = document.getElementById('monthly-total-sales');
     const mTotalNequi = document.getElementById('monthly-total-nequi');
@@ -3775,13 +4323,14 @@ async function clearSalesHistory() {
 function closeReceiptModal() {
     document.getElementById('modal-receipt').classList.add('hidden');
     document.getElementById('modal-receipt').classList.remove('flex');
+    restoreFocus();
 }
 
 function triggerPrint() {
     const isAndroid = /Android/i.test(navigator.userAgent);
 
     if (isAndroid && lastReceiptData) {
-        const line = "--------------------------------";
+        const line = "-".repeat(getTicketWidth() === '80' ? 48 : 32);
         let ticket = "";
         ticket += `      ${lastReceiptData.company}\n`;
         ticket += "  Comprobante de Venta Directa\n";
@@ -3826,13 +4375,17 @@ function triggerPrint() {
 
 function openConfigModal() {
     document.getElementById('modal-company-name-input').value = state.companyName;
+    rememberFocus();
+    applyTicketWidth();
     document.getElementById('modal-config').classList.remove('hidden');
     document.getElementById('modal-config').classList.add('flex');
+    document.getElementById('modal-company-name-input').focus();
 }
 
 function closeConfigModal() {
     document.getElementById('modal-config').classList.add('hidden');
     document.getElementById('modal-config').classList.remove('flex');
+    restoreFocus();
 }
 
 async function saveCompanyName() {
@@ -3851,6 +4404,7 @@ async function saveCompanyName() {
         }
     }
     closeConfigModal();
+    if (newName) showToast('Nombre de la empresa guardado');
 }
 
 function switchModule(modName) {
@@ -3858,7 +4412,7 @@ function switchModule(modName) {
         modName = 'leche';
     }
 
-    const views = ['cuentas', 'ventas', 'historial', 'gastos', 'inventario', 'leche', 'vehiculos', 'contabilidad'];
+    const views = ['hoy', 'cuentas', 'ventas', 'historial', 'gastos', 'inventario', 'leche', 'vehiculos', 'contabilidad'];
     views.forEach(v => {
         const viewEl = document.getElementById(`view-${v}`);
         const btnEl = document.getElementById(`mod-btn-${v}`);
@@ -3872,6 +4426,21 @@ function switchModule(modName) {
             }
         }
     });
+
+    const moreMods = ['historial', 'inventario', 'vehiculos', 'gastos', 'contabilidad'];
+    document.querySelectorAll('#bottom-nav .bn-btn').forEach(b => {
+        const m = b.dataset.mod;
+        const active = m === modName || (m === 'mas' && moreMods.includes(modName));
+        b.classList.toggle('active', active);
+        if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    closeMoreSheet();
+
+    if (modName === 'hoy') {
+        const hd = document.getElementById('hoy-date');
+        if (hd && !hd.value) hd.value = getLocalDateString();
+        renderHoy();
+    }
 
     if (modName === 'cuentas') {
         renderClientAccountsTable();
@@ -3916,9 +4485,25 @@ function switchModule(modName) {
     if (modName === 'contabilidad') {
         renderMonthlyBalance();
     }
+
+    updateCartBar();
+    window.scrollTo({ top: 0 });
 }
 
 // EXPORTAR FUNCIONES AL ÁMBITO GLOBAL
+window.renderProductsPOS = renderProductsPOS;
+window.setPosFilter = setPosFilter;
+window.quickPay = quickPay;
+window.scrollToCheckout = scrollToCheckout;
+window.openMoreSheet = openMoreSheet;
+window.closeMoreSheet = closeMoreSheet;
+window.goModule = goModule;
+window.renderHoy = renderHoy;
+window.setHoyToday = setHoyToday;
+window.shareCierre = shareCierre;
+window.copyCierre = copyCierre;
+window.setTicketWidth = setTicketWidth;
+window.showReleaseNotes = showReleaseNotes;
 window.switchAuthTab = switchAuthTab;
 window.handleAuthSubmit = handleAuthSubmit;
 window.handleRegisterRoleChange = handleRegisterRoleChange;
@@ -4019,8 +4604,11 @@ function renderReceiptModal(d, isCopy = false) {
     show('receipt-abono-row', (d.abonoADeudas || 0) > 0);
 
     const modal = document.getElementById('modal-receipt');
+    rememberFocus();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    const printBtn = modal.querySelector('button');
+    if (printBtn) printBtn.focus();
 }
 
 function reprintReceipt(saleId) {
@@ -4306,10 +4894,7 @@ function importBackupFile(input) {
             saveData();
             refreshAllVisibleTables();
             closeConfigModal();
-            await appAlert("Copia de seguridad restaurada correctamente.", {
-                title: "Restauración Completa",
-                tone: "emerald"
-            });
+            showToast('Copia de seguridad restaurada correctamente');
         } catch (err) {
             await appAlert("Ese archivo no es una copia de seguridad válida de esta aplicación.", {
                 title: "Archivo Inválido",
