@@ -16,6 +16,8 @@ const firebaseConfig = {
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
 import { APP_VERSION, NOVEDADES } from "./novedades.js?v=11";
+// @ts-ignore
+import { BRAND } from "./config.js?v=11";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -60,6 +62,28 @@ function showToast(message, tone = 'emerald') {
         el.style.opacity = '0';
         setTimeout(() => el.remove(), 280);
     }, 3200);
+}
+
+
+// ----- Marca: nombre de la app (config.js) y nombre de la empresa del dueño -----
+const LAST_COMPANY_KEY = 'lacteos_last_company';
+
+function rememberCompany(name) {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    try { localStorage.setItem(LAST_COMPANY_KEY, clean); } catch (_) {}
+    document.title = `${clean} — Sistema de Gestión`;
+}
+
+function applyBrandToLogin() {
+    let last = '';
+    try { last = (localStorage.getItem(LAST_COMPANY_KEY) || '').trim(); } catch (_) {}
+    const name = last || BRAND.appName;
+    const titleEl = document.getElementById('display-company-title');
+    if (titleEl) titleEl.textContent = name;
+    const tagEl = document.getElementById('display-tagline');
+    if (tagEl) tagEl.textContent = BRAND.tagline;
+    document.title = `${name} — Sistema de Gestión`;
 }
 
 // ----- Guardado sin señal: cambios pendientes + copia local de los datos -----
@@ -362,7 +386,7 @@ function snapshotSyncState() {
 
 function createEmptyAppState() {
     return {
-        companyName: 'Lácteos Victoria',
+        companyName: BRAND.defaultCompany,
         currentUserRole: 'admin',
         currentUserEmail: null,
         clients: [],
@@ -489,7 +513,7 @@ function showCustomDialog({
 
         card.className = `bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 ${style.border}`;
         header.className = `${style.headerBg} p-5 text-white`;
-        companyTag.innerText = (state.companyName || 'Lácteos Victoria').toUpperCase();
+        companyTag.innerText = (state.companyName || BRAND.defaultCompany).toUpperCase();
         badgeEl.className = `text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${style.badgeBg}`;
         badgeEl.innerText = badgeText || style.badgeText;
         titleEl.innerText = title;
@@ -882,7 +906,7 @@ function resolveWorkspaceForOwner(email, companyName) {
     if (cleanEmail === PRIMARY_OWNER_EMAIL) {
         return {
             workspaceKey: DEFAULT_STORAGE_KEY,
-            resolvedCompanyName: cleanCompany || 'Lácteos Victoria'
+            resolvedCompanyName: cleanCompany || BRAND.legacyCompany
         };
     }
 
@@ -995,13 +1019,14 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
     unsubscribeWorkspaceListener = onValue(dbRef, (snapshot) => {
         const parsed = snapshot.val();
         if (parsed) {
-            let resolvedName = parsed.companyName || accountRecord.companyName || 'Lácteos Victoria';
+            let resolvedName = parsed.companyName || accountRecord.companyName || BRAND.defaultCompany;
             if (workspaceKey === DEFAULT_STORAGE_KEY && resolvedName.trim().toLowerCase() === 'pipe') {
-                resolvedName = 'Lácteos Victoria';
-                set(ref(db, `${DEFAULT_STORAGE_KEY}/companyName`), 'Lácteos Victoria').catch(() => {});
+                resolvedName = BRAND.legacyCompany;
+                set(ref(db, `${DEFAULT_STORAGE_KEY}/companyName`), BRAND.legacyCompany).catch(() => {});
             }
 
             state.companyName = resolvedName;
+            rememberCompany(resolvedName);
             state.clients = parsed.clients || [];
             state.products = parsed.products || [];
             state.productionLogs = parsed.productionLogs || [];
@@ -1073,13 +1098,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) lucide.createIcons();
     updateDateDisplay();
 
-    const titleEl = document.getElementById('display-company-title');
-    if (titleEl) titleEl.innerText = 'Lácteos Victoria';
+    applyBrandToLogin();
 
     const pastDebtDateEl = document.getElementById('past-debt-date');
     if (pastDebtDateEl) pastDebtDateEl.value = getLocalDateString();
 
     applyTicketWidth();
+    applyBrandToLogin();
     const checkout = document.getElementById('checkout-card');
     if (checkout && 'IntersectionObserver' in window) {
         new IntersectionObserver((entries) => {
@@ -1456,7 +1481,8 @@ function enterAuthenticatedSession(accountRecord, restoredExpiresAt) {
         saveSession(accountRecord.email, sessionExpiresAt);
     }
     state = createEmptyAppState();
-    state.companyName = accountRecord.companyName || 'Lácteos Victoria';
+    state.companyName = accountRecord.companyName || BRAND.defaultCompany;
+    rememberCompany(state.companyName);
     state.currentUserRole = accountRecord.role || 'admin';
     state.currentUserEmail = accountRecord.email;
 
@@ -1526,7 +1552,7 @@ async function handleAuthSubmit(e) {
 
                 if (ownerEmail === PRIMARY_OWNER_EMAIL) {
                     workspaceKey = DEFAULT_STORAGE_KEY;
-                    resolvedCompanyName = 'Lácteos Victoria';
+                    resolvedCompanyName = BRAND.legacyCompany;
                     linkedOwnerEmail = PRIMARY_OWNER_EMAIL;
                 } else {
                     const ownerUser = await fetchRegisteredUser(ownerEmail);
@@ -1581,7 +1607,7 @@ async function handleAuthSubmit(e) {
                     if (existingUser.workspaceKey !== expectedKey) {
                         existingUser.workspaceKey = expectedKey;
                         if (email === PRIMARY_OWNER_EMAIL && !existingUser.companyName) {
-                            existingUser.companyName = 'Lácteos Victoria';
+                            existingUser.companyName = BRAND.legacyCompany;
                         }
                         await persistRegisteredUser(existingUser);
                     }
@@ -1595,7 +1621,7 @@ async function handleAuthSubmit(e) {
                     email: PRIMARY_OWNER_EMAIL,
                     ...(await buildPasswordFields(password)),
                     role: 'admin',
-                    companyName: 'Lácteos Victoria',
+                    companyName: BRAND.legacyCompany,
                     workspaceKey: DEFAULT_STORAGE_KEY,
                     createdAt: new Date().toISOString()
                 };
@@ -1674,8 +1700,7 @@ function logout() {
     const passwordInput = document.getElementById('password-input');
     if (passwordInput) passwordInput.value = '';
 
-    const titleEl = document.getElementById('display-company-title');
-    if (titleEl) titleEl.innerText = 'Lácteos Victoria';
+    applyBrandToLogin();
 
     document.getElementById('main-app').classList.add('hidden');
     document.getElementById('auth-screen').classList.remove('hidden');
@@ -4393,6 +4418,7 @@ async function saveCompanyName() {
     const newName = document.getElementById('modal-company-name-input').value.trim();
     if (newName) {
         state.companyName = newName;
+        rememberCompany(newName);
         saveData();
         document.getElementById('app-company-name').innerText = newName;
         document.getElementById('receipt-company').innerText = newName.toUpperCase();
