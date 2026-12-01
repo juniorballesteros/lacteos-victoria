@@ -3,12 +3,22 @@
 //  Para anunciar una mejora nueva:
 //   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=11 por ?v=12 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=12 por ?v=13 en index.html y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '11';
+export const APP_VERSION = '12';
 
 export const NOVEDADES = [
+    {
+        version: '12',
+        titulo: '¡Nuevo diseño!',
+        cambios: [
+            'La app estrena colores y un diseño más moderno.',
+            'Las tarjetas y botones se mueven y resaltan al pasar el cursor.',
+            'La pantalla "Hoy" ahora tiene tarjetas de colores fáciles de leer.',
+            'Nueva pantalla de ingreso, más fluida y vistosa.'
+        ]
+    },
     {
         version: '11',
         titulo: '¡La app mejoró!',

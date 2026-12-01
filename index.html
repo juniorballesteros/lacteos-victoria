@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=11">
+    <link rel="stylesheet" href="./styles.css?v=12">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -179,10 +179,10 @@
                 </div>
 
                 <div class="hoy-grid">
-                    <div class="hoy-card"><p class="k">Vendido</p><p id="hoy-vendido" class="v">$0</p><p id="hoy-vendido-sub" class="s"></p></div>
-                    <div class="hoy-card"><p class="k">Dinero cobrado</p><p id="hoy-cobrado" class="v">$0</p><p id="hoy-cobrado-sub" class="s"></p></div>
-                    <div class="hoy-card warn"><p class="k">Cartera por cobrar</p><p id="hoy-cartera" class="v">$0</p><p id="hoy-cartera-sub" class="s"></p></div>
-                    <div class="hoy-card milk"><p class="k">Leche recibida</p><p id="hoy-leche" class="v">0 L</p><p id="hoy-leche-sub" class="s"></p></div>
+                    <div class="hoy-card c-green"><p class="k">Vendido</p><p id="hoy-vendido" class="v">$0</p><p id="hoy-vendido-sub" class="s"></p></div>
+                    <div class="hoy-card c-indigo"><p class="k">Dinero cobrado</p><p id="hoy-cobrado" class="v">$0</p><p id="hoy-cobrado-sub" class="s"></p></div>
+                    <div class="hoy-card warn c-amber"><p class="k">Cartera por cobrar</p><p id="hoy-cartera" class="v">$0</p><p id="hoy-cartera-sub" class="s"></p></div>
+                    <div class="hoy-card milk c-cyan"><p class="k">Leche recibida</p><p id="hoy-leche" class="v">0 L</p><p id="hoy-leche-sub" class="s"></p></div>
                 </div>
 
                 <div class="hoy-two">
@@ -1120,7 +1120,7 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js?v=11"></script>
+    <script type="module" src="./app.js?v=12"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;
