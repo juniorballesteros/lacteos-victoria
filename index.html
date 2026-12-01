@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=12">
+    <link rel="stylesheet" href="./styles.css?v=13">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -27,7 +27,9 @@
 
     <!-- PANTALLA DE INICIO DE SESIÓN Y REGISTRO -->
     <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-emerald-100">
+        <canvas id="auth-canvas" aria-hidden="true"></canvas>
+        <div class="auth-stack">
+        <div class="auth-card bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-emerald-100">
             <div class="bg-emerald-950 p-6 text-center text-white">
                 <div class="w-16 h-16 bg-emerald-600/30 border border-emerald-400/40 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
                     <i data-lucide="milk" class="w-9 h-9 text-emerald-300"></i>
@@ -37,7 +39,7 @@
             </div>
 
             <div class="p-6">
-                <div class="flex bg-emerald-50 p-1 rounded-xl mb-6 border border-emerald-100">
+                <div class="auth-tabs flex bg-emerald-50 p-1 rounded-xl mb-6 border border-emerald-100">
                     <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all bg-white text-emerald-800 shadow-sm">
                         Iniciar Sesión
                     </button>
@@ -68,7 +70,13 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Contraseña</label>
-                        <input type="password" id="password-input" required oninput="checkPasswordStrength(this.value)" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                        <div class="pass-wrap">
+                            <input type="password" id="password-input" required oninput="checkPasswordStrength(this.value)" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                            <button type="button" id="toggle-password" class="pass-eye" aria-label="Mostrar contraseña" aria-pressed="false">
+                                <svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10.6 10.6 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.6 3.6M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a10.4 10.4 0 0 0 5.4-1.5"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                            </button>
+                        </div>
                         <div id="password-strength-container" class="hidden mt-2">
                             <div class="flex justify-between text-[11px] mb-1">
                                 <span class="text-slate-500">Seguridad:</span>
@@ -86,6 +94,12 @@
                     </button>
                 </form>
             </div>
+        </div>
+        <div class="auth-features" aria-hidden="true">
+            <span>☁️ Datos en la nube</span>
+            <span>📶 Funciona sin señal</span>
+            <span>📱 Celular y computador</span>
+        </div>
         </div>
     </div>
 
@@ -1120,7 +1134,8 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js?v=12"></script>
+    <script src="./login-fx.js?v=13" defer></script>
+    <script type="module" src="./app.js?v=13"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;
