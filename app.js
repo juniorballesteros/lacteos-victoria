@@ -14,6 +14,7 @@ const firebaseConfig = {
     measurementId: "G-NB2W7V2TGB"
 };
 
+// @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
 import { APP_VERSION, NOVEDADES } from "./novedades.js?v=11";
 
 // Inicializar Firebase y Base de Datos
