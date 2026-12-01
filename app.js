@@ -459,7 +459,7 @@ function ensureCustomDialogDOM() {
         <div id="cd-card" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 border-emerald-600">
             <div id="cd-header" class="bg-emerald-900 p-5 text-white">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span id="cd-company-tag" class="text-[11px] font-black uppercase tracking-wider text-white/80">LÁCTEOS VICTORIA</span>
+                    <span id="cd-company-tag" class="text-[11px] font-black uppercase tracking-wider text-white/80">VALLE LÁCTEO</span>
                     <span id="cd-badge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-700/80 text-emerald-100">AVISO</span>
                 </div>
                 <h3 id="cd-title" class="text-xl sm:text-2xl font-black leading-snug">Título</h3>

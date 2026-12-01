@@ -16,8 +16,8 @@
 //  manifest.json ("name" y "short_name"). Cámbialos allí también.
 // ============================================================
 export const BRAND = {
-    appName: 'Lácteos Victoria',
-    tagline: 'Control de Acopio, Producción, Inventario y Ventas',
-    defaultCompany: 'Lácteos Victoria',
+    appName: 'Valle Lácteo',
+    tagline: 'Control total de tu quesería: acopio, producción, inventario y ventas',
+    defaultCompany: 'Mi Quesería',
     legacyCompany: 'Lácteos Victoria'
 };

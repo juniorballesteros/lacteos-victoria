@@ -1,7 +1,7 @@
 {
-  "name": "Lácteos Victoria",
-  "short_name": "Lácteos Vic",
-  "description": "Sistema de Gestión de Producción, Acopio y Ventas",
+  "name": "Valle Lácteo",
+  "short_name": "Valle Lácteo",
+  "description": "Control total de tu quesería: acopio, producción, inventario y ventas",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
