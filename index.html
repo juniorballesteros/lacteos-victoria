@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=13">
+    <link rel="stylesheet" href="./styles.css?v=14">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -104,7 +104,11 @@
     </div>
 
     <!-- APLICACIÓN PRINCIPAL -->
+    <canvas id="app-canvas" aria-hidden="true"></canvas>
     <div id="main-app" class="hidden min-h-screen flex flex-col">
+        <button type="button" id="report-fab" class="report-fab" onclick="openReportModal()" aria-label="Reportar un problema">
+            <i data-lucide="life-buoy" class="w-5 h-5"></i><span>Reportar</span>
+        </button>
 
         <!-- BARRA SUPERIOR -->
         <header class="bg-emerald-950 text-white shadow-lg sticky top-0 z-30">
@@ -122,6 +126,9 @@
                 <div class="flex items-center space-x-2">
                     <span id="sync-status" class="sync-pill sync-ok" role="status" aria-live="polite"><span class="sync-dot"></span><span id="sync-text">En línea</span></span>
                     <span id="current-date" class="hidden sm:inline-block text-xs font-mono bg-emerald-900 px-3 py-1.5 rounded-lg text-emerald-200 border border-emerald-800"></span>
+                    <button id="report-btn-top" onclick="openReportModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-amber-300 transition-colors" title="Reportar un problema" aria-label="Reportar un problema">
+                        <i data-lucide="life-buoy" class="w-5 h-5"></i>
+                    </button>
                     <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos" aria-label="Configuración y respaldos">
                         <i data-lucide="settings" class="w-5 h-5"></i>
                     </button>
@@ -1005,6 +1012,7 @@
             <button type="button" class="more-item" onclick="goModule('vehiculos')"><i data-lucide="scale"></i><span>Rendimiento</span></button>
             <button type="button" class="more-item" onclick="goModule('gastos')"><i data-lucide="wallet"></i><span>Gastos</span></button>
             <button type="button" class="more-item" onclick="goModule('contabilidad')"><i data-lucide="bar-chart-3"></i><span>Balance mensual</span></button>
+            <button type="button" class="more-item" onclick="closeMoreSheet(); openReportModal()"><i data-lucide="life-buoy"></i><span>Reportar un problema</span></button>
             <button type="button" class="more-item" onclick="closeMoreSheet(); openConfigModal()"><i data-lucide="settings"></i><span>Configuración</span></button>
         </div>
     </div>
@@ -1091,6 +1099,34 @@
     </div>
 
     <!-- MODAL DE CONFIGURACIÓN Y COPIA DE SEGURIDAD -->
+    <div id="modal-report" role="dialog" aria-modal="true" aria-labelledby="report-title" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl overflow-y-auto" style="max-height:92vh">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="report-title" class="font-black text-emerald-950 text-base uppercase">Reportar un problema</h3>
+                <button type="button" onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 font-bold px-2" aria-label="Cerrar">✕</button>
+            </div>
+            <p class="text-sm text-slate-600">Cuéntanos qué pasó. Se abrirá WhatsApp con el mensaje ya escrito y solo tienes que tocar <b>Enviar</b>.</p>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Tipo de reporte">
+                <button type="button" class="chip active" data-rtype="Algo falla" onclick="setReportType(this)">🐞 Algo falla</button>
+                <button type="button" class="chip" data-rtype="Sugerencia" onclick="setReportType(this)">💡 Sugerencia</button>
+                <button type="button" class="chip" data-rtype="Una duda" onclick="setReportType(this)">❓ Una duda</button>
+            </div>
+            <div>
+                <label for="report-text" class="block text-xs font-bold text-slate-700 uppercase mb-1">¿Qué está pasando?</label>
+                <textarea id="report-text" rows="5" maxlength="1200" oninput="updateReportCount()" placeholder="Ej: Al registrar una venta con Nequi me sale un error y no deja guardar..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+                <p id="report-count" class="text-[11px] text-slate-400 text-right mt-1">0/1200</p>
+            </div>
+            <label class="flex items-start gap-2 text-xs text-slate-600">
+                <input type="checkbox" id="report-tech" checked class="mt-0.5">
+                <span>Incluir datos técnicos (versión, pantalla y dispositivo) para encontrar el error más rápido. No se envía ninguna contraseña.</span>
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" id="report-send" onclick="sendReportWhatsApp()" class="report-wa flex-1">Enviar por WhatsApp</button>
+                <button type="button" onclick="copyReport()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-3 rounded-xl text-sm">Copiar mensaje</button>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-config" role="dialog" aria-modal="true" aria-label="Configuración y respaldo" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1106,6 +1142,13 @@
                         Guardar
                     </button>
                 </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <span><span class="block text-xs font-bold text-slate-700 uppercase">Fondo animado</span><span class="block text-[11px] text-slate-500">Apágalo si tu teléfono es lento o quieres ahorrar batería.</span></span>
+                    <input type="checkbox" id="bg-fx-toggle" class="switch" onchange="setAppBackground(this.checked)" aria-label="Fondo animado">
+                </label>
             </div>
 
             <div class="border-t border-slate-100 pt-4 space-y-2">
@@ -1134,8 +1177,9 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=13" defer></script>
-    <script type="module" src="./app.js?v=13"></script>
+    <script src="./login-fx.js?v=14" defer></script>
+    <script src="./app-fx.js?v=14" defer></script>
+    <script type="module" src="./app.js?v=14"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

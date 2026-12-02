@@ -3,12 +3,20 @@
 //  Para anunciar una mejora nueva:
 //   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=13 por ?v=14 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=14 por ?v=15 en index.html y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '13';
+export const APP_VERSION = '14';
 
 export const NOVEDADES = [
+    {
+        version: '14',
+        titulo: '¡Más novedades!',
+        cambios: [
+            'Nuevo botón "Reportar" (salvavidas naranja): si algo falla, cuéntanos y se abre WhatsApp con el mensaje listo.',
+            'La app ahora tiene un fondo animado suave. Puedes apagarlo en Configuración.'
+        ]
+    },
     {
         version: '13',
         titulo: '¡Nueva pantalla de ingreso!',

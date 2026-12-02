@@ -15,9 +15,9 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=13";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=14";
 // @ts-ignore
-import { BRAND } from "./config.js?v=13";
+import { BRAND } from "./config.js?v=14";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -84,6 +84,145 @@ function applyBrandToLogin() {
     const tagEl = document.getElementById('display-tagline');
     if (tagEl) tagEl.textContent = BRAND.tagline;
     document.title = `${name} — Sistema de Gestión`;
+}
+
+
+// ===================== v14: REPORTAR UN PROBLEMA (WhatsApp) Y FONDO =====================
+const recentErrors = [];
+function pushRecentError(msg) {
+    recentErrors.push(String(msg).slice(0, 140));
+    if (recentErrors.length > 3) recentErrors.shift();
+}
+window.addEventListener('error', (e) => pushRecentError(`${e.message} (línea ${e.lineno})`));
+window.addEventListener('unhandledrejection', (e) => pushRecentError('Promesa: ' + ((e.reason && e.reason.message) || e.reason)));
+
+const SECTION_NAMES = {
+    hoy: 'Hoy', cuentas: 'Cuentas por Cobrar', ventas: 'Ventas (POS)', historial: 'Historial de Caja',
+    inventario: 'Inventario', leche: 'Acopio de Leche', vehiculos: 'Rendimiento', gastos: 'Gastos', contabilidad: 'Balance Mensual'
+};
+let reportType = 'Algo falla';
+
+function currentSectionName() {
+    const v = document.querySelector('main > section:not(.hidden)');
+    const key = v ? v.id.replace('view-', '') : '';
+    return SECTION_NAMES[key] || key || 'Desconocida';
+}
+
+function describeDevice() {
+    const ua = navigator.userAgent || '';
+    let os = 'Dispositivo';
+    let m;
+    if ((m = ua.match(/Android\s([\d.]+)/))) os = 'Android ' + m[1];
+    else if (/iPhone|iPad/.test(ua)) os = 'iOS';
+    else if (/Windows NT/.test(ua)) os = 'Windows';
+    else if (/Mac OS X/.test(ua)) os = 'Mac';
+    else if (/Linux/.test(ua)) os = 'Linux';
+    let br = 'navegador';
+    if (/Edg\//.test(ua)) br = 'Edge';
+    else if (/OPR\//.test(ua)) br = 'Opera';
+    else if (/Chrome\//.test(ua)) br = 'Chrome';
+    else if (/Firefox\//.test(ua)) br = 'Firefox';
+    else if (/Safari\//.test(ua)) br = 'Safari';
+    const mode = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'app instalada' : 'navegador';
+    return `${os} · ${br} (${mode}) · ${window.innerWidth}x${window.innerHeight}`;
+}
+
+function buildReportMessage() {
+    const text = (document.getElementById('report-text').value || '').trim();
+    const tech = document.getElementById('report-tech').checked;
+    const role = state.currentUserRole === 'conductor' ? 'Conductor' : 'Dueño';
+    const lines = [
+        `*Reporte — ${BRAND.appName}*`,
+        `Tipo: ${reportType}`,
+        `Empresa: ${state.companyName}`,
+        `Usuario: ${state.currentUserEmail || 'sin sesión'} (${role})`,
+        `Pantalla: ${currentSectionName()}`
+    ];
+    if (tech) {
+        lines.push(`Versión: ${APP_VERSION} · ${isOnline ? 'En línea' : 'Sin señal'}`);
+        lines.push(`Dispositivo: ${describeDevice()}`);
+        lines.push(`Fecha: ${new Date().toLocaleString('es-CO')}`);
+        if (recentErrors.length) lines.push(`Errores recientes: ${recentErrors.join(' | ')}`);
+    }
+    lines.push('', 'Descripción:', text);
+    return lines.join('\n');
+}
+
+function openReportModal() {
+    const modal = document.getElementById('modal-report');
+    if (!modal) return;
+    rememberFocus();
+    document.getElementById('report-text').value = '';
+    updateReportCount();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('report-text').focus();
+}
+
+function closeReportModal() {
+    const modal = document.getElementById('modal-report');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    restoreFocus();
+}
+
+function setReportType(btn) {
+    reportType = btn.dataset.rtype;
+    document.querySelectorAll('#modal-report [data-rtype]').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+}
+
+function updateReportCount() {
+    const t = document.getElementById('report-text');
+    const c = document.getElementById('report-count');
+    if (t && c) c.textContent = `${t.value.length}/1200`;
+}
+
+function reportIsValid() {
+    const text = (document.getElementById('report-text').value || '').trim();
+    if (text.length < 5) {
+        showToast('Cuéntanos un poco más qué está pasando', 'amber');
+        document.getElementById('report-text').focus();
+        return false;
+    }
+    return true;
+}
+
+function sendReportWhatsApp() {
+    if (!reportIsValid()) return;
+    const url = `https://wa.me/${BRAND.supportWhatsApp}?text=${encodeURIComponent(buildReportMessage())}`;
+    const w = window.open(url, '_blank', 'noopener');
+    if (!w) window.location.href = url;
+    closeReportModal();
+    showToast('Se abrió WhatsApp: toca "Enviar" para mandarnos el reporte');
+}
+
+async function copyReport() {
+    if (!reportIsValid()) return;
+    const msg = buildReportMessage().replace(/\*/g, '');
+    try {
+        await navigator.clipboard.writeText(msg);
+        showToast('Mensaje copiado: pégalo en WhatsApp');
+    } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = msg; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Mensaje copiado: pégalo en WhatsApp'); } catch (__) { showToast('No se pudo copiar', 'amber'); }
+        ta.remove();
+    }
+}
+
+function setAppBackground(on) {
+    if (window.appFx) window.appFx.setEnabled(on);
+    showToast(on ? 'Fondo animado activado' : 'Fondo animado apagado');
+}
+
+function syncBgToggle() {
+    const el = document.getElementById('bg-fx-toggle');
+    if (el) el.checked = window.appFx ? window.appFx.enabled() : true;
 }
 
 // ----- Guardado sin señal: cambios pendientes + copia local de los datos -----
@@ -221,13 +360,14 @@ function restoreFocus() {
 document.addEventListener('keydown', (ev) => {
     const dlg = document.getElementById('custom-dialog-modal');
     if (dlg && !dlg.classList.contains('hidden')) return;
-    const open = ['more-sheet', 'modal-config', 'modal-receipt']
+    const open = ['more-sheet', 'modal-report', 'modal-config', 'modal-receipt']
         .map(id => document.getElementById(id))
         .find(m => m && !m.classList.contains('hidden'));
     if (!open) return;
     if (ev.key === 'Escape') {
         ev.preventDefault();
         if (open.id === 'more-sheet') closeMoreSheet();
+        else if (open.id === 'modal-report') closeReportModal();
         else if (open.id === 'modal-config') closeConfigModal();
         else closeReceiptModal();
     } else if (ev.key === 'Tab') {
@@ -4403,6 +4543,7 @@ function openConfigModal() {
     document.getElementById('modal-company-name-input').value = state.companyName;
     rememberFocus();
     applyTicketWidth();
+    syncBgToggle();
     document.getElementById('modal-config').classList.remove('hidden');
     document.getElementById('modal-config').classList.add('flex');
     document.getElementById('modal-company-name-input').focus();
@@ -4518,6 +4659,13 @@ function switchModule(modName) {
 }
 
 // EXPORTAR FUNCIONES AL ÁMBITO GLOBAL
+window.openReportModal = openReportModal;
+window.closeReportModal = closeReportModal;
+window.setReportType = setReportType;
+window.updateReportCount = updateReportCount;
+window.sendReportWhatsApp = sendReportWhatsApp;
+window.copyReport = copyReport;
+window.setAppBackground = setAppBackground;
 window.renderProductsPOS = renderProductsPOS;
 window.setPosFilter = setPosFilter;
 window.quickPay = quickPay;
