@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=15";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=16";
 // @ts-ignore
-import { BRAND } from "./config.js?v=15";
+import { BRAND } from "./config.js?v=16";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=15";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=16";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -2873,16 +2873,22 @@ function renderProvidersTable() {
 
     state.milkProviders.forEach(prov => {
         let totalLiters = 0;
+        let oldestUnpaid = '';
         state.dailyMilkLogs.forEach(log => {
-            if (log.providerId === prov.id && !log.paid) totalLiters += log.liters;
+            if (log.providerId === prov.id && !log.paid) {
+                totalLiters += log.liters;
+                const d = toISODate(log.date);
+                if (!oldestUnpaid || d < oldestUnpaid) oldestUnpaid = d;
+            }
         });
+        totalLiters = parseFloat(totalLiters.toFixed(2));
 
         const totalToPay = totalLiters * prov.pricePerLiter;
         tbody.innerHTML += `
             <tr class="border-b border-sky-50 hover:bg-sky-50/40">
                 <td class="py-3 px-4 font-bold text-slate-800">${esc(prov.name)}</td>
                 <td class="py-3 px-4 font-mono text-slate-600">$${prov.pricePerLiter.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 font-mono text-sky-800 font-bold">${totalLiters} Litros</td>
+                <td class="py-3 px-4 font-mono text-sky-800 font-bold">${totalLiters} Litros${oldestUnpaid ? `<span class="block text-[11px] font-sans font-semibold text-slate-500">desde el ${fmtDM(oldestUnpaid)}</span>` : ''}</td>
                 <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">$${totalToPay.toLocaleString('es-CO')}</td>
                 <td class="py-3 px-4 text-right space-x-1">
                     <button onclick="payProviderQuincena(${prov.id})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg shadow-sm">Pagar</button>
@@ -2893,17 +2899,118 @@ function renderProvidersTable() {
     });
 }
 
+function fmtDM(iso) {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}` : String(iso || '');
+}
+
+function addDaysISO(iso, n) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + n);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function endOfMonthISO(iso) {
+    const [y, m] = iso.split('-').map(Number);
+    const dt = new Date(y, m, 0);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+// Litros pendientes de un proveedor dentro de un rango de fechas (ambas incluidas)
+function milkRangeStats(provId, from, to) {
+    const unpaid = state.dailyMilkLogs.filter(l => l.providerId === provId && !l.paid);
+    const inRange = unpaid.filter(l => { const d = toISODate(l.date); return d >= from && d <= to; });
+    const sum = arr => parseFloat(arr.reduce((a, l) => a + (Number(l.liters) || 0), 0).toFixed(2));
+    const perDay = {};
+    inRange.forEach(l => { const d = toISODate(l.date); perDay[d] = parseFloat(((perDay[d] || 0) + (Number(l.liters) || 0)).toFixed(2)); });
+    return { unpaid, inRange, liters: sum(inRange), restLiters: parseFloat((sum(unpaid) - sum(inRange)).toFixed(2)), perDay };
+}
+
+function openMilkPayRangeModal(prov) {
+    const unpaid = state.dailyMilkLogs.filter(l => l.providerId === prov.id && !l.paid);
+    const dates = unpaid.map(l => toISODate(l.date)).sort();
+    const minD = dates[0], maxD = dates[dates.length - 1];
+    const price = prov.pricePerLiter || 0;
+    const m$ = n => `$${Math.round(n).toLocaleString('es-CO')}`;
+
+    const fieldsHtml = `
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+            <p class="text-sm font-black text-sky-950">${esc(prov.name)} · ${m$(price)} por litro</p>
+            <p class="text-xs font-semibold text-slate-600 mt-0.5">Tiene leche sin pagar desde el ${fmtDM(minD)} hasta el ${fmtDM(maxD)}.</p>
+        </div>
+        <div>
+            <p class="block text-xs font-black text-slate-700 uppercase mb-1">¿Qué días vas a pagar?</p>
+            <div class="grid grid-cols-2 gap-2">
+                <div><label for="cd-pay-from" class="block text-[11px] font-bold text-slate-500 mb-0.5">Desde</label>
+                    <input id="cd-pay-from" type="date" value="${minD}" class="w-full px-3 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none font-mono font-bold text-sm"></div>
+                <div><label for="cd-pay-to" class="block text-[11px] font-bold text-slate-500 mb-0.5">Hasta</label>
+                    <input id="cd-pay-to" type="date" value="${maxD}" class="w-full px-3 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none font-mono font-bold text-sm"></div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" class="chip" data-pay-chip="all">Todo lo pendiente</button>
+                <button type="button" class="chip" data-pay-chip="15">Primeros 15 días</button>
+                <button type="button" class="chip" data-pay-chip="eom">Hasta fin de mes</button>
+            </div>
+        </div>
+        <div id="cd-pay-preview" class="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-3"></div>`;
+
+    return showCustomDialog({
+        title: 'Pagar leche a ' + prov.name,
+        tone: 'emerald',
+        badgeText: 'PAGO DE ACOPIO',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Registrar Pago',
+        onRender: (setError) => {
+            const fromEl = document.getElementById('cd-pay-from');
+            const toEl = document.getElementById('cd-pay-to');
+            const prev = document.getElementById('cd-pay-preview');
+            const refresh = () => {
+                setError('');
+                const from = fromEl.value, to = toEl.value;
+                if (!from || !to || from > to) {
+                    prev.innerHTML = '<p class="text-sm font-bold text-red-700">Revisa las fechas: "Desde" debe ser antes de "Hasta".</p>';
+                    return;
+                }
+                const s = milkRangeStats(prov.id, from, to);
+                const days = Object.keys(s.perDay).sort();
+                prev.innerHTML = s.liters > 0 ? `
+                    <p class="text-[11px] font-black text-emerald-800 uppercase">Se paga ahora</p>
+                    <p class="text-2xl font-black text-emerald-900 font-mono">${m$(s.liters * price)}</p>
+                    <p class="text-xs font-semibold text-slate-700">${s.liters} L × ${m$(price)} · ${days.length} ${days.length === 1 ? 'día' : 'días'} (${fmtDM(days[0])} al ${fmtDM(days[days.length - 1])})</p>
+                    <p class="text-xs font-bold text-amber-800 mt-1">Queda pendiente: ${s.restLiters} L (${m$(s.restLiters * price)})</p>
+                    <div class="mt-2 max-h-32 overflow-y-auto text-xs text-slate-600 grid grid-cols-2 gap-x-8">${days.map(d => `<div class="flex justify-between border-b border-emerald-100 py-0.5"><span>${fmtDM(d)}</span><b class="font-mono">${s.perDay[d]} L</b></div>`).join('')}</div>`
+                    : '<p class="text-sm font-bold text-amber-800">No hay litros sin pagar en esas fechas.</p>';
+            };
+            fromEl.addEventListener('input', refresh);
+            toEl.addEventListener('input', refresh);
+            document.querySelectorAll('#cd-fields [data-pay-chip]').forEach(btn => btn.addEventListener('click', () => {
+                const kind = btn.dataset.payChip;
+                fromEl.value = minD;
+                if (kind === 'all') toEl.value = maxD;
+                else if (kind === '15') { const t = addDaysISO(minD, 14); toEl.value = t > maxD ? maxD : t; }
+                else { const t = endOfMonthISO(minD); toEl.value = t > maxD ? maxD : t; }
+                refresh();
+            }));
+            refresh();
+            document.getElementById('cd-confirm-btn').focus();
+        },
+        onConfirm: (setError) => {
+            const from = document.getElementById('cd-pay-from').value;
+            const to = document.getElementById('cd-pay-to').value;
+            if (!from || !to || from > to) { setError('Revisa las fechas: "Desde" debe ser antes de "Hasta".'); return false; }
+            if (milkRangeStats(prov.id, from, to).liters <= 0) { setError('No hay litros sin pagar de ' + prov.name + ' entre esas fechas.'); return false; }
+            return { from, to };
+        }
+    }).then(res => (res === false ? null : res));
+}
+
 async function payProviderQuincena(providerId) {
     const prov = state.milkProviders.find(p => p.id === providerId);
     if (!prov) return;
 
-    let totalLiters = 0;
-    state.dailyMilkLogs.forEach(log => {
-        if (log.providerId === prov.id && !log.paid) totalLiters += log.liters;
-    });
-
-    const totalToPay = totalLiters * prov.pricePerLiter;
-    if (totalToPay <= 0) {
+    const pendingAll = state.dailyMilkLogs.filter(l => l.providerId === prov.id && !l.paid);
+    if (!pendingAll.length || pendingAll.reduce((a, l) => a + (Number(l.liters) || 0), 0) <= 0) {
         await appAlert(`${prov.name} no tiene litros pendientes por pagar en este momento.`, {
             title: "Sin Saldo Pendiente",
             tone: "sky"
@@ -2911,12 +3018,14 @@ async function payProviderQuincena(providerId) {
         return;
     }
 
-    const ok = await appConfirm(`¿Confirmar el pago de quincena a ${prov.name}?\n\n• Total litros: ${totalLiters} L\n• Tarifa por litro: $${prov.pricePerLiter.toLocaleString('es-CO')}\n• Total a pagar: $${totalToPay.toLocaleString('es-CO')}\n\nEste pago se descontará automáticamente en Gastos y Balance Mensual.`, {
-        title: "Pagar Quincena de Leche",
-        tone: "emerald",
-        confirmText: "Registrar Pago"
-    });
-    if (!ok) return;
+    const range = await openMilkPayRangeModal(prov);
+    if (!range) return;
+
+    const stats = milkRangeStats(prov.id, range.from, range.to);
+    if (stats.liters <= 0) return;
+    const totalLiters = stats.liters;
+    const totalToPay = Math.round(totalLiters * prov.pricePerLiter);
+    const idsToPay = new Set(stats.inRange.map(l => l.id));
 
     const paymentDate = getLocalDateString();
     const paymentId = Date.now();
@@ -2930,7 +3039,9 @@ async function payProviderQuincena(providerId) {
         providerName: prov.name,
         liters: totalLiters,
         pricePerLiter: prov.pricePerLiter,
-        totalPaid: totalToPay
+        totalPaid: totalToPay,
+        fromDate: range.from,
+        toDate: range.to
     });
 
     state.expenses.unshift({
@@ -2942,7 +3053,7 @@ async function payProviderQuincena(providerId) {
     });
 
     state.dailyMilkLogs = state.dailyMilkLogs.map(log =>
-        (log.providerId === prov.id && !log.paid)
+        (idsToPay.has(log.id) && !log.paid)
             ? { ...log, paid: true, paidDate: paymentDate, paymentId }
             : log
     );
@@ -2954,6 +3065,7 @@ async function payProviderQuincena(providerId) {
     renderExpensesTable();
     renderSalesHistory();
     renderMonthlyBalance();
+    showToast(`Pago registrado: ${totalLiters} L del ${fmtDM(range.from)} al ${fmtDM(range.to)}` + (stats.restLiters > 0 ? ` · quedan ${stats.restLiters} L pendientes` : ''));
 }
 
 function syncPaymentAfterMilkLogChange(paymentId) {
@@ -2997,7 +3109,7 @@ function renderMilkPaymentsTable() {
         tbody.innerHTML += `
             <tr class="border-b border-sky-50 hover:bg-sky-50/30">
                 <td class="py-3 px-4 font-mono text-xs text-slate-500">${payment.date}</td>
-                <td class="py-3 px-4 font-bold text-slate-800">${esc(payment.providerName)}</td>
+                <td class="py-3 px-4 font-bold text-slate-800">${esc(payment.providerName)}${payment.fromDate ? `<span class="block text-[11px] font-semibold text-slate-500">Días pagados: ${fmtDM(payment.fromDate)} al ${fmtDM(payment.toDate)}</span>` : ''}</td>
                 <td class="py-3 px-4 font-mono text-sky-800 font-bold">${payment.liters} Litros</td>
                 <td class="py-3 px-4 font-mono text-slate-600">$${(payment.pricePerLiter || 0).toLocaleString('es-CO')}</td>
                 <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">$${payment.totalPaid.toLocaleString('es-CO')}</td>

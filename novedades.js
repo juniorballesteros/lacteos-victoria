@@ -3,12 +3,21 @@
 //  Para anunciar una mejora nueva:
 //   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=15 por ?v=15 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=16 por ?v=16 en index.html y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '15';
+export const APP_VERSION = '16';
 
 export const NOVEDADES = [
+    {
+        version: '16',
+        titulo: '¡Pago de leche por fechas!',
+        cambios: [
+            'En Acopio de Leche → Proveedores, el botón "Pagar" ahora te deja elegir de qué día a qué día vas a pagar.',
+            'Te muestra cuántos litros y cuánto es, y lo que no pagas queda pendiente y sigue sumando.',
+            'El historial de pagos anota los días que cubrió cada pago.'
+        ]
+    },
     {
         version: '15',
         titulo: '¡Llegan los vendedores!',
