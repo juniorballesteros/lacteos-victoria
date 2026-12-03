@@ -1,6 +1,6 @@
 // Importar los SDKs necesarios de Firebase (versión modular 13.2.0)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -15,9 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=14";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=15";
 // @ts-ignore
-import { BRAND } from "./config.js?v=14";
+import { BRAND } from "./config.js?v=15";
+// @ts-ignore
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=15";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -41,6 +43,8 @@ const TICKET_KEY = 'lacteos_ticket_width';
 let isOnline = true;
 let unsubscribeConnection = null;
 let pendingReplayDone = false;
+const lastServer = {};
+const inflight = {};
 let checkoutVisible = false;
 let posFilter = 'todos';
 let lastCierreText = '';
@@ -130,7 +134,7 @@ function describeDevice() {
 function buildReportMessage() {
     const text = (document.getElementById('report-text').value || '').trim();
     const tech = document.getElementById('report-tech').checked;
-    const role = state.currentUserRole === 'conductor' ? 'Conductor' : 'Dueño';
+    const role = state.currentUserRole === 'conductor' ? 'Conductor' : (state.currentUserRole === 'vendedor' ? 'Vendedor' : 'Dueño');
     const lines = [
         `*Reporte — ${BRAND.appName}*`,
         `Tipo: ${reportType}`,
@@ -225,10 +229,196 @@ function syncBgToggle() {
     if (el) el.checked = window.appFx ? window.appFx.enabled() : true;
 }
 
+
+// ===================== v15: VENDEDOR DE RUTA, EQUIPO Y CUADRE =====================
+function isStaffRole() { return state.currentUserRole === 'conductor' || state.currentUserRole === 'vendedor'; }
+
+function displayNameFromEmail(e) {
+    const n = String(e || '').split('@')[0].replace(/[._\-]+/g, ' ').trim();
+    return n ? n.replace(/\b\w/g, c => c.toUpperCase()) : 'Vendedor';
+}
+
+// Quién hizo cada venta (para que el dueño sepa qué sale y cuánto debe entregar cada uno)
+function sellerTag() {
+    if (state.currentUserRole === 'vendedor') {
+        return { seller: state.currentUserEmail || '', sellerName: state.currentUserName || displayNameFromEmail(state.currentUserEmail) };
+    }
+    return { seller: state.currentUserEmail || '', sellerName: 'Dueño' };
+}
+
+function round1(n) { return Math.round((n || 0) * 10) / 10; }
+const fmtMoney = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+
+function qtyText(bucket) {
+    const parts = Object.entries(bucket).map(([name, q]) => {
+        const p = [];
+        if (q.kilos) p.push(`${round1(q.kilos)} kg`);
+        if (q.units) p.push(`${q.units} und`);
+        return p.length ? `${name} ${p.join(' + ')}` : '';
+    }).filter(Boolean);
+    return parts.length ? parts.join(' · ') : '—';
+}
+
+function sellerStatsForDay(day) {
+    const map = new Map();
+    state.salesHistory.forEach(sale => {
+        if (toISODate(sale.rawDate || sale.date) !== day) return;
+        const key = sale.seller || '__dueno';
+        let g = map.get(key);
+        if (!g) { g = { key, name: sale.sellerName || 'Dueño / Caja', n: 0, vendido: 0, efectivo: 0, nequi: 0, fiado: 0, abonos: 0, out: {}, back: {} }; map.set(key, g); }
+        if (sale.isAbono) {
+            if (sale.total > 0) g.abonos += sale.total;
+        } else {
+            g.n++;
+            g.vendido += (sale.totalVentaOriginal != null) ? sale.totalVentaOriginal : ((sale.total || 0) + (sale.fiado || 0));
+            g.fiado += sale.fiado || 0;
+            (sale.items || []).forEach(it => {
+                const bucket = it.isReturn ? g.back : g.out;
+                const e = bucket[it.name] || (bucket[it.name] = { kilos: 0, units: 0 });
+                if (it.saleType === 'kilos') e.kilos += Number(it.kilos) || 0; else e.units += Number(it.units) || 0;
+            });
+        }
+        if (sale.total > 0) { if (sale.paymentMethod === 'Nequi') g.nequi += sale.total; else g.efectivo += sale.total; }
+    });
+    return [...map.values()].sort((a, b) => b.vendido - a.vendido);
+}
+
+function sellerReportText(g, day) {
+    const long = new Date(day + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return `*Cierre de ruta — ${state.companyName}*\n`
+        + `Vendedor: ${g.name}\n${long}\n\n`
+        + `Ventas: ${g.n} · Vendido: ${fmtMoney(g.vendido)}\n`
+        + `Efectivo a entregar: ${fmtMoney(g.efectivo)}\n`
+        + `Nequi: ${fmtMoney(g.nequi)} · Quedó fiado: ${fmtMoney(g.fiado)}\n\n`
+        + `Salió: ${qtyText(g.out)}\n`
+        + `Devoluciones: ${qtyText(g.back)}`;
+}
+
+let lastSellerCierre = '';
+function renderSellerSummary() {
+    const box = document.getElementById('seller-summary');
+    if (!box || state.currentUserRole !== 'vendedor') return;
+    const day = getLocalDateString();
+    const g = sellerStatsForDay(day).find(x => x.key === (state.currentUserEmail || '')) ||
+        { key: state.currentUserEmail, name: state.currentUserName || 'Vendedor', n: 0, vendido: 0, efectivo: 0, nequi: 0, fiado: 0, abonos: 0, out: {}, back: {} };
+    lastSellerCierre = sellerReportText(g, day);
+    box.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <div><p class="text-xs font-bold text-emerald-700 uppercase">Mi resumen de hoy</p><p class="text-sm font-bold text-emerald-950">${esc(g.name)}</p></div>
+            <button type="button" onclick="shareSellerCierre()" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl">Enviar cierre</button>
+        </div>
+        <div class="seller-grid">
+            <div><span>Vendido</span><b>${fmtMoney(g.vendido)}</b></div>
+            <div><span>A entregar (efectivo)</span><b>${fmtMoney(g.efectivo)}</b></div>
+            <div><span>Nequi</span><b>${fmtMoney(g.nequi)}</b></div>
+            <div><span>Fiado</span><b>${fmtMoney(g.fiado)}</b></div>
+        </div>
+        <p class="text-xs text-slate-600 mt-3"><b>Salió:</b> ${esc(qtyText(g.out))}</p>
+        <p class="text-xs text-slate-600 mt-1"><b>Devoluciones:</b> ${esc(qtyText(g.back))}</p>`;
+}
+
+function shareSellerCierre() {
+    if (!lastSellerCierre) renderSellerSummary();
+    window.open('https://wa.me/?text=' + encodeURIComponent(lastSellerCierre), '_blank', 'noopener');
+}
+
+function renderSellersCard(day) {
+    const box = document.getElementById('hoy-sellers-card');
+    const list = document.getElementById('hoy-sellers');
+    if (!box || !list) return;
+    const groups = sellerStatsForDay(day);
+    const hasTeam = (state.team || []).some(t => t.role === 'vendedor' && t.status !== 'removed');
+    const hasStaffSales = groups.some(g => g.key !== '__dueno' && g.key !== (state.currentUserEmail || ''));
+    box.classList.toggle('hidden', !(hasTeam || hasStaffSales));
+    list.innerHTML = groups.length ? groups.map(g => `
+        <details class="seller-row">
+            <summary>
+                <span class="seller-name">${esc(g.name)}</span>
+                <span class="seller-meta">${g.n} ${g.n === 1 ? 'venta' : 'ventas'} · ${fmtMoney(g.vendido)}</span>
+                <span class="seller-cash">Entrega ${fmtMoney(g.efectivo)}</span>
+            </summary>
+            <div class="seller-detail">
+                <div class="seller-grid">
+                    <div><span>Efectivo</span><b>${fmtMoney(g.efectivo)}</b></div>
+                    <div><span>Nequi</span><b>${fmtMoney(g.nequi)}</b></div>
+                    <div><span>Fiado</span><b>${fmtMoney(g.fiado)}</b></div>
+                    <div><span>Abonos</span><b>${fmtMoney(g.abonos)}</b></div>
+                </div>
+                <p><b>Salió:</b> ${esc(qtyText(g.out))}</p>
+                <p><b>Devoluciones (entró):</b> ${esc(qtyText(g.back))}</p>
+            </div>
+        </details>`).join('') : '<p class="text-sm text-slate-500">Todavía no hay ventas este día.</p>';
+}
+
+// ----- Equipo de ventas (el dueño aprueba o bloquea) -----
+let staffKickShown = false;
+let prevPendingTeam = null;
+
+function enforceStaffAccess() {
+    if (!isStaffRole() || staffKickShown) return;
+    const key = emailToFirebaseKey(state.currentUserEmail || '');
+    const me = (state.team || []).find(t => emailToFirebaseKey(t.email) === key);
+    if (me && me.status && me.status !== 'active') {
+        staffKickShown = true;
+        logout();
+        appAlert('El dueño desactivó tu acceso. Si crees que es un error, habla con él.', { title: 'Acceso Desactivado', tone: 'red' })
+            .then(() => { staffKickShown = false; });
+    }
+}
+
+function renderTeamList() {
+    const list = document.getElementById('team-list');
+    const section = document.getElementById('team-section');
+    if (!list || !section) return;
+    if (isStaffRole()) { section.classList.add('hidden'); return; }
+    const members = (state.team || []).filter(t => t.status !== 'removed');
+    section.classList.remove('hidden');
+    if (!members.length) {
+        list.innerHTML = '<p class="text-xs text-slate-500">Aún no tienes vendedores. Pídeles que se registren como "Vendedor de Ruta" con tu correo y aparecerán aquí para que los apruebes.</p>';
+        return;
+    }
+    const label = { pending: ['Pendiente', 'bg-amber-100 text-amber-800'], active: ['Activo', 'bg-emerald-100 text-emerald-800'], blocked: ['Bloqueado', 'bg-red-100 text-red-700'] };
+    list.innerHTML = members.map(m => {
+        const k = emailToFirebaseKey(m.email);
+        const [txt, cls] = label[m.status] || label.active;
+        const role = m.role === 'conductor' ? 'Conductor' : 'Vendedor';
+        const btns = m.status === 'active'
+            ? `<button type="button" onclick="setTeamStatus('${k}','blocked')" class="team-btn bg-red-100 text-red-700">Bloquear</button>`
+            : `<button type="button" onclick="setTeamStatus('${k}','active')" class="team-btn bg-emerald-600 text-white">${m.status === 'pending' ? 'Aprobar' : 'Activar'}</button>`;
+        return `<div class="team-row"><div class="min-w-0"><p class="font-bold text-slate-800 text-sm truncate">${esc(m.name || displayNameFromEmail(m.email))} <span class="text-[11px] font-semibold text-slate-500">· ${role}</span></p><p class="text-[11px] text-slate-500 truncate">${esc(m.email)}</p></div><div class="flex items-center gap-2 flex-none"><span class="px-2 py-1 rounded-full text-[11px] font-bold ${cls}">${txt}</span>${btns}<button type="button" onclick="setTeamStatus('${k}','removed')" class="team-btn bg-slate-100 text-slate-600" aria-label="Quitar de la lista">✕</button></div></div>`;
+    }).join('');
+}
+
+async function setTeamStatus(emailKey, status) {
+    const m = (state.team || []).find(t => emailToFirebaseKey(t.email) === emailKey);
+    if (!m || !currentWorkspaceKey) return;
+    if (status === 'blocked' || status === 'removed') {
+        const ok = await appConfirm(status === 'blocked'
+            ? `¿Bloquear a ${m.name || m.email}? No podrá entrar a la app hasta que lo actives de nuevo.`
+            : `¿Quitar a ${m.name || m.email} de la lista? Quedará sin acceso.`, { title: 'Confirmar', tone: 'amber', confirmText: 'Sí, continuar' });
+        if (!ok) return;
+    }
+    try {
+        await update(ref(db, `${currentWorkspaceKey}/team/${emailKey}`), { status });
+        const u = await fetchRegisteredUser(m.email);
+        if (u) { u.status = status === 'removed' ? 'blocked' : status; await persistRegisteredUser(u); }
+        showToast(status === 'active' ? `${m.name || m.email} ya puede entrar` : status === 'blocked' ? 'Acceso bloqueado' : 'Quitado de la lista');
+    } catch (err) {
+        console.error('Error actualizando equipo:', err);
+        appAlert('No se pudo actualizar. Revisa tu conexión e intenta de nuevo.', { title: 'Sin Conexión', tone: 'red' });
+    }
+}
+
 // ----- Guardado sin señal: cambios pendientes + copia local de los datos -----
 function readPending(key = currentWorkspaceKey) {
     if (!key) return {};
-    try { return JSON.parse(localStorage.getItem(PENDING_PREFIX + key) || '{}') || {}; } catch (_) { return {}; }
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem(PENDING_PREFIX + key) || '{}') || {}; } catch (_) { return {}; }
+    // Pendientes guardados por versiones anteriores (lista completa) → formato de fusión
+    Object.keys(p).forEach(k => {
+        if (MERGE_CFG[k] && Array.isArray(p[k])) p[k] = { m: 1, value: p[k], base: makeBase([], MERGE_CFG[k]) };
+    });
+    return p;
 }
 
 function writePending(obj, key = currentWorkspaceKey) {
@@ -244,16 +434,38 @@ function writePending(obj, key = currentWorkspaceKey) {
 
 function cacheKeysForRole() {
     // El conductor solo guarda en el teléfono lo que necesita para registrar leche
-    return state.currentUserRole === 'conductor' ? ['milkProviders', 'dailyMilkLogs'] : SYNC_KEYS;
+    if (state.currentUserRole === 'conductor') return ['milkProviders', 'dailyMilkLogs'];
+    if (state.currentUserRole === 'vendedor') return ['products', 'clients', 'clientDebts', 'salesHistory'];
+    return SYNC_KEYS;
 }
 
 function writeWorkspaceCache() {
     if (!currentWorkspaceKey) return;
     try {
         const o = {};
-        cacheKeysForRole().forEach(k => { o[k] = state[k]; });
+        cacheKeysForRole().forEach(k => { o[k] = (MERGE_CFG[k] && lastServer[k] !== undefined) ? lastServer[k] : state[k]; });
+        if (state.currentUserRole === 'vendedor') {
+            const me = state.currentUserEmail;
+            o.salesHistory = toArr(lastServer.salesHistory).filter(s => s && s.seller === me);
+        }
         localStorage.setItem(CACHE_PREFIX + currentWorkspaceKey, JSON.stringify(o));
     } catch (_) { /* si no cabe, la app sigue funcionando en línea */ }
+}
+
+function deepClone(o) { return (o === undefined || o === null) ? o : JSON.parse(JSON.stringify(o)); }
+
+function toArr(v) {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === 'object') return Object.values(v);
+    return [];
+}
+
+// Lista = lo que hay en la nube + mis cambios que aún no se han enviado
+function overlayKey(k, serverVal) {
+    const p = readPending()[k];
+    // Siempre copias nuevas: lo que se muestra nunca comparte objetos con "lo que hay en la nube"
+    if (p && p.m) return deepClone(mergeLists(serverVal, p.value, p.base, MERGE_CFG[k]));
+    return deepClone(toArr(serverVal));
 }
 
 function hydrateFromCache(key) {
@@ -262,11 +474,63 @@ function hydrateFromCache(key) {
         const pending = readPending(key);
         if (!raw && !Object.keys(pending).length) return false;
         const c = raw ? JSON.parse(raw) : {};
-        SYNC_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) state[k] = c[k]; });
-        Object.keys(pending).forEach(k => { if (SYNC_KEYS.includes(k) && pending[k] !== null) state[k] = pending[k]; });
+        SYNC_KEYS.forEach(k => {
+            if (c[k] === undefined || c[k] === null) return;
+            if (MERGE_CFG[k]) lastServer[k] = deepClone(c[k]);
+            state[k] = MERGE_CFG[k] ? deepClone(toArr(c[k])) : c[k];
+        });
+        Object.keys(pending).forEach(k => {
+            if (!SYNC_KEYS.includes(k) || pending[k] === null) return;
+            if (MERGE_CFG[k]) { if (pending[k].m) state[k] = overlayKey(k, lastServer[k]); }
+            else state[k] = pending[k];
+        });
         snapshotSyncState();
         return true;
     } catch (_) { return false; }
+}
+
+// ----- Envío seguro de listas compartidas (fusión en la nube) -----
+function flushKey(ws, key) {
+    if (inflight[key] || !isOnline || ws !== currentWorkspaceKey) return;
+    const p = readPending(ws)[key];
+    if (!p || !p.m) return;
+    inflight[key] = true;
+    const sentJson = JSON.stringify(p.value);
+    const cfg = MERGE_CFG[key];
+    runTransaction(ref(db, `${ws}/${key}`), (cur) => mergeLists(cur, p.value, p.base, cfg))
+        .then((res) => {
+            inflight[key] = false;
+            if (ws !== currentWorkspaceKey) return;
+            if (res && res.snapshot) lastServer[key] = deepClone(res.snapshot.val());
+            const cur = readPending(ws);
+            const c = cur[key];
+            if (c && c.m) {
+                if (JSON.stringify(c.value) === sentJson) delete cur[key];
+                else c.base = makeBase(p.value, cfg);      // lo enviado ya está en la nube
+            }
+            writePending(cur, ws);
+            rebuildMergeState();
+            if (cur[key]) flushKey(ws, key);
+        })
+        .catch((err) => {
+            inflight[key] = false;
+            console.error('No se pudo enviar ' + key + ':', err);
+        });
+}
+
+function flushAllMerge() {
+    const ws = currentWorkspaceKey;
+    if (!ws) return;
+    Object.keys(readPending(ws)).forEach(k => { if (MERGE_CFG[k]) flushKey(ws, k); });
+}
+
+function rebuildMergeState() {
+    Object.keys(MERGE_CFG).forEach(k => {
+        if (lastServer[k] !== undefined) state[k] = overlayKey(k, lastServer[k]);
+    });
+    snapshotSyncState();
+    writeWorkspaceCache();
+    refreshAllVisibleTables();
 }
 
 function replayPendingIfAny() {
@@ -274,7 +538,7 @@ function replayPendingIfAny() {
     pendingReplayDone = true;
     const ws = currentWorkspaceKey;
     const pending = readPending(ws);
-    const keys = Object.keys(pending).filter(k => SYNC_KEYS.includes(k));
+    const keys = Object.keys(pending).filter(k => SYNC_KEYS.includes(k) && !MERGE_CFG[k]);
     if (!keys.length) return;
     const payload = {};
     const sentJson = {};
@@ -496,12 +760,17 @@ function readValidSession() {
     return null;
 }
 
+function staffAccountIsActive(u) {
+    if (!u || (u.role !== 'vendedor' && u.role !== 'conductor')) return true;
+    return !u.status || u.status === 'active';
+}
+
 async function restoreSession() {
     const saved = readValidSession();
     if (!saved) return;
     try {
         const user = await fetchRegisteredUser(saved.email);
-        if (!user) { clearSession(); return; }
+        if (!user || !staffAccountIsActive(user)) { clearSession(); return; }
         enterAuthenticatedSession(user, saved.expiresAt);
     } catch (err) {
         console.warn("No se pudo restaurar la sesión:", err);
@@ -529,6 +798,8 @@ function createEmptyAppState() {
         companyName: BRAND.defaultCompany,
         currentUserRole: 'admin',
         currentUserEmail: null,
+        team: [],
+        currentUserName: '',
         clients: [],
         products: [],
         productionLogs: [],
@@ -1104,6 +1375,8 @@ function refreshAllVisibleTables() {
 
     if (document.getElementById('main-app') && !document.getElementById('main-app').classList.contains('hidden')) {
         renderHoy();
+        renderSellerSummary();
+        if (document.getElementById('modal-config') && !document.getElementById('modal-config').classList.contains('hidden')) renderTeamList();
         updateSyncPill();
         updateCartBar();
         renderClientSelect();
@@ -1137,6 +1410,9 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 
     currentWorkspaceKey = workspaceKey;
     pendingReplayDone = false;
+    prevPendingTeam = null;
+    Object.keys(lastServer).forEach(k => delete lastServer[k]);
+    Object.keys(inflight).forEach(k => delete inflight[k]);
     const dbRef = ref(db, workspaceKey);
 
     // Mostrar de inmediato lo último que se guardó en este teléfono (sirve sin señal)
@@ -1150,7 +1426,7 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
         const wasOnline = isOnline;
         isOnline = snap.val() === true;
         updateSyncPill();
-        if (isOnline) replayPendingIfAny();
+        if (isOnline) { replayPendingIfAny(); flushAllMerge(); }
         if (firstConnectionEvent) { firstConnectionEvent = false; if (!isOnline) return; }
         else if (wasOnline && !isOnline) showToast('Sin señal: sigue trabajando, todo se guarda en el teléfono', 'amber');
         else if (!wasOnline && isOnline) showToast('Conexión recuperada');
@@ -1167,18 +1443,18 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 
             state.companyName = resolvedName;
             rememberCompany(resolvedName);
-            state.clients = parsed.clients || [];
-            state.products = parsed.products || [];
+            Object.keys(MERGE_CFG).forEach(k => { lastServer[k] = parsed[k] === undefined ? null : deepClone(parsed[k]); state[k] = overlayKey(k, parsed[k]); });
             state.productionLogs = parsed.productionLogs || [];
-            state.salesHistory = parsed.salesHistory || [];
-            state.expenses = parsed.expenses || [];
             state.milkProviders = parsed.milkProviders || [];
-            state.dailyMilkLogs = parsed.dailyMilkLogs || [];
             state.milkPayments = parsed.milkPayments || [];
             state.yieldLogs = parsed.yieldLogs || [];
-            state.returnsLog = parsed.returnsLog || [];
             state.milkEditLog = parsed.milkEditLog || [];
-            state.clientDebts = (parsed.clientDebts || []).map(d => {
+            state.team = parsed.team ? Object.values(parsed.team) : [];
+            const pendNow = state.team.filter(t => t.status === 'pending').length;
+            if (!isStaffRole() && prevPendingTeam !== null && pendNow > prevPendingTeam) showToast('Un vendedor pidió acceso: apruébalo en Configuración', 'amber');
+            prevPendingTeam = pendNow;
+            setTimeout(enforceStaffAccess, 0);
+            state.clientDebts = state.clientDebts.map(d => {
                 const iso = toISODate(d.date);
                 return iso && iso !== d.date ? { ...d, date: iso } : d;
             });
@@ -1204,33 +1480,51 @@ function saveData() {
 
     const changes = {};
     const sentJson = {};
+    let mergeDirty = false;
+    const pending = readPending(ws);
+
     SYNC_KEYS.forEach(k => {
         const json = JSON.stringify(state[k] ?? null);
-        if (json !== lastSyncedJSON[k]) {
+        if (json === lastSyncedJSON[k]) return;
+        if (MERGE_CFG[k] && Array.isArray(state[k])) {
+            // Listas compartidas: se guardan junto a "cómo estaban antes" para fusionarlas en la nube
+            const prev = pending[k] && pending[k].m ? pending[k] : null;
+            let before = null;
+            try { before = JSON.parse(lastSyncedJSON[k] || 'null'); } catch (_) { before = null; }
+            const nowIds = new Set(state[k].map(i => i && i.id));
+            const removedNow = toArr(before).filter(i => i && i.id !== undefined && !nowIds.has(i.id)).map(i => i.id);
+            const base = prev ? { ...prev.base } : makeBase(before, MERGE_CFG[k]);
+            base.removed = Array.from(new Set([...(base.removed || []), ...removedNow]));
+            pending[k] = { m: 1, value: state[k], base };
+            mergeDirty = true;
+        } else {
             changes[k] = state[k] ?? null;
             sentJson[k] = json;
-            lastSyncedJSON[k] = json;
+            pending[k] = changes[k];
         }
+        lastSyncedJSON[k] = json;
     });
-    if (Object.keys(changes).length === 0) return;
+    if (!mergeDirty && Object.keys(changes).length === 0) return;
 
     // Primero se guarda en el teléfono; se borra de pendientes cuando la nube confirma
-    const pending = readPending(ws);
-    Object.assign(pending, changes);
     writePending(pending, ws);
     writeWorkspaceCache();
 
-    update(ref(db, ws), changes).then(() => {
-        const cur = readPending(ws);
-        Object.keys(sentJson).forEach(k => { if (JSON.stringify(cur[k] ?? null) === sentJson[k]) delete cur[k]; });
-        writePending(cur, ws);
-    }).catch((error) => {
-        console.error("Error al sincronizar con Firebase:", error);
-        appAlert("No se pudo guardar en la nube, pero quedó guardado en este teléfono y se reintentará al volver la conexión.", {
-            title: "Guardado Sin Conexión",
-            tone: "amber"
+    if (mergeDirty) Object.keys(MERGE_CFG).forEach(k => { if (pending[k] && pending[k].m) flushKey(ws, k); });
+
+    if (Object.keys(changes).length) {
+        update(ref(db, ws), changes).then(() => {
+            const cur = readPending(ws);
+            Object.keys(sentJson).forEach(k => { if (JSON.stringify(cur[k] ?? null) === sentJson[k]) delete cur[k]; });
+            writePending(cur, ws);
+        }).catch((error) => {
+            console.error("Error al sincronizar con Firebase:", error);
+            appAlert("No se pudo guardar en la nube, pero quedó guardado en este teléfono y se reintentará al volver la conexión.", {
+                title: "Guardado Sin Conexión",
+                tone: "amber"
+            });
         });
-    });
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1416,6 +1710,14 @@ function renderHoy() {
         + rows.map(r => `${r[0]}: ${r[1]}`).join('\n')
         + `\n\n*Efectivo neto del día: ${money(neto)}*`;
 
+    renderSellersCard(day);
+    const pendingTeam = (state.team || []).filter(t => t.status === 'pending');
+    const alertBox = document.getElementById('hoy-team-alert');
+    if (alertBox) {
+        alertBox.classList.toggle('hidden', pendingTeam.length === 0);
+        alertBox.innerHTML = pendingTeam.length ? `<span>🧑‍🌾 ${pendingTeam.length === 1 ? '1 vendedor pidió' : pendingTeam.length + ' vendedores pidieron'} acceso: <b>${esc(pendingTeam.map(t => t.name || t.email).join(', '))}</b></span><button type="button" onclick="openConfigModal()">Revisar</button>` : '';
+    }
+
     const low = document.getElementById('hoy-lowstock');
     if (low) {
         if (state.products.length === 0) {
@@ -1524,14 +1826,19 @@ function handleRegisterRoleChange() {
     const companyHint = document.getElementById('company-name-hint');
     if (!roleSelect) return;
 
-    if (roleSelect.value === 'conductor') {
+    const nameField = document.getElementById('staff-name-field');
+    const isStaffSel = roleSelect.value === 'conductor' || roleSelect.value === 'vendedor';
+    if (nameField) nameField.classList.toggle('hidden', !(isStaffSel && isRegisterMode));
+    if (isStaffSel) {
         if (companyLabel) companyLabel.innerText = 'Correo del Dueño de la Empresa';
         if (companyInput) {
             companyInput.type = 'email';
             companyInput.value = '';
             companyInput.placeholder = 'Ej: dueno@correo.com';
         }
-        if (companyHint) companyHint.innerText = 'Escribe el correo con el que está registrado el dueño para conectarte solo a su módulo de Acopio de Leche.';
+        if (companyHint) companyHint.innerText = roleSelect.value === 'vendedor'
+            ? 'Escribe el correo del dueño. Tu cuenta quedará pendiente hasta que él te apruebe.'
+            : 'Escribe el correo con el que está registrado el dueño para conectarte solo a su módulo de Acopio de Leche.';
     } else {
         if (companyLabel) companyLabel.innerText = 'Nombre de tu Empresa / Quesera';
         if (companyInput) {
@@ -1603,6 +1910,7 @@ function switchAuthTab(mode) {
         if (tabRegister) tabRegister.className = "flex-1 py-2 text-sm font-bold rounded-lg transition-all text-emerald-600 hover:text-emerald-900";
         if (roleField) roleField.classList.add('hidden');
         if (companyField) companyField.classList.add('hidden');
+        const nf = document.getElementById('staff-name-field'); if (nf) nf.classList.add('hidden');
         if (companyInput) companyInput.required = false;
         if (strengthContainer) strengthContainer.classList.add('hidden');
         if (authBtn) {
@@ -1625,6 +1933,7 @@ function enterAuthenticatedSession(accountRecord, restoredExpiresAt) {
     rememberCompany(state.companyName);
     state.currentUserRole = accountRecord.role || 'admin';
     state.currentUserEmail = accountRecord.email;
+    state.currentUserName = accountRecord.displayName || displayNameFromEmail(accountRecord.email);
 
     const appNameEl = document.getElementById('app-company-name');
     const receiptCompanyEl = document.getElementById('receipt-company');
@@ -1680,7 +1989,9 @@ async function handleAuthSubmit(e) {
             let resolvedCompanyName = '';
             let linkedOwnerEmail = null;
 
-            if (role === 'conductor') {
+            const isStaffReg = role === 'conductor' || role === 'vendedor';
+            const staffName = (document.getElementById('staff-name-input')?.value || '').trim();
+            if (isStaffReg) {
                 const ownerEmail = rawInput.toLowerCase();
                 if (!ownerEmail) {
                     await appAlert("Escribe el correo del Dueño de la empresa donde trabajas.", {
@@ -1728,10 +2039,25 @@ async function handleAuthSubmit(e) {
                 companyName: resolvedCompanyName,
                 workspaceKey,
                 ownerEmail: linkedOwnerEmail,
+                displayName: isStaffReg ? (staffName || displayNameFromEmail(email)) : undefined,
+                status: role === 'vendedor' ? 'pending' : 'active',
                 createdAt: new Date().toISOString()
             };
+            Object.keys(newAccount).forEach(k => { if (newAccount[k] === undefined) delete newAccount[k]; });
 
             await persistRegisteredUser(newAccount);
+            if (isStaffReg) {
+                await set(ref(db, `${workspaceKey}/team/${emailToFirebaseKey(email)}`), {
+                    email, name: newAccount.displayName, role, status: newAccount.status, createdAt: newAccount.createdAt
+                });
+            }
+            if (role === 'vendedor') {
+                await appAlert('Tu cuenta quedó creada y está pendiente de aprobación. Avísale al dueño para que te apruebe en Configuración → Equipo de ventas. Cuando lo haga, entra con tu correo y contraseña.', {
+                    title: 'Cuenta Pendiente', tone: 'amber', badgeText: 'ESPERANDO APROBACIÓN'
+                });
+                switchAuthTab('login');
+                return;
+            }
             enterAuthenticatedSession(newAccount);
         } else {
             if (existingUser) {
@@ -1739,6 +2065,15 @@ async function handleAuthSubmit(e) {
                     await appAlert("Contraseña incorrecta para este correo. Verifica e intenta nuevamente.", {
                         title: "Acceso Denegado",
                         tone: "red"
+                    });
+                    return;
+                }
+                if (!staffAccountIsActive(existingUser)) {
+                    await appAlert(existingUser.status === 'pending'
+                        ? 'Tu cuenta todavía está pendiente de aprobación. Pídele al dueño que te apruebe en Configuración → Equipo de ventas.'
+                        : 'El dueño desactivó tu acceso. Habla con él para que lo active de nuevo.', {
+                        title: existingUser.status === 'pending' ? 'Cuenta Pendiente' : 'Acceso Desactivado',
+                        tone: 'amber'
                     });
                     return;
                 }
@@ -1795,7 +2130,19 @@ function applyUserRoleInterface() {
     const headerRoleBadge = document.getElementById('header-role-badge');
     const configBtnTop = document.getElementById('config-btn-top');
 
-    if (state.currentUserRole === 'conductor') {
+    const isSeller = state.currentUserRole === 'vendedor';
+    ['client-edit-btn', 'client-delete-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.toggle('hidden', isSeller); });
+    const sumBox = document.getElementById('seller-summary'); if (sumBox) sumBox.classList.toggle('hidden', !isSeller);
+
+    if (isSeller) {
+        if (navModules) navModules.classList.add('hidden');
+        const bnS = document.getElementById('bottom-nav'); if (bnS) bnS.classList.add('hidden');
+        document.body.classList.remove('has-bottom-nav');
+        if (headerRoleBadge) headerRoleBadge.innerText = `Vendedor: ${state.currentUserName} (${state.currentUserEmail})`;
+        if (configBtnTop) configBtnTop.classList.add('hidden');
+        switchModule('ventas');
+        renderSellerSummary();
+    } else if (state.currentUserRole === 'conductor') {
         if (navModules) navModules.classList.add('hidden');
         const bnC = document.getElementById('bottom-nav'); if (bnC) bnC.classList.add('hidden');
         document.body.classList.remove('has-bottom-nav');
@@ -2339,6 +2686,7 @@ async function promptPaySpecificDebt(debtId) {
     }
 
     state.salesHistory.unshift({
+        ...sellerTag(),
         id: Date.now(),
         date: new Date().toLocaleString('es-CO'),
         rawDate: getLocalDateString(),
@@ -2466,7 +2814,7 @@ function switchMilkTab(tabName) {
         if (btnProv) btnProv.className = "px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap";
         if (btnPagos) btnPagos.className = "px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap";
     } else if (tabName === 'proveedores') {
-        if (state.currentUserRole === 'conductor') return;
+        if (isStaffRole()) return;
         if (secReg) secReg.classList.add('hidden');
         if (secProv) secProv.classList.remove('hidden');
         if (secPagos) secPagos.classList.add('hidden');
@@ -2474,7 +2822,7 @@ function switchMilkTab(tabName) {
         if (btnReg) btnReg.className = "px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap";
         if (btnPagos) btnPagos.className = "px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap";
     } else if (tabName === 'pagos') {
-        if (state.currentUserRole === 'conductor') return;
+        if (isStaffRole()) return;
         if (secReg) secReg.classList.add('hidden');
         if (secProv) secProv.classList.add('hidden');
         if (secPagos) secPagos.classList.remove('hidden');
@@ -2487,7 +2835,7 @@ function switchMilkTab(tabName) {
 
 function addMilkProvider(e) {
     e.preventDefault();
-    if (state.currentUserRole === 'conductor') return;
+    if (isStaffRole()) return;
     const name = document.getElementById('prov-name').value.trim();
     const pricePerLiter = parseFloat(document.getElementById('prov-price').value) || 0;
 
@@ -2807,7 +3155,7 @@ function setMilkViewToday() {
 function renderDailyMilkTable() {
     const tbody = document.getElementById('daily-milk-table-body');
     if (!tbody) return;
-    const isAdmin = state.currentUserRole !== 'conductor';
+    const isAdmin = !isStaffRole();
     const todayStr = getLocalDateString();
     const day = getMilkViewDate();
     const money = n => `$${Math.round(n).toLocaleString('es-CO')}`;
@@ -2902,7 +3250,7 @@ function renderDailyMilkTable() {
 async function deleteDailyMilk(id) {
     const log = state.dailyMilkLogs.find(l => l.id === id);
     if (!log) return;
-    if (log.paid && state.currentUserRole === 'conductor') {
+    if (log.paid && isStaffRole()) {
         await appAlert("Este registro ya fue liquidado (pagado) y solo el dueño puede modificarlo.", {
             title: "Registro Liquidado",
             tone: "amber"
@@ -2970,7 +3318,7 @@ async function deleteDailyMilk(id) {
 }
 
 async function editDailyMilk(id) {
-    if (state.currentUserRole === 'conductor') {
+    if (isStaffRole()) {
         await appAlert("Solo el dueño puede corregir los litros registrados.", {
             title: "Permiso Restringido",
             tone: "amber"
@@ -3033,7 +3381,7 @@ async function editDailyMilk(id) {
 }
 
 async function resetQuincena() {
-    if (state.currentUserRole === 'conductor') return;
+    if (isStaffRole()) return;
     const ok = await appConfirm("¿Cerrar la quincena sin registrar pago?\n\nLos litros pendientes dejan de sumar al acumulado (se conservan en el historial). Esto NO registra ningún gasto: usa el botón 'Pagar' en cada proveedor para pagar.", {
         title: "Cerrar Quincena sin Pagar",
         tone: "amber",
@@ -4168,6 +4516,7 @@ function processSaleAndPrint() {
     }
 
     state.salesHistory.unshift({
+        ...sellerTag(),
         id: txId,
         txId,
         date: new Date().toLocaleString('es-CO'),
@@ -4189,6 +4538,7 @@ function processSaleAndPrint() {
 
     abonosAplicados.forEach(({ debt, aplicado }, idx) => {
         state.salesHistory.unshift({
+            ...sellerTag(),
             id: txId + idx + 1,
             txId,
             debtId: debt.id,
@@ -4213,6 +4563,7 @@ function processSaleAndPrint() {
             : `${i.units} und`;
 
         state.returnsLog.unshift({
+            ...sellerTag(),
             id: returnId,
             txId,
             date: hoyISO,
@@ -4334,7 +4685,7 @@ function renderSalesHistory() {
             tbody.innerHTML += `
                 <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
                     <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(sale.date)}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${esc(sale.clientName)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${esc(sale.clientName)}${sale.sellerName ? `<br><span class="text-[11px] font-semibold text-sky-700">Vendió: ${esc(sale.sellerName)}</span>` : ''}</td>
                     <td class="py-3 px-4 text-slate-700 text-xs">${itemsDesc}</td>
                     <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${sale.paymentMethod === 'Efectivo' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${esc(sale.paymentMethod)}</span></td>
                     <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">+$${sale.total.toLocaleString('es-CO')}${fiadoBadge}</td>
@@ -4544,6 +4895,7 @@ function openConfigModal() {
     rememberFocus();
     applyTicketWidth();
     syncBgToggle();
+    renderTeamList();
     document.getElementById('modal-config').classList.remove('hidden');
     document.getElementById('modal-config').classList.add('flex');
     document.getElementById('modal-company-name-input').focus();
@@ -4578,6 +4930,8 @@ async function saveCompanyName() {
 function switchModule(modName) {
     if (state.currentUserRole === 'conductor') {
         modName = 'leche';
+    } else if (state.currentUserRole === 'vendedor') {
+        modName = 'ventas';
     }
 
     const views = ['hoy', 'cuentas', 'ventas', 'historial', 'gastos', 'inventario', 'leche', 'vehiculos', 'contabilidad'];
@@ -4659,6 +5013,8 @@ function switchModule(modName) {
 }
 
 // EXPORTAR FUNCIONES AL ÁMBITO GLOBAL
+window.setTeamStatus = setTeamStatus;
+window.shareSellerCierre = shareSellerCierre;
 window.openReportModal = openReportModal;
 window.closeReportModal = closeReportModal;
 window.setReportType = setReportType;
@@ -5204,7 +5560,7 @@ function renderMilkEditLog() {
     const box = document.getElementById('milk-edit-log-box');
     const tbody = document.getElementById('milk-edit-log-body');
     if (!box || !tbody) return;
-    if (state.currentUserRole === 'conductor') { box.classList.add('hidden'); return; }
+    if (isStaffRole()) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
 
     const allBox = document.getElementById('milk-log-all');

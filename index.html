@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=14">
+    <link rel="stylesheet" href="./styles.css?v=15">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -54,7 +54,13 @@
                         <select id="user-role-input" onchange="handleRegisterRoleChange()" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm font-bold bg-slate-50">
                             <option value="admin">Dueño / Administrador (Acceso Total)</option>
                             <option value="conductor">Conductor de Ruta (Solo Acopio de Leche)</option>
+                            <option value="vendedor">Vendedor de Ruta (Solo Ventas)</option>
                         </select>
+                    </div>
+
+                    <div id="staff-name-field" class="hidden">
+                        <label for="staff-name-input" class="block text-xs font-bold text-slate-700 uppercase mb-1">Tu nombre</label>
+                        <input type="text" id="staff-name-input" placeholder="Ej: Pedro Gómez" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
                     </div>
 
                     <div id="company-name-field" class="hidden">
@@ -187,6 +193,7 @@
 
             <!-- PANTALLA HOY -->
             <section id="view-hoy" class="hidden space-y-5">
+                <div id="hoy-team-alert" class="team-alert hidden"></div>
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h2 id="hoy-title" class="text-xl font-black text-emerald-950 leading-tight">Resumen de hoy</h2>
@@ -204,6 +211,12 @@
                     <div class="hoy-card c-indigo"><p class="k">Dinero cobrado</p><p id="hoy-cobrado" class="v">$0</p><p id="hoy-cobrado-sub" class="s"></p></div>
                     <div class="hoy-card warn c-amber"><p class="k">Cartera por cobrar</p><p id="hoy-cartera" class="v">$0</p><p id="hoy-cartera-sub" class="s"></p></div>
                     <div class="hoy-card milk c-cyan"><p class="k">Leche recibida</p><p id="hoy-leche" class="v">0 L</p><p id="hoy-leche-sub" class="s"></p></div>
+                </div>
+
+                <div id="hoy-sellers-card" class="hoy-card hidden" style="color:#0f172a">
+                    <h3 class="font-bold text-emerald-950 text-base mb-1">Por vendedor</h3>
+                    <p class="text-xs text-slate-500 mb-3">Qué salió, qué volvió y cuánto debe entregar cada uno en el día seleccionado.</p>
+                    <div id="hoy-sellers" class="space-y-2"></div>
                 </div>
 
                 <div class="hoy-two">
@@ -302,6 +315,8 @@
 
             <!-- MÓDULO 2: POS VENTAS -->
             <section id="view-ventas" class="hidden space-y-6">
+                <div id="seller-summary" class="seller-card hidden"></div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <!-- Columna Izquierda: Comprador + Productos -->
                     <div class="lg:col-span-7 space-y-5">
@@ -313,10 +328,10 @@
                                     <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">
                                         + Nuevo
                                     </button>
-                                    <button type="button" onclick="editClient()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1.5 rounded-lg">
+                                    <button type="button" id="client-edit-btn" onclick="editClient()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1.5 rounded-lg">
                                         Editar
                                     </button>
-                                    <button type="button" onclick="deleteClient()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">
+                                    <button type="button" id="client-delete-btn" onclick="deleteClient()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">
                                         Eliminar
                                     </button>
                                 </div>
@@ -1144,6 +1159,11 @@
                 </div>
             </div>
 
+            <div id="team-section" class="border-t border-slate-100 pt-4 space-y-2">
+                <p class="text-xs font-bold text-slate-700 uppercase">Equipo de ventas</p>
+                <div id="team-list" class="space-y-2"></div>
+            </div>
+
             <div class="border-t border-slate-100 pt-4">
                 <label class="flex items-center justify-between gap-3 cursor-pointer">
                     <span><span class="block text-xs font-bold text-slate-700 uppercase">Fondo animado</span><span class="block text-[11px] text-slate-500">Apágalo si tu teléfono es lento o quieres ahorrar batería.</span></span>
@@ -1177,9 +1197,9 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=14" defer></script>
-    <script src="./app-fx.js?v=14" defer></script>
-    <script type="module" src="./app.js?v=14"></script>
+    <script src="./login-fx.js?v=15" defer></script>
+    <script src="./app-fx.js?v=15" defer></script>
+    <script type="module" src="./app.js?v=15"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

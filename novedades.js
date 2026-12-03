@@ -3,12 +3,21 @@
 //  Para anunciar una mejora nueva:
 //   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=14 por ?v=15 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=15 por ?v=15 en index.html y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '14';
+export const APP_VERSION = '15';
 
 export const NOVEDADES = [
+    {
+        version: '15',
+        titulo: '¡Llegan los vendedores!',
+        cambios: [
+            'Nuevo tipo de cuenta: "Vendedor de Ruta". Solo ve la pantalla de Ventas y el dueño lo aprueba en Configuración → Equipo de ventas.',
+            'Cada venta queda marcada con quién la hizo. En "Hoy" ves por vendedor qué salió, qué volvió y cuánto debe entregar.',
+            'Varios celulares pueden vender a la vez, incluso sin señal, sin pisarse las ventas ni el inventario.'
+        ]
+    },
     {
         version: '14',
         titulo: '¡Más novedades!',

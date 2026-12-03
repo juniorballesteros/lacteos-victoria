@@ -780,3 +780,32 @@ input[type="checkbox"].switch::after { content: ""; position: absolute; top: 3px
 input[type="checkbox"].switch:checked { background: #10b981; }
 input[type="checkbox"].switch:checked::after { transform: translateX(20px); }
 input[type="checkbox"].switch:focus-visible { outline: 3px solid #34d399; outline-offset: 2px; }
+
+
+/* =====================================================================
+   v15 — Vendedor de ruta, equipo y cuadre por vendedor
+   ===================================================================== */
+.seller-card { background: #fff; border: 1px solid #d1fae5; border-top: 4px solid #10b981; border-radius: 1rem; padding: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.18); }
+.seller-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+@media (min-width: 640px) { .seller-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.seller-grid > div { background: #f0fdf4; border: 1px solid #d1fae5; border-radius: .75rem; padding: .55rem .7rem; }
+.seller-grid span { display: block; font-size: 11px; font-weight: 700; color: #64748b; }
+.seller-grid b { display: block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.05rem; color: #064e3b; }
+.seller-row { border: 1px solid #d1fae5; border-radius: .9rem; background: #fff; transition: box-shadow .2s, border-color .2s; overflow: hidden; }
+.seller-row[open], .seller-row:hover { border-color: #6ee7b7; box-shadow: 0 10px 20px -14px rgba(5,150,105,.6); }
+.seller-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .75rem .9rem; cursor: pointer; list-style: none; }
+.seller-row summary::-webkit-details-marker { display: none; }
+.seller-name { font-weight: 800; color: #064e3b; }
+.seller-meta { font-size: .8rem; color: #64748b; font-weight: 600; }
+.seller-cash { margin-left: auto; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 800; font-size: .85rem; color: #047857; background: #d1fae5; padding: .25rem .6rem; border-radius: 9999px; }
+.seller-detail { padding: 0 .9rem .9rem; font-size: .85rem; color: #334155; }
+.seller-detail p { margin-top: .5rem; }
+
+.team-alert { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fcd34d; color: #78350f; padding: .75rem 1rem; border-radius: 1rem; font-size: .9rem; font-weight: 600; animation: v12-rise .4s var(--ease) backwards; }
+.team-alert button { flex: none; background: #d97706; color: #fff; font-weight: 800; border-radius: .7rem; padding: .45rem .9rem; }
+.team-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; border: 1px solid #e2e8f0; border-radius: .8rem; background: #f8fafc; }
+.team-btn { font-size: 12px; font-weight: 800; padding: .4rem .7rem; border-radius: .6rem; }
+
+/* Los avisos y confirmaciones siempre quedan por encima de cualquier otra ventana */
+#custom-dialog-modal { z-index: 65; }
+#toast-root { z-index: 80; }
