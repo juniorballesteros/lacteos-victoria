@@ -1,25 +1,14 @@
 // ============================================================
 //  NOVEDADES DE LA APP
 //  Para anunciar una mejora nueva:
-//   1) Sube APP_VERSION (ej: '18')
+//   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=17 por ?v=18 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=16 por ?v=16 en index.html y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '17';
+export const APP_VERSION = '16';
 
 export const NOVEDADES = [
-    {
-        version: '17',
-        titulo: '¡Más control de tu caja!',
-        cambios: [
-            'Historial de Caja: ahora puedes EDITAR una venta (kilos, precio, fiado o pagado, Nequi o efectivo) y el inventario se ajusta solo. Ya no necesitas anular y volver a vender.',
-            'Nuevo botón "Cierre del día": imprime una tirilla con todas las ventas del día, a quién le vendiste, cuánto y si pagó o quedó fiado.',
-            'Nuevo botón "Recibir dinero": registra la plata que te llega y la deuda del cliente baja sola.',
-            'Gastos ahora se ven agrupados por día, con el total de cada día, y puedes buscar por fecha.',
-            'El botón naranja "Reportar" ya no estorba: queda arriba, junto a Ajustes.'
-        ]
-    },
     {
         version: '16',
         titulo: '¡Pago de leche por fechas!',
