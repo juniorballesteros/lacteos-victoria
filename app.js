@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=16";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=17";
 // @ts-ignore
-import { BRAND } from "./config.js?v=16";
+import { BRAND } from "./config.js?v=17";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=16";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=17";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -2749,23 +2749,67 @@ function renderExpensesTable() {
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    if (state.expenses.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">No hay gastos.</td></tr>';
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const dateInput = document.getElementById('exp-filter-date');
+    const filterDay = dateInput ? dateInput.value : '';
+    const label = document.getElementById('exp-filter-label');
+
+    let list = state.expenses.slice();
+    if (filterDay) list = list.filter(e => toISODate(e.date) === filterDay);
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">${filterDay ? 'No hay gastos en este día.' : 'No hay gastos.'}</td></tr>`;
+        if (label) label.innerText = filterDay ? 'Sin gastos en la fecha elegida' : '';
         return;
     }
 
-    state.expenses.forEach(exp => {
-        const badge = exp.deductedInInvoice
-            ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-sans font-bold">Descontada en factura</span>'
-            : '';
-        tbody.innerHTML += `
-            <tr class="border-b border-red-50 hover:bg-red-50/30">
-                <td class="py-3 px-4 font-mono text-xs text-slate-500">${exp.date}</td>
-                <td class="py-3 px-4 font-bold text-slate-800">${esc(exp.name)}${badge}</td>
-                <td class="py-3 px-4 text-right font-mono font-black text-red-600">-$${exp.amount.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 text-right"><button onclick="deleteExpense(${exp.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></td>
-            </tr>`;
+    // Agrupar por día (el más reciente primero)
+    const groups = new Map();
+    list.forEach(e => {
+        const k = toISODate(e.date) || 'sin-fecha';
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(e);
     });
+    const days = Array.from(groups.keys()).sort((a, b) => b.localeCompare(a));
+    const dayTotal = arr => arr.reduce((acc, e) => acc + (e.deductedInInvoice ? 0 : (e.amount || 0)), 0);
+
+    if (label) {
+        label.innerText = (filterDay ? 'Mostrando un solo día' : `Mostrando ${days.length} ${days.length === 1 ? 'día' : 'días'}`)
+            + ` · Total: -${money(dayTotal(list))}`;
+    }
+
+    let html = '';
+    days.forEach(k => {
+        const arr = groups.get(k);
+        let title = 'Sin fecha';
+        if (k !== 'sin-fecha') {
+            const [y, m, d] = k.split('-').map(Number);
+            title = new Date(y, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            if (k === getLocalDateString()) title += ' (hoy)';
+        }
+        html += `
+            <tr class="exp-day-row">
+                <td colspan="4" class="py-2.5 px-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="font-black text-red-950 text-sm capitalize">${esc(title)}</span>
+                        <span class="font-mono font-black text-red-700 text-sm whitespace-nowrap">${arr.length} ${arr.length === 1 ? 'gasto' : 'gastos'} · -${money(dayTotal(arr))}</span>
+                    </div>
+                </td>
+            </tr>`;
+        arr.forEach(exp => {
+            const badge = exp.deductedInInvoice
+                ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-sans font-bold">Descontada en factura</span>'
+                : '';
+            html += `
+                <tr class="border-b border-red-50 hover:bg-red-50/30">
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(exp.date)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${esc(exp.name)}${badge}</td>
+                    <td class="py-3 px-4 text-right font-mono font-black text-red-600">-$${exp.amount.toLocaleString('es-CO')}</td>
+                    <td class="py-3 px-4 text-right"><button onclick="deleteExpense(${exp.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></td>
+                </tr>`;
+        });
+    });
+    tbody.innerHTML = html;
 }
 
 async function deleteExpense(id) {
@@ -4796,12 +4840,12 @@ function renderSalesHistory() {
 
             tbody.innerHTML += `
                 <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
-                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(sale.date)}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(sale.date)}${sale.edited ? '<br><span class="text-[10px] font-sans font-bold text-sky-700">✎ Editada</span>' : ''}</td>
                     <td class="py-3 px-4 font-bold text-slate-800">${esc(sale.clientName)}${sale.sellerName ? `<br><span class="text-[11px] font-semibold text-sky-700">Vendió: ${esc(sale.sellerName)}</span>` : ''}</td>
                     <td class="py-3 px-4 text-slate-700 text-xs">${itemsDesc}</td>
                     <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${sale.paymentMethod === 'Efectivo' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${esc(sale.paymentMethod)}</span></td>
                     <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">+$${sale.total.toLocaleString('es-CO')}${fiadoBadge}</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">${receiptBtn}<button onclick="annulSale(${sale.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Anular</button></td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">${receiptBtn}<button onclick="editSale(${sale.id})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg">Editar</button><button onclick="annulSale(${sale.id})" class="text-[11px] bg-red-50 hover:bg-red-100 text-red-600 font-bold px-2 py-1 rounded-lg" title="Borra la venta y devuelve el stock">Anular</button></td>
                 </tr>`;
         });
     }
@@ -5204,6 +5248,14 @@ window.renderDailyMilkTable = renderDailyMilkTable;
 window.promptReturnProduct = promptReturnProduct;
 window.annulReturn = annulReturn;
 window.annulSale = annulSale;
+window.editSale = editSale;
+window.openReceiveMoneyModal = openReceiveMoneyModal;
+window.openDayCutModal = openDayCutModal;
+window.closeDayCutModal = closeDayCutModal;
+window.triggerDayCutPrint = triggerDayCutPrint;
+window.renderExpensesTable = renderExpensesTable;
+window.setExpensesFilterToday = setExpensesFilterToday;
+window.clearExpensesFilter = clearExpensesFilter;
 window.reprintReceipt = reprintReceipt;
 window.renderSalesHistory = renderSalesHistory;
 window.setHistoryToday = setHistoryToday;
@@ -5307,9 +5359,11 @@ async function annulSale(saleId) {
     if (!entry) return;
 
     if (entry.isAbono) {
-        const debt = findDebtForAbono(entry);
-        const msg = `¿Anular este abono de $${entry.total.toLocaleString('es-CO')} de ${entry.clientName}?\n\n` +
-            (debt ? 'La factura vuelve a quedar con ese saldo pendiente y el dinero sale de la caja.'
+        const pureIncome = !!entry.isIncome && !entry.debtId;
+        const debt = pureIncome ? null : findDebtForAbono(entry);
+        const msg = `¿Anular este ${pureIncome ? 'ingreso' : 'abono'} de $${entry.total.toLocaleString('es-CO')} de ${entry.clientName}?\n\n` +
+            (pureIncome ? 'El dinero sale de la caja. No afecta ninguna deuda.'
+                : debt ? 'La factura vuelve a quedar con ese saldo pendiente y el dinero sale de la caja.'
                   : 'No se encontró la factura original: se quita el dinero de la caja pero la deuda NO se ajusta sola.');
         const ok = await appConfirm(msg, {
             title: "Anular Abono",
@@ -5373,6 +5427,554 @@ async function annulSale(saleId) {
     state.salesHistory = state.salesHistory.filter(x => !removeIds.has(x.id));
     saveData();
     refreshMoneyViews();
+}
+
+// ===================== v17: EDITAR VENTAS (en vez de anular) =====================
+async function editSale(saleId) {
+    const entry = state.salesHistory.find(x => x.id === saleId);
+    if (!entry) return;
+    if (entry.isAbono) { await editAbono(entry); return; }
+
+    if (!entry.txId) {
+        await appAlert("Esta venta es muy antigua y no se puede editar. Usa 'Anular' y vuélvela a registrar.", { title: "Venta Antigua", tone: "amber" });
+        return;
+    }
+    const group = state.salesHistory.filter(x => x.txId === entry.txId);
+    const hasReturns = (entry.items || []).some(i => i.isReturn) || (entry.totalDevoluciones || 0) > 0;
+    if (group.some(x => x.isAbono) || hasReturns) {
+        await appAlert("Esta venta tiene devoluciones o abonos a deudas viejas, y editarla podría descuadrar la caja. Usa 'Anular' y vuélvela a registrar.", { title: "No se Puede Editar", tone: "amber" });
+        return;
+    }
+    const debt = state.clientDebts.find(d => d.txId === entry.txId) || null;
+    if (debt && debt.paidAmount > 0) {
+        await appAlert("Esta venta quedó fiada y ya tiene abonos. Anula primero esos abonos y luego edítala.", { title: "Venta con Abonos", tone: "amber" });
+        return;
+    }
+    const client = debt
+        ? state.clients.find(c => String(c.id) === String(debt.clientId))
+        : state.clients.find(c => c.name === entry.clientName);
+
+    const items = entry.items || [];
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const numInput = (id, val, label, step = 'any') => `
+        <div>
+            <label for="${id}" class="block text-[11px] font-black text-slate-700 uppercase mb-1">${label}</label>
+            <input id="${id}" type="number" min="0" step="${step}" value="${val}"
+                class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-base font-mono font-bold bg-slate-50">
+        </div>`;
+
+    const itemsHtml = items.map((it, idx) => {
+        const isK = it.saleType === 'kilos';
+        return `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+            <p class="text-sm font-black text-slate-800">${esc(it.name)}</p>
+            <div class="grid grid-cols-${isK ? '3' : '2'} gap-2">
+                ${numInput('cd-ed-qty-' + idx, isK ? it.kilos : it.units, isK ? 'Kilos' : 'Unidades')}
+                ${isK ? numInput('cd-ed-blk-' + idx, it.blocksEquivalent || 0, 'Bloques') : ''}
+                ${numInput('cd-ed-prc-' + idx, it.price, isK ? 'Precio por kilo' : 'Precio por und')}
+            </div>
+        </div>`;
+    }).join('');
+
+    const fieldsHtml = `
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+            <p class="text-sm font-black text-emerald-950">Comprador: ${esc(entry.clientName)}</p>
+            <p class="text-xs font-semibold text-slate-600">${esc(entry.date)} · Corrige lo que te equivocaste; el inventario se ajusta solo.</p>
+            <p class="text-[11px] font-semibold text-slate-500 mt-1">Ojo: la cantidad va en <b>kilos</b> (1 libra = 0,5 kg).</p>
+        </div>
+        ${itemsHtml}
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label for="cd-ed-recv" class="block text-[11px] font-black text-slate-700 uppercase mb-1">Dinero recibido ($)</label>
+                <input id="cd-ed-recv" type="number" min="0" step="any" value="${entry.received ?? entry.total}"
+                    class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-base font-mono font-bold bg-slate-50">
+            </div>
+            <div>
+                <label for="cd-ed-method" class="block text-[11px] font-black text-slate-700 uppercase mb-1">Método de pago</label>
+                <select id="cd-ed-method" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-base font-bold bg-slate-50">
+                    <option value="Efectivo" ${entry.paymentMethod === 'Efectivo' ? 'selected' : ''}>Efectivo</option>
+                    <option value="Nequi" ${entry.paymentMethod === 'Nequi' ? 'selected' : ''}>Nequi</option>
+                </select>
+            </div>
+        </div>
+        <p class="text-[11px] font-semibold text-slate-500">¿Era fiado y no lo era (o al revés)? Cambia el dinero recibido: si es menos que el total, la diferencia queda fiada.</p>
+        <div id="cd-ed-summary" class="bg-slate-900 text-white rounded-2xl p-4 text-sm font-mono space-y-1"></div>
+    `;
+
+    const readForm = () => {
+        const newItems = items.map((it, idx) => {
+            const isK = it.saleType === 'kilos';
+            const qty = parseNumericInput(document.getElementById('cd-ed-qty-' + idx)?.value);
+            const price = parseNumericInput(document.getElementById('cd-ed-prc-' + idx)?.value);
+            const blocks = isK ? (parseNumericInput(document.getElementById('cd-ed-blk-' + idx)?.value) || 0) : 0;
+            return { ...it, kilos: isK ? qty : 0, units: isK ? 0 : qty, blocksEquivalent: isK ? blocks : it.blocksEquivalent, price };
+        });
+        const received = parseNumericInput(document.getElementById('cd-ed-recv')?.value);
+        const method = document.getElementById('cd-ed-method')?.value || 'Efectivo';
+        const subtotal = Math.round(newItems.reduce((a, i) => a + (i.price || 0) * (i.saleType === 'kilos' ? i.kilos : i.units), 0));
+        return { newItems, received, method, subtotal };
+    };
+
+    const result = await showCustomDialog({
+        title: 'Editar Venta',
+        tone: 'emerald',
+        badgeText: 'CORREGIR FACTURA',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Guardar Cambios',
+        onRender: (setError) => {
+            const box = document.getElementById('cd-fields');
+            const refresh = () => {
+                const f = readForm();
+                const rec = isNaN(f.received) ? 0 : f.received;
+                const sum = document.getElementById('cd-ed-summary');
+                if (!sum) return;
+                const fiado = Math.max(0, f.subtotal - rec);
+                sum.innerHTML = `<div class="flex justify-between"><span>Total venta</span><b>${money(f.subtotal)}</b></div>`
+                    + `<div class="flex justify-between"><span>Recibido</span><b>${money(rec)}</b></div>`
+                    + (fiado > 0
+                        ? `<div class="flex justify-between text-amber-300"><span>Queda fiado</span><b>${money(fiado)}</b></div>`
+                        : `<div class="flex justify-between text-emerald-300"><span>Cambio / vueltas</span><b>${money(rec - f.subtotal)}</b></div>`);
+            };
+            if (box) { box.addEventListener('input', refresh); box.addEventListener('change', refresh); }
+            refresh();
+            const first = document.getElementById('cd-ed-qty-0');
+            if (first) { first.focus(); first.select(); }
+        },
+        onConfirm: (setError) => {
+            const f = readForm();
+            for (let i = 0; i < f.newItems.length; i++) {
+                const it = f.newItems[i];
+                const qty = it.saleType === 'kilos' ? it.kilos : it.units;
+                if (!(qty > 0)) { setError(`La cantidad de "${it.name}" debe ser mayor a 0.`); return false; }
+                if (!(it.price > 0)) { setError(`El precio de "${it.name}" debe ser mayor a $0.`); return false; }
+            }
+            if (isNaN(f.received) || f.received < 0) { setError('Escribe el dinero recibido (puede ser 0 si todo quedó fiado).'); return false; }
+            if (f.received < f.subtotal && !debt && !client) {
+                setError('Para dejar esta venta fiada el comprador debe seguir existiendo en tu lista de compradores.');
+                return false;
+            }
+            // Stock: lo que se devuelve de la venta vieja + lo que hay hoy debe alcanzar para la venta nueva
+            const need = {};
+            f.newItems.forEach(i => {
+                need[i.id] = need[i.id] || { kilos: 0, units: 0 };
+                need[i.id].kilos += i.kilos || 0;
+                need[i.id].units += i.units || 0;
+            });
+            const old = {};
+            items.forEach(i => {
+                old[i.id] = old[i.id] || { kilos: 0, units: 0 };
+                old[i.id].kilos += i.kilos || 0;
+                old[i.id].units += i.units || 0;
+            });
+            for (const id of Object.keys(need)) {
+                const p = state.products.find(x => String(x.id) === id);
+                if (!p) continue;
+                const o = old[id] || { kilos: 0, units: 0 };
+                const short = p.saleType === 'kilos'
+                    ? need[id].kilos > (p.kilos || 0) + o.kilos + 1e-9
+                    : need[id].units > (p.stockUnits || 0) + o.units;
+                if (short) { setError(`No hay suficiente stock de "${p.name}" para esa cantidad.`); return false; }
+            }
+            return f;
+        }
+    });
+    if (!result) return;
+
+    const { newItems, received, method, subtotal } = result;
+
+    // 1) Devolver al inventario lo de la venta vieja
+    items.forEach(item => {
+        const p = state.products.find(x => x.id === item.id);
+        if (!p) return;
+        if (item.saleType === 'kilos') {
+            p.kilos = parseFloat(((p.kilos || 0) + (item.kilos || 0)).toFixed(2));
+            p.blocks = parseFloat(((p.blocks || 0) + (item.blocksEquivalent || 0)).toFixed(2));
+        } else {
+            p.stockUnits = (p.stockUnits || 0) + (item.units || 0);
+        }
+    });
+    // 2) Descontar lo de la venta corregida
+    newItems.forEach(item => {
+        const p = state.products.find(x => x.id === item.id);
+        if (!p) return;
+        if (item.saleType === 'kilos') {
+            p.kilos = Math.max(0, parseFloat(((p.kilos || 0) - (item.kilos || 0)).toFixed(2)));
+            p.blocks = Math.max(0, parseFloat(((p.blocks || 0) - (item.blocksEquivalent || 0)).toFixed(2)));
+        } else {
+            p.stockUnits = Math.max(0, (p.stockUnits || 0) - (item.units || 0));
+        }
+    });
+
+    // 3) Recalcular la venta
+    let fiado = 0, cambio = 0, totalCaja;
+    if (received < subtotal) { fiado = subtotal - received; totalCaja = received; }
+    else { totalCaja = subtotal; cambio = received - subtotal; }
+
+    entry.items = newItems;
+    entry.subtotalVentas = subtotal;
+    entry.totalDevoluciones = 0;
+    entry.total = totalCaja;
+    entry.totalVentaOriginal = subtotal;
+    entry.received = received;
+    entry.fiado = fiado;
+    entry.abonoADeudas = 0;
+    entry.cambioReal = cambio;
+    entry.paymentMethod = method;
+    entry.debtId = fiado > 0 ? (debt ? debt.id : entry.txId) : null;
+    entry.edited = true;
+    entry.editedAt = new Date().toLocaleString('es-CO');
+
+    // 4) Ajustar la deuda (fiado)
+    const itemsSummary = newItems.map(describeItem).join(', ');
+    if (fiado > 0) {
+        const fields = {
+            concept: `Venta Directa: ${itemsSummary}`,
+            items: newItems.map(i => ({ ...i })),
+            subtotalVentas: subtotal,
+            totalDevoluciones: 0,
+            totalVentaOriginal: subtotal,
+            abonoInicial: received,
+            totalAmount: fiado,
+            paidAmount: 0,
+            status: 'pendiente'
+        };
+        if (debt) Object.assign(debt, fields);
+        else state.clientDebts.push({ id: entry.txId, txId: entry.txId, clientId: client.id, clientName: client.name, date: entry.rawDate || getLocalDateString(), ...fields });
+    } else if (debt) {
+        expandedDebtIds.delete(debt.id);
+        state.clientDebts = state.clientDebts.filter(d => d.id !== debt.id);
+    }
+
+    saveData();
+    refreshMoneyViews();
+    renderHoy();
+    showToast('Venta corregida');
+}
+
+async function editAbono(entry) {
+    if (entry.txId) {
+        await appAlert("Este abono salió de una venta. Edita la venta, o anula el abono si necesitas deshacerlo.", { title: "Abono de una Venta", tone: "amber" });
+        return;
+    }
+    const isIncome = !!entry.isIncome && !entry.debtId;
+    const debt = isIncome ? null : findDebtForAbono(entry);
+    if (!isIncome && !debt) {
+        await appAlert("No se encontró la factura original de este abono, así que no se puede editar. Puedes anularlo y registrarlo de nuevo.", { title: "Factura No Encontrada", tone: "amber" });
+        return;
+    }
+    const maxAmount = debt ? Math.max(0, debt.totalAmount - debt.paidAmount) + entry.total : null;
+    const fieldsHtml = `
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+            <p class="text-sm font-black text-amber-950">${esc(entry.clientName)}</p>
+            <p class="text-xs font-semibold text-slate-600">${esc(entry.date)} · Valor actual: $${entry.total.toLocaleString('es-CO')}</p>
+            ${maxAmount !== null ? `<p class="text-xs font-bold text-amber-800 mt-1">Máximo permitido: $${maxAmount.toLocaleString('es-CO')} (lo que debe esa factura)</p>` : ''}
+        </div>
+        <div>
+            <label for="cd-eab-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor correcto ($)</label>
+            <input id="cd-eab-amount" type="number" min="1" step="any" value="${entry.total}" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+        </div>
+        <div>
+            <label for="cd-eab-method" class="block text-xs font-black text-slate-700 uppercase mb-1">Método de ingreso</label>
+            <select id="cd-eab-method" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-base font-bold bg-slate-50">
+                <option value="Efectivo" ${entry.paymentMethod === 'Efectivo' ? 'selected' : ''}>Efectivo</option>
+                <option value="Nequi" ${entry.paymentMethod === 'Nequi' ? 'selected' : ''}>Nequi</option>
+            </select>
+        </div>`;
+    const res = await showCustomDialog({
+        title: isIncome ? 'Editar Ingreso de Dinero' : 'Editar Abono',
+        tone: 'amber',
+        badgeText: 'CORREGIR ABONO',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Guardar Cambios',
+        onConfirm: (setError) => {
+            const amount = parseNumericInput(document.getElementById('cd-eab-amount')?.value);
+            if (isNaN(amount) || amount <= 0) { setError('Ingresa un valor mayor a $0.'); return false; }
+            if (maxAmount !== null && amount > maxAmount + 1e-9) { setError(`No puede superar $${maxAmount.toLocaleString('es-CO')}.`); return false; }
+            return { amount, method: document.getElementById('cd-eab-method')?.value || 'Efectivo' };
+        }
+    });
+    if (!res) return;
+
+    if (debt) {
+        debt.paidAmount = Math.min(debt.totalAmount, Math.max(0, debt.paidAmount - entry.total + res.amount));
+        debt.status = debt.paidAmount >= debt.totalAmount ? 'pagado' : 'pendiente';
+        entry.debtId = entry.debtId || debt.id;
+    }
+    entry.total = res.amount;
+    if (entry.items && entry.items[0]) entry.items[0].price = res.amount;
+    entry.paymentMethod = res.method;
+    entry.edited = true;
+    entry.editedAt = new Date().toLocaleString('es-CO');
+    saveData();
+    refreshMoneyViews();
+    renderHoy();
+    showToast('Abono corregido');
+}
+
+// ===================== v17: RECIBIR DINERO (baja la deuda) =====================
+async function openReceiveMoneyModal() {
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const pendingOf = (cid) => state.clientDebts
+        .filter(d => String(d.clientId) === String(cid) && d.status === 'pendiente' && d.totalAmount - d.paidAmount > 0)
+        .sort((a, b) => a.id - b.id);
+    const owed = (cid) => pendingOf(cid).reduce((a, d) => a + (d.totalAmount - d.paidAmount), 0);
+
+    const clients = [...state.clients].sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+    const optionsHtml = `<option value="">— Ingreso sin cliente (otro ingreso) —</option>`
+        + clients.map(c => { const o = owed(c.id); return `<option value="${esc(c.id)}">${esc(c.name)}${o > 0 ? ' · debe ' + money(o) : ''}</option>`; }).join('');
+
+    const fieldsHtml = `
+        <div>
+            <label for="cd-rm-client" class="block text-xs font-black text-slate-700 uppercase mb-1">¿De quién llegó el dinero?</label>
+            <select id="cd-rm-client" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-base font-bold bg-slate-50">${optionsHtml}</select>
+        </div>
+        <div>
+            <label for="cd-rm-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor recibido ($)</label>
+            <input id="cd-rm-amount" type="number" min="1" step="any" placeholder="Ej: 1000000" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+            <div>
+                <label for="cd-rm-method" class="block text-xs font-black text-slate-700 uppercase mb-1">Método</label>
+                <select id="cd-rm-method" class="w-full px-3 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-base font-bold bg-slate-50">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Nequi">Nequi</option>
+                </select>
+            </div>
+            <div>
+                <label for="cd-rm-note" class="block text-xs font-black text-slate-700 uppercase mb-1">Nota (opcional)</label>
+                <input id="cd-rm-note" type="text" maxlength="80" placeholder="Ej: Consignación" class="w-full px-3 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-base font-semibold bg-slate-50">
+            </div>
+        </div>
+        <div id="cd-rm-info" class="bg-slate-900 text-white rounded-2xl p-4 text-sm font-semibold space-y-1"></div>`;
+
+    const res = await showCustomDialog({
+        title: 'Recibir Dinero',
+        tone: 'amber',
+        badgeText: 'INGRESO A CAJA',
+        fieldsHtml,
+        showCancel: true,
+        confirmText: 'Registrar Ingreso',
+        onRender: () => {
+            const info = document.getElementById('cd-rm-info');
+            const refresh = () => {
+                const cid = document.getElementById('cd-rm-client')?.value;
+                const amt = parseNumericInput(document.getElementById('cd-rm-amount')?.value) || 0;
+                if (!info) return;
+                if (!cid) { info.innerHTML = 'Se suma a la caja como ingreso. No toca ninguna deuda.'; return; }
+                const o = owed(cid);
+                if (o <= 0) { info.innerHTML = 'Este cliente no debe nada. El valor se registra como ingreso a su nombre.'; return; }
+                const aplica = Math.min(amt, o);
+                info.innerHTML = `<div class="flex justify-between"><span>Debe ahora</span><b>${money(o)}</b></div>`
+                    + `<div class="flex justify-between text-emerald-300"><span>Se abona a deudas</span><b>${money(aplica)}</b></div>`
+                    + `<div class="flex justify-between text-amber-300"><span>Quedaría debiendo</span><b>${money(o - aplica)}</b></div>`
+                    + (amt > o ? `<div class="flex justify-between text-sky-300"><span>Sobrante (ingreso)</span><b>${money(amt - o)}</b></div>` : '');
+            };
+            ['cd-rm-client', 'cd-rm-amount'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.addEventListener('input', refresh); el.addEventListener('change', refresh); }
+            });
+            refresh();
+            const sel = document.getElementById('cd-rm-client');
+            if (sel) sel.focus();
+        },
+        onConfirm: (setError) => {
+            const amount = parseNumericInput(document.getElementById('cd-rm-amount')?.value);
+            if (isNaN(amount) || amount <= 0) { setError('Ingresa un valor mayor a $0.'); return false; }
+            return {
+                clientId: document.getElementById('cd-rm-client')?.value || '',
+                amount,
+                method: document.getElementById('cd-rm-method')?.value || 'Efectivo',
+                note: (document.getElementById('cd-rm-note')?.value || '').trim()
+            };
+        }
+    });
+    if (!res) return;
+
+    const client = res.clientId ? state.clients.find(c => String(c.id) === String(res.clientId)) : null;
+    const incomeId = Date.now();
+    const hoyISO = getLocalDateString();
+    const nowStr = new Date().toLocaleString('es-CO');
+    let left = res.amount, applied = 0, n = 0;
+
+    if (client) {
+        for (const debt of pendingOf(client.id)) {
+            if (left <= 0) break;
+            const saldo = debt.totalAmount - debt.paidAmount;
+            const aplica = Math.min(left, saldo);
+            if (aplica <= 0) continue;
+            debt.paidAmount = Math.min(debt.totalAmount, debt.paidAmount + aplica);
+            if (debt.paidAmount >= debt.totalAmount) debt.status = 'pagado';
+            left -= aplica; applied += aplica;
+            n++;
+            state.salesHistory.unshift({
+                ...sellerTag(),
+                id: incomeId + n,
+                debtId: debt.id,
+                incomeId,
+                date: nowStr,
+                rawDate: hoyISO,
+                clientName: client.name,
+                paymentMethod: res.method,
+                items: [{ name: `Abono a Factura (${debt.date} - ${debt.concept})`, saleType: 'unidad', units: 1, price: aplica }],
+                total: aplica,
+                isAbono: true,
+                note: res.note || ''
+            });
+        }
+    }
+    if (left > 0) {
+        state.salesHistory.unshift({
+            ...sellerTag(),
+            id: incomeId,
+            incomeId,
+            date: nowStr,
+            rawDate: hoyISO,
+            clientName: client ? client.name : 'Ingreso externo',
+            paymentMethod: res.method,
+            items: [{ name: `Ingreso de dinero${res.note ? ': ' + res.note : ''}`, saleType: 'unidad', units: 1, price: left }],
+            total: left,
+            isAbono: true,
+            isIncome: true,
+            note: res.note || ''
+        });
+    }
+
+    saveData();
+    refreshMoneyViews();
+    renderHoy();
+    showToast(applied > 0
+        ? `Ingreso de $${res.amount.toLocaleString('es-CO')} registrado. La deuda bajó $${applied.toLocaleString('es-CO')}`
+        : `Ingreso de $${res.amount.toLocaleString('es-CO')} registrado`);
+}
+
+// ===================== v17: CIERRE DE VENTAS DEL DÍA (tirilla) =====================
+let lastDayCut = null;
+
+function buildDayCut(day) {
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const timeOf = (raw) => {
+        const part = String(raw || '').split(',')[1];
+        return part ? part.trim().replace(/(\d{1,2}:\d{2}):\d{2}/, '$1') : '';
+    };
+    const sales = state.salesHistory.filter(s => toISODate(s.rawDate || s.date) === day).slice().reverse();
+    let vendido = 0, nVentas = 0, efectivo = 0, nequi = 0, abonos = 0, fiado = 0;
+    const rows = sales.map(s => {
+        if (s.total > 0) { if (s.paymentMethod === 'Nequi') nequi += s.total; else efectivo += s.total; }
+        if (s.isAbono) {
+            abonos += s.total > 0 ? s.total : 0;
+            return { abono: true, time: timeOf(s.date), client: s.clientName, lines: [s.isIncome ? (s.items[0].name) : 'Abono a deuda'],
+                     value: s.total, method: s.paymentMethod, fiado: 0, paid: s.total };
+        }
+        const valor = (s.totalVentaOriginal != null) ? s.totalVentaOriginal : ((s.total || 0) + (s.fiado || 0));
+        nVentas++; vendido += valor; fiado += s.fiado || 0;
+        return { abono: false, time: timeOf(s.date), client: s.clientName, seller: s.sellerName || '',
+                 lines: (s.items || []).map(describeItem), value: valor, method: s.paymentMethod, fiado: s.fiado || 0, paid: s.total || 0 };
+    });
+    const [y, m, d] = day.split('-').map(Number);
+    const long = new Date(y, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return { company: (state.companyName || BRAND.defaultCompany).toUpperCase(), day, long, rows, vendido, nVentas, efectivo, nequi, abonos, fiado, money };
+}
+
+function openDayCutModal() {
+    const dateInput = document.getElementById('hist-date');
+    const day = (dateInput && dateInput.value) || getLocalDateString();
+    const cut = buildDayCut(day);
+    lastDayCut = cut;
+    const money = cut.money;
+    const area = document.getElementById('daycut-printable-area');
+    if (!area) return;
+
+    const rowsHtml = cut.rows.length === 0
+        ? '<p class="text-center text-slate-500 py-3">No hay ventas en este día.</p>'
+        : cut.rows.map(r => {
+            const status = r.abono ? `Ingreso ${esc(r.method)}`
+                : (r.fiado > 0 ? `FIADO ${money(r.fiado)}${r.paid > 0 ? ` · pagó ${money(r.paid)}` : ''}` : `PAGÓ ${esc(r.method)}`);
+            return `<div class="daycut-sale">
+                <div class="flex justify-between gap-2 font-bold"><span>${esc(r.time)} ${esc(r.client)}</span><span>${money(r.value)}</span></div>
+                <div class="text-[11px]">${r.lines.map(esc).join(' | ')}</div>
+                <div class="text-[11px] font-bold">${status}${r.seller ? ' · Vendió: ' + esc(r.seller) : ''}</div>
+            </div>`;
+        }).join('');
+
+    area.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-400 pb-3">
+            <h4 class="font-black text-base uppercase">${esc(cut.company)}</h4>
+            <p class="text-[11px] font-bold">CIERRE DE VENTAS</p>
+            <p class="text-[11px] capitalize">${esc(cut.long)}</p>
+        </div>
+        <div>${rowsHtml}</div>
+        <div class="border-t border-dashed border-slate-400 pt-2 space-y-1">
+            <div class="flex justify-between"><span>Ventas (${cut.nVentas}):</span><b>${money(cut.vendido)}</b></div>
+            <div class="flex justify-between"><span>Cobrado efectivo:</span><b>${money(cut.efectivo)}</b></div>
+            <div class="flex justify-between"><span>Cobrado Nequi:</span><b>${money(cut.nequi)}</b></div>
+            <div class="flex justify-between"><span>Incluye abonos/ingresos:</span><b>${money(cut.abonos)}</b></div>
+            <div class="flex justify-between font-black text-sm pt-1"><span>QUEDÓ FIADO:</span><b>${money(cut.fiado)}</b></div>
+        </div>
+        <div class="text-center border-t border-dashed border-slate-400 pt-2 text-[11px]"><p>Fin del cierre</p></div>`;
+
+    const modal = document.getElementById('modal-daycut');
+    rememberFocus();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDayCutModal() {
+    const modal = document.getElementById('modal-daycut');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    restoreFocus();
+}
+
+let dayCutPrintBound = false;
+function triggerDayCutPrint() {
+    if (!lastDayCut) return;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+        const w = getTicketWidth() === '80' ? 48 : 32;
+        const line = '-'.repeat(w);
+        const c = lastDayCut, money = c.money;
+        const two = (l, r) => { l = String(l); r = String(r); const sp = Math.max(1, w - l.length - r.length); return l + ' '.repeat(sp) + r; };
+        let t = `${c.company}\nCIERRE DE VENTAS\n${c.long}\n${line}\n`;
+        if (c.rows.length === 0) t += 'No hay ventas en este dia.\n';
+        c.rows.forEach(r => {
+            const status = r.abono ? `Ingreso ${r.method}` : (r.fiado > 0 ? `FIADO ${money(r.fiado)}${r.paid > 0 ? ` (pago ${money(r.paid)})` : ''}` : `PAGO ${r.method}`);
+            t += two(`${r.time} ${r.client}`.slice(0, w - 10), money(r.value)) + '\n';
+            r.lines.forEach(l => { t += `  ${l}\n`; });
+            t += `  ${status}\n`;
+        });
+        t += `${line}\n`;
+        t += two(`Ventas (${c.nVentas}):`, money(c.vendido)) + '\n';
+        t += two('Efectivo:', money(c.efectivo)) + '\n';
+        t += two('Nequi:', money(c.nequi)) + '\n';
+        t += two('Abonos/ingresos:', money(c.abonos)) + '\n';
+        t += two('QUEDO FIADO:', money(c.fiado)) + '\n';
+        t += `${line}\n  Fin del cierre\n\n\n\n`;
+        const clean = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        window.location.href = 'rawbt:' + encodeURIComponent(clean);
+        return;
+    }
+    if (!dayCutPrintBound) {
+        dayCutPrintBound = true;
+        window.addEventListener('afterprint', () => document.body.classList.remove('print-daycut'));
+    }
+    document.body.classList.add('print-daycut');
+    window.print();
+}
+
+// ===================== v17: GASTOS AGRUPADOS POR DÍA =====================
+function setExpensesFilterToday() {
+    const el = document.getElementById('exp-filter-date');
+    if (el) el.value = getLocalDateString();
+    renderExpensesTable();
+}
+
+function clearExpensesFilter() {
+    const el = document.getElementById('exp-filter-date');
+    if (el) el.value = '';
+    renderExpensesTable();
 }
 
 // ===================== HISTORIAL CON FILTRO POR FECHA =====================

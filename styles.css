@@ -1,811 +1,1258 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap');
-
-*, *::before, *::after {
-    box-sizing: border-box;
-    border-style: solid;
-    border-width: 0;
-    border-color: #e2e8f0;
-}
-
-:root {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
-body {
-    margin: 0;
-    background-color: #eef2f6;
-    color: #1e293b;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.5;
-}
-
-code, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
-}
-
-/* Visibilidad y Display */
-.hidden { display: none !important; }
-.block { display: block; }
-.inline-block { display: inline-block; }
-.inline-flex { display: inline-flex; }
-.flex { display: flex; }
-.grid { display: grid; }
-
-/* Flex & Alineación */
-.flex-1 { flex: 1 1 0%; }
-.flex-col { flex-direction: column; }
-.flex-wrap { flex-wrap: wrap; }
-.items-center { align-items: center; }
-.items-start { align-items: flex-start; }
-.items-end { align-items: flex-end; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.justify-end { justify-content: flex-end; }
-
-/* Espaciados */
-.gap-1 { gap: 0.25rem; }
-.gap-1\.5 { gap: 0.375rem; }
-.gap-2 { gap: 0.5rem; }
-.gap-3 { gap: 0.75rem; }
-.gap-4 { gap: 1rem; }
-.gap-6 { gap: 1.5rem; }
-
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-x-3 > * + * { margin-left: 0.75rem; }
-
-.space-y-0\.5 > * + * { margin-top: 0.125rem; }
-.space-y-1 > * + * { margin-top: 0.25rem; }
-.space-y-1\.5 > * + * { margin-top: 0.375rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-3 > * + * { margin-top: 0.75rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.space-y-6 > * + * { margin-top: 1.5rem; }
-
-/* Grillas Responsivas */
-.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-@media (min-width: 640px) {
-    .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (min-width: 768px) {
-    .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .md\:p-6 { padding: 1.5rem; }
-}
-
-@media (min-width: 1024px) {
-    .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .lg\:col-span-2 { grid-column: span 2 / span 2; }
-}
-
-/* Dimensiones */
-.w-full { width: 100%; }
-.w-1\/3 { width: 33.333333%; }
-.w-3\.5 { width: 0.875rem; }
-.w-4 { width: 1rem; }
-.w-5 { width: 1.25rem; }
-.w-6 { width: 1.5rem; }
-.w-10 { width: 2.5rem; }
-.w-20 { width: 5rem; }
-
-.h-2 { height: 0.5rem; }
-.h-3\.5 { height: 0.875rem; }
-.h-4 { height: 1rem; }
-.h-5 { height: 1.25rem; }
-.h-6 { height: 1.5rem; }
-.h-10 { height: 2.5rem; }
-.h-20 { height: 5rem; }
-.h-full { height: 100%; }
-
-.min-h-screen { min-height: 100vh; }
-.max-h-40 { max-height: 10rem; }
-.max-h-48 { max-height: 12rem; }
-.max-h-60 { max-height: 15rem; }
-.max-w-sm { max-width: 24rem; }
-.max-w-md { max-width: 28rem; }
-.max-w-7xl { max-width: 80rem; }
-.mx-auto { margin-left: auto; margin-right: auto; }
-
-/* Márgenes y Rellenos */
-.mt-1 { margin-top: 0.25rem; }
-.mt-2 { margin-top: 0.5rem; }
-.mt-4 { margin-top: 1rem; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-3 { margin-bottom: 0.75rem; }
-.mb-4 { margin-bottom: 1rem; }
-.mb-6 { margin-bottom: 1.5rem; }
-.mb-8 { margin-bottom: 2rem; }
-
-.p-1 { padding: 0.25rem; }
-.p-2 { padding: 0.5rem; }
-.p-2\.5 { padding: 0.625rem; }
-.p-3 { padding: 0.75rem; }
-.p-4 { padding: 1rem; }
-.p-5 { padding: 1.25rem; }
-.p-6 { padding: 1.5rem; }
-.p-8 { padding: 2rem; }
-
-.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
-.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
-.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-.py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
-.pb-2 { padding-bottom: 0.5rem; }
-.pb-3 { padding-bottom: 0.75rem; }
-.pb-4 { padding-bottom: 1rem; }
-.pt-1 { padding-top: 0.25rem; }
-.pt-2 { padding-top: 0.5rem; }
-.pt-3 { padding-top: 0.75rem; }
-.pt-4 { padding-top: 1rem; }
-.pl-10 { padding-left: 2.5rem; }
-.pr-1 { padding-right: 0.25rem; }
-.pr-4 { padding-right: 1rem; }
-
-/* Posicionamiento y Desbordamiento */
-.relative { position: relative; }
-.absolute { position: absolute; }
-.sticky { position: sticky; }
-.fixed { position: fixed; }
-.inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
-.top-0 { top: 0; }
-.top-3 { top: 0.75rem; }
-.left-3 { left: 0.75rem; }
-.z-10 { z-index: 10; }
-.z-40 { z-index: 40; }
-.z-50 { z-index: 50; }
-.overflow-hidden { overflow: hidden; }
-.overflow-x-auto { overflow-x: auto; }
-.overflow-y-auto { overflow-y: auto; }
-.whitespace-nowrap { white-space: nowrap; }
-.cursor-not-allowed { cursor: not-allowed; }
-
-/* Bordes y Redondeos */
-.rounded-md { border-radius: 0.375rem; }
-.rounded-lg { border-radius: 0.5rem; }
-.rounded-xl { border-radius: 0.75rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.rounded-full { border-radius: 9999px; }
-.rounded-t-lg { border-top-left-radius: 0.5rem; border-top-right-radius: 0.5rem; }
-
-.border { border-width: 1px; }
-.border-t { border-top-width: 1px; }
-.border-b { border-bottom-width: 1px; }
-.border-b-2 { border-bottom-width: 2px; }
-.border-dashed { border-style: dashed; }
-
-.border-slate-100 { border-color: #f1f5f9; }
-.border-slate-200 { border-color: #e2e8f0; }
-.border-slate-300 { border-color: #cbd5e1; }
-.border-slate-700 { border-color: #334155; }
-.border-slate-800 { border-color: #1e293b; }
-.border-emerald-100 { border-color: #d1fae5; }
-.border-emerald-200 { border-color: #a7f3d0; }
-.border-emerald-300 { border-color: #6ee7b7; }
-.border-emerald-600 { border-color: #059669; }
-.border-sky-200 { border-color: #bae6fd; }
-.border-amber-200 { border-color: #fde68a; }
-.border-amber-300 { border-color: #fcd34d; }
-.border-red-100 { border-color: #fee2e2; }
-.border-red-200 { border-color: #fecaca; }
-.border-black { border-color: #000000; }
-
-/* Fondos y Sombras */
-#auth-screen {
-    background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #0f172a 100%);
-}
-
-.bg-white { background-color: #ffffff; }
-.bg-slate-50 { background-color: #f8fafc; }
-.bg-slate-100 { background-color: #f1f5f9; }
-.bg-slate-200 { background-color: #e2e8f0; }
-.bg-slate-800 { background-color: #1e293b; }
-.bg-slate-900 { background-color: #0f172a; }
-.bg-slate-900\/60 { background-color: rgba(15, 23, 42, 0.6); }
-.bg-slate-900\/70 { background-color: rgba(15, 23, 42, 0.7); }
-
-.bg-emerald-50 { background-color: #ecfdf5; }
-.bg-emerald-50\/50 { background-color: rgba(236, 253, 245, 0.5); }
-.bg-emerald-100 { background-color: #d1fae5; }
-.bg-emerald-500 { background-color: #10b981; }
-.bg-emerald-600 { background-color: #059669; }
-.bg-emerald-700 { background-color: #047857; }
-
-.bg-sky-50 { background-color: #f0f9ff; }
-.bg-sky-100 { background-color: #e0f2fe; }
-.bg-sky-600 { background-color: #0284c7; }
-
-.bg-amber-50 { background-color: #fffbeb; }
-.bg-amber-100 { background-color: #fef3c7; }
-.bg-amber-600 { background-color: #d97706; }
-
-.bg-red-50 { background-color: #fef2f2; }
-.bg-red-100 { background-color: #fee2e2; }
-.bg-red-500 { background-color: #ef4444; }
-.bg-red-600 { background-color: #dc2626; }
-
-.shadow-sm { box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06); }
-.shadow-md { box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.12); }
-.shadow-lg { box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.16); }
-.shadow-2xl { box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25); }
-.shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06); }
-
-/* Tipografía y Colores de Texto */
-.text-left { text-align: left; }
-.text-center { text-align: center; }
-.text-right { text-align: right; }
-.uppercase { text-transform: uppercase; }
-.tracking-wider { letter-spacing: 0.05em; }
-.tracking-tight { letter-spacing: -0.025em; }
-.leading-tight { line-height: 1.25; }
-
-.text-\[10px\] { font-size: 10px; }
-.text-\[11px\] { font-size: 11px; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-base { font-size: 1rem; line-height: 1.5rem; }
-.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
-.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-.text-2xl { font-size: 1.5rem; line-height: 2rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-
-.font-normal { font-weight: 400; }
-.font-medium { font-weight: 500; }
-.font-semibold { font-weight: 600; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.font-black { font-weight: 900; }
-
-.text-white { color: #ffffff; }
-.text-black { color: #000000; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-500 { color: #64748b; }
-.text-slate-600 { color: #475569; }
-.text-slate-700 { color: #334155; }
-.text-slate-800 { color: #1e293b; }
-.text-slate-900 { color: #0f172a; }
-.text-slate-950 { color: #020617; }
-
-.text-emerald-300 { color: #6ee7b7; }
-.text-emerald-400 { color: #34d399; }
-.text-emerald-600 { color: #059669; }
-.text-emerald-700 { color: #047857; }
-.text-emerald-800 { color: #065f46; }
-.text-emerald-900 { color: #064e3b; }
-.text-emerald-950 { color: #022c22; }
-
-.text-sky-600 { color: #0284c7; }
-.text-sky-700 { color: #0369a1; }
-.text-sky-800 { color: #075985; }
-.text-sky-900 { color: #0c4a6e; }
-
-.text-amber-600 { color: #d97706; }
-.text-amber-700 { color: #b45309; }
-.text-amber-800 { color: #92400e; }
-.text-amber-900 { color: #78350f; }
-.text-amber-950 { color: #451a03; }
-
-.text-red-500 { color: #ef4444; }
-.text-red-600 { color: #dc2626; }
-.text-red-700 { color: #b91c1c; }
-.text-red-900 { color: #7f1d1d; }
-
-/* Tarjetas dinámicas del catálogo POS */
-#product-grid > div {
-    background-color: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 1rem;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 0.75rem;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-
-#product-grid > div:hover {
-    transform: translateY(-2px);
-    border-color: #6ee7b7;
-    box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.15);
-}
-
-#product-grid button {
-    width: 100%;
-    background-color: #059669;
-    color: #ffffff;
-    font-weight: 700;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
-    font-size: 0.875rem;
-}
-
-#product-grid button:hover {
-    background-color: #047857;
-}
-
-/* Formularios y Tablas */
-input, select, textarea, button {
-    font-family: inherit;
-}
-
-button {
-    cursor: pointer;
-    transition: transform 0.15s ease, background-color 0.18s ease, color 0.18s ease;
-}
-
-button:active {
-    transform: scale(0.98);
-}
-
-.hover\:bg-emerald-700:hover { background-color: #047857; }
-.hover\:bg-emerald-400:hover { background-color: #34d399; }
-.hover\:bg-emerald-200:hover { background-color: #a7f3d0; }
-.hover\:bg-sky-700:hover { background-color: #0369a1; }
-.hover\:bg-amber-700:hover { background-color: #b45309; }
-.hover\:bg-amber-200:hover { background-color: #fde68a; }
-.hover\:bg-red-700:hover { background-color: #b91c1c; }
-.hover\:bg-red-100:hover { background-color: #fee2e2; }
-.hover\:bg-slate-100:hover { background-color: #f1f5f9; }
-.hover\:bg-slate-200:hover { background-color: #e2e8f0; }
-
-input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
-    border-color: #059669 !important;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
-    outline: none !important;
-}
-
-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-table th, table td {
-    padding: 0.65rem 1rem;
-    border-bottom: 1px solid #f1f5f9;
-}
-
-table tbody tr:hover {
-    background-color: #f8fafc;
-}
-
-/* Botón de devolución en las tarjetas del POS */
-#product-grid button.btn-return {
-    background-color: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fcd34d;
-    margin-top: 0.5rem;
-}
-
-#product-grid button.btn-return:hover {
-    background-color: #fef3c7;
-}
-
-/* =====================================================================
-   v11 — Mejoras de experiencia (móvil, accesibilidad, componentes nuevos)
-   ===================================================================== */
-:root { --ticket-w: 58mm; }
-
-/* Foco visible para quien navega con teclado */
-button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
-    outline: 3px solid #34d399; outline-offset: 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
-
-/* Textos mínimos legibles */
-body .text-\[10px\], body .text-\[11px\] { font-size: 12px; line-height: 1.25; }
-
-/* Pantallas táctiles: objetivos de 44px y sin zoom automático en inputs */
-@media (pointer: coarse) {
-    button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), summary { min-height: 44px; }
-    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
-    table button { min-width: 44px; }
-}
-
-/* ---------- Estado de conexión ---------- */
-.sync-pill { display: inline-flex; align-items: center; gap: .4rem; font-size: 12px; font-weight: 700; padding: .35rem .65rem; border-radius: 9999px; border: 1px solid transparent; white-space: nowrap; }
-.sync-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: currentColor; }
-.sync-ok { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
-.sync-pending { background: #78350f; color: #fde68a; border-color: #92400e; }
-.sync-off { background: #7f1d1d; color: #fecaca; border-color: #991b1b; }
-
-/* ---------- Navegación inferior (celular) ---------- */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; background: #ffffff; border-top: 1px solid #d1fae5; box-shadow: 0 -6px 18px -8px rgba(15,23,42,.18); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.bn-btn { flex: 1 1 0; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; color: #64748b; background: transparent; }
-.bn-btn svg { width: 22px; height: 22px; }
-.bn-btn.active { color: #047857; background: #ecfdf5; box-shadow: inset 0 3px 0 #059669; }
-@media (min-width: 768px) { .bottom-nav, .cart-bar, .more-sheet { display: none !important; } }
-@media (max-width: 767px) {
-    #main-nav-modules { display: none !important; }
-    body.has-bottom-nav { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-    #main-app > header { position: static !important; }
-    .sync-pill { font-size: 11px; padding: .3rem .55rem; }
-}
-.more-sheet { position: fixed; inset: 0; z-index: 45; background: rgba(2,6,23,.6); display: flex; align-items: flex-end; }
-.more-sheet-card { width: 100%; background: #fff; border-radius: 1.25rem 1.25rem 0 0; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px)); }
-.more-item { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .85rem .75rem; border-radius: .75rem; font-size: 1rem; font-weight: 700; color: #064e3b; text-align: left; background: transparent; }
-.more-item:hover, .more-item:focus-visible { background: #ecfdf5; }
-.more-item svg { width: 22px; height: 22px; color: #059669; }
-
-/* ---------- Barra fija del total en el POS ---------- */
-.cart-bar { position: fixed; left: .75rem; right: .75rem; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 39; display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #022c22; color: #fff; border-radius: 1rem; padding: .6rem .6rem .6rem 1rem; box-shadow: 0 12px 24px -6px rgba(2,44,34,.5); }
-.cart-bar strong { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.15rem; }
-.cart-bar button { background: #10b981; color: #022c22; font-weight: 800; border-radius: .75rem; padding: .6rem 1.1rem; }
-
-/* ---------- Avisos pequeños (toasts) y banner de actualización ---------- */
-#toast-root { position: fixed; left: 0; right: 0; top: calc(.75rem + env(safe-area-inset-top, 0px)); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: .5rem; pointer-events: none; padding: 0 .75rem; }
-.toast { pointer-events: auto; max-width: 28rem; width: 100%; display: flex; align-items: center; gap: .6rem; padding: .75rem 1rem; border-radius: .9rem; font-size: .9rem; font-weight: 700; color: #fff; background: #047857; box-shadow: 0 12px 24px -6px rgba(15,23,42,.35); animation: toast-in .2s ease-out; }
-.toast.toast-amber { background: #b45309; }
-.toast.toast-red { background: #b91c1c; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-.update-banner { position: fixed; left: .75rem; right: .75rem; top: calc(.75rem + env(safe-area-inset-top, 0px)); z-index: 70; max-width: 32rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #0f172a; color: #fff; border-radius: 1rem; padding: .75rem .75rem .75rem 1rem; font-weight: 700; font-size: .9rem; box-shadow: 0 16px 32px -8px rgba(15,23,42,.5); }
-.update-banner button { background: #10b981; color: #022c22; font-weight: 800; border-radius: .7rem; padding: .5rem 1rem; }
-
-/* ---------- Pantalla "Hoy" ---------- */
-.hoy-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 1024px) { .hoy-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.hoy-card { background: #fff; border: 1px solid #d1fae5; border-radius: 1rem; padding: 1rem; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
-.hoy-card .k { font-size: 12px; font-weight: 700; color: #64748b; }
-.hoy-card .v { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.5rem; font-weight: 800; color: #064e3b; margin-top: .25rem; line-height: 1.15; word-break: break-word; }
-.hoy-card .s { font-size: 12px; color: #64748b; margin-top: .25rem; }
-.hoy-card.warn { border-color: #fde68a; } .hoy-card.warn .v { color: #92400e; }
-.hoy-card.milk { border-color: #bae6fd; } .hoy-card.milk .v { color: #075985; }
-.hoy-two { display: grid; gap: 1rem; grid-template-columns: 1fr; }
-@media (min-width: 1024px) { .hoy-two { grid-template-columns: 1fr 1fr; } }
-.cierre-row { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px dashed #e2e8f0; font-size: .9rem; }
-.cierre-row b { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-.cierre-row.total { border-bottom: 0; border-top: 2px solid #064e3b; margin-top: .25rem; padding-top: .75rem; font-weight: 800; font-size: 1.05rem; color: #064e3b; }
-.low-row { display: flex; justify-content: space-between; gap: .75rem; padding: .55rem .75rem; border-radius: .6rem; background: #fffbeb; border: 1px solid #fde68a; font-size: .9rem; font-weight: 600; color: #78350f; }
-
-/* ---------- Buscador, filtros y pago rápido del POS ---------- */
-.pos-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
-.pos-tools input[type="search"] { flex: 1 1 12rem; padding: .6rem .9rem; border: 1px solid #cbd5e1; border-radius: .75rem; font-size: .9rem; background: #f8fafc; }
-.chip { padding: .45rem .9rem; border-radius: 9999px; border: 1px solid #a7f3d0; background: #fff; color: #065f46; font-weight: 700; font-size: .85rem; }
-.chip.active { background: #059669; color: #fff; border-color: #059669; }
-.quickpay { display: flex; flex-wrap: wrap; gap: .4rem; }
-.quickpay button { flex: 1 1 auto; padding: .5rem .75rem; border-radius: .7rem; background: #064e3b; border: 1px solid #047857; color: #d1fae5; font-weight: 700; font-size: .85rem; }
-.quickpay button:hover { background: #065f46; }
-
-/* ---------- Tablas como tarjetas en el celular ---------- */
-@media (max-width: 639px) {
-    table.rc, table.rc tbody { display: block; width: 100%; }
-    table.rc thead { display: none; }
-    table.rc tr { display: block; margin: 0 0 .75rem; padding: .5rem .75rem; border: 1px solid #d1fae5; border-radius: .9rem; background: #fff; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
-    table.rc tbody tr:hover { background: #fff; }
-    table.rc td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .4rem 0; border: 0; text-align: right !important; }
-    table.rc td[data-label]:not([data-label=""])::before { content: attr(data-label); flex: none; font-size: 12px; font-weight: 700; color: #64748b; text-align: left; }
-    table.rc td[colspan] { display: block; text-align: center !important; }
-    table.rc td:last-child:not([data-label]), table.rc td[data-label=""] { justify-content: flex-end; flex-wrap: wrap; }
-}
-
-/* ---------- Gráficas ---------- */
-.chart-box { background: #fff; border: 1px solid #d1fae5; border-radius: 1rem; padding: 1rem; box-shadow: 0 2px 8px -2px rgba(15,23,42,.06); }
-.chart-box h3 { font-weight: 700; color: #022c22; font-size: .9rem; margin: 0 0 .5rem; }
-.chart-box svg { width: 100%; height: auto; display: block; }
-.chart-empty { color: #94a3b8; font-size: .9rem; text-align: center; padding: 1.5rem 0; }
-
-/* ---------- Impresión de tirilla (única regla, ancho configurable) ---------- */
-@media print {
-    html, body { background: #fff !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
-    body > *:not(#modal-receipt) { display: none !important; }
-    #modal-receipt { position: static !important; display: block !important; padding: 0 !important; background: #fff !important; }
-    #modal-receipt > div { width: var(--ticket-w) !important; max-width: none !important; margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; }
-    #receipt-printable-area { width: 100% !important; padding: 2mm !important; font-family: 'JetBrains Mono', 'Courier New', ui-monospace, monospace !important; font-size: 10px !important; line-height: 1.3; background: #fff !important; }
-    #receipt-printable-area, #receipt-printable-area * { color: #000 !important; }
-    #receipt-printable-area .text-base { font-size: 12px !important; }
-    .no-print { display: none !important; }
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    #modal-receipt > div { transform: none !important; }
-}
-
-
-/* =====================================================================
-   v12 — ESTILO VIVO: colores, profundidad y movimiento
-   (solo apariencia; no toca la lógica de la app)
-   ===================================================================== */
-:root {
-    --g1: #10b981; --g2: #059669; --g3: #0d9488; --ink: #022c22;
-    --sun: #f59e0b; --sky: #0ea5e9; --ease: cubic-bezier(.22,.9,.3,1.15);
-}
-
-/* Fondo con color suave */
-body {
-    background:
-        radial-gradient(900px 480px at 8% -8%, rgba(16,185,129,.20), transparent 62%),
-        radial-gradient(800px 460px at 100% 0%, rgba(14,165,233,.16), transparent 60%),
-        radial-gradient(700px 500px at 50% 110%, rgba(245,158,11,.10), transparent 60%),
-        #f3f8f6;
-    background-attachment: fixed;
-}
-
-/* Encabezado */
-#main-app > header { background: linear-gradient(115deg, #022c22 0%, #064e3b 50%, #0f766e 100%); box-shadow: 0 10px 30px -12px rgba(2,44,34,.55); }
-#main-app > header .bg-emerald-700.p-2 { background: linear-gradient(135deg, #34d399, #0d9488); box-shadow: 0 6px 16px -4px rgba(52,211,153,.55); transition: transform .35s var(--ease); }
-#main-app > header .bg-emerald-700.p-2 svg { color: #022c22; }
-#main-app > header .bg-emerald-700.p-2:hover { transform: rotate(-8deg) scale(1.1); }
-#main-app > header button { transition: transform .2s var(--ease), background-color .2s, box-shadow .2s; }
-
-/* Pestañas de módulos */
-#main-nav-modules { background: rgba(255,255,255,.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.mod-btn { border-radius: .75rem .75rem 0 0; transition: background-color .2s, color .2s, transform .2s var(--ease); }
-.mod-btn svg { transition: transform .3s var(--ease); }
-.mod-btn.active { background: linear-gradient(180deg, rgba(16,185,129,.0), rgba(16,185,129,.14)); border-bottom-width: 3px; }
-@media (hover: hover) and (pointer: fine) {
-    .mod-btn:hover { background: rgba(16,185,129,.10); transform: translateY(-2px); }
-    .mod-btn:hover svg { transform: scale(1.25) rotate(-6deg); }
-}
-
-/* Entrada suave al cambiar de sección */
-@keyframes v12-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes v12-pop { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: none; } }
-main > section:not(.hidden) { animation: v12-rise .38s var(--ease) backwards; }
-.hoy-grid > *, #product-grid > div, .hoy-two > * { animation: v12-rise .45s var(--ease) backwards; }
-.hoy-grid > *:nth-child(2), #product-grid > div:nth-child(2) { animation-delay: .05s; }
-.hoy-grid > *:nth-child(3), #product-grid > div:nth-child(3) { animation-delay: .10s; }
-.hoy-grid > *:nth-child(4), #product-grid > div:nth-child(4) { animation-delay: .15s; }
-#product-grid > div:nth-child(n+5) { animation-delay: .2s; }
-#cd-card, #modal-receipt > div, #modal-config > div, .more-sheet-card { animation: v12-pop .28s var(--ease) backwards; }
-
-/* Tarjetas: color de acento arriba + se levantan al pasar el cursor */
-#main-app .bg-white.rounded-2xl, #main-app .bg-white.rounded-3xl {
-    transition: transform .28s var(--ease), box-shadow .28s ease, border-color .28s ease;
-    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.18);
-}
-#main-app .bg-white.rounded-2xl.border-emerald-100, #main-app .bg-white.rounded-2xl.border-emerald-200 { border-top: 4px solid #10b981; }
-#main-app .bg-white.rounded-2xl.border-sky-100, #main-app .bg-white.rounded-2xl.border-sky-200 { border-top: 4px solid #0ea5e9; }
-#main-app .bg-white.rounded-2xl.border-amber-100, #main-app .bg-white.rounded-2xl.border-amber-200 { border-top: 4px solid #f59e0b; }
-#main-app .bg-white.rounded-2xl.border-red-100, #main-app .bg-white.rounded-2xl.border-red-200 { border-top: 4px solid #ef4444; }
-@media (hover: hover) and (pointer: fine) {
-    #main-app .bg-white.rounded-2xl:not(.overflow-hidden):hover { transform: translateY(-4px); box-shadow: 0 18px 36px -14px rgba(5,150,105,.38); }
-    #main-app .bg-white.rounded-2xl.overflow-hidden:hover { box-shadow: 0 16px 34px -16px rgba(5,150,105,.32); }
-}
-
-/* Tarjetas de resumen "Hoy": degradados de color */
-.hoy-card { position: relative; overflow: hidden; border: 0; color: #fff; transition: transform .3s var(--ease), box-shadow .3s ease; box-shadow: 0 14px 26px -14px rgba(15,23,42,.45); }
-.hoy-card::after { content: ""; position: absolute; right: -28px; top: -28px; width: 110px; height: 110px; border-radius: 9999px; background: rgba(255,255,255,.16); transition: transform .5s var(--ease); }
-.hoy-card::before { content: ""; position: absolute; right: 18px; bottom: -34px; width: 70px; height: 70px; border-radius: 9999px; background: rgba(255,255,255,.10); }
-.hoy-card .k, .hoy-card .s { color: rgba(255,255,255,.88); position: relative; z-index: 1; }
-.hoy-card .v { color: #fff; position: relative; z-index: 1; text-shadow: 0 2px 8px rgba(0,0,0,.18); }
-.hoy-card.warn .v, .hoy-card.milk .v { color: #fff; }
-.hoy-card.c-green { background: linear-gradient(135deg, #10b981, #0d9488); }
-.hoy-card.c-indigo { background: linear-gradient(135deg, #6366f1, #3b82f6); }
-.hoy-card.c-amber { background: linear-gradient(135deg, #f59e0b, #ef6c1a); }
-.hoy-card.c-cyan { background: linear-gradient(135deg, #06b6d4, #2563eb); }
-@media (hover: hover) and (pointer: fine) {
-    .hoy-card.c-green:hover { transform: translateY(-7px) scale(1.025) rotate(-.6deg); box-shadow: 0 26px 40px -16px rgba(16,185,129,.75); }
-    .hoy-card.c-indigo:hover { transform: translateY(-7px) scale(1.025) rotate(.6deg); box-shadow: 0 26px 40px -16px rgba(99,102,241,.75); }
-    .hoy-card.c-amber:hover { transform: translateY(-7px) scale(1.025) rotate(-.6deg); box-shadow: 0 26px 40px -16px rgba(245,158,11,.8); }
-    .hoy-card.c-cyan:hover { transform: translateY(-7px) scale(1.025) rotate(.6deg); box-shadow: 0 26px 40px -16px rgba(6,182,212,.75); }
-    .hoy-card:hover::after { transform: scale(1.7); }
-}
-.hoy-two .hoy-card:not([class*="c-"]) { background: #fff; color: #0f172a; border-top: 4px solid #10b981; }
-.hoy-two .hoy-card:not([class*="c-"])::before, .hoy-two .hoy-card:not([class*="c-"])::after { display: none; }
-@media (hover: hover) and (pointer: fine) { .hoy-two .hoy-card:not([class*="c-"]):hover { transform: translateY(-4px); box-shadow: 0 18px 36px -14px rgba(5,150,105,.38); } }
-.low-row { transition: transform .2s var(--ease), box-shadow .2s; }
-.low-row:hover { transform: translateX(4px); box-shadow: 0 6px 14px -8px rgba(245,158,11,.7); }
-
-/* Productos del POS */
-#product-grid > div { background: #fff; border: 1px solid #d1fae5; border-top: 4px solid #10b981; border-radius: 1rem; transition: transform .28s var(--ease), box-shadow .28s ease, border-color .28s ease; }
-@media (hover: hover) and (pointer: fine) {
-    #product-grid > div:hover { transform: translateY(-6px) scale(1.02); border-color: #34d399; box-shadow: 0 22px 36px -16px rgba(5,150,105,.55); }
-}
-
-/* Botones: degradado, elevación y "presión" */
-#main-app button.bg-emerald-600, #main-app button.bg-emerald-700, #auth-screen button.bg-emerald-700, #product-grid button:not(.btn-return) {
-    background-image: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 8px 18px -8px rgba(5,150,105,.7);
-}
-#main-app button.bg-sky-600 { background-image: linear-gradient(135deg, #38bdf8, #0369a1); box-shadow: 0 8px 18px -8px rgba(14,165,233,.7); }
-#main-app button.bg-amber-600 { background-image: linear-gradient(135deg, #fbbf24, #d97706); box-shadow: 0 8px 18px -8px rgba(245,158,11,.7); }
-#main-app button.bg-red-600, #main-app button.bg-red-500 { background-image: linear-gradient(135deg, #f87171, #b91c1c); box-shadow: 0 8px 18px -8px rgba(239,68,68,.65); }
-#main-app button.bg-slate-800, #main-app button.bg-slate-900 { background-image: linear-gradient(135deg, #334155, #0f172a); }
-#main-app button, #auth-screen button, .quickpay button, .chip, .more-item { transition: transform .22s var(--ease), box-shadow .22s ease, filter .2s, background-color .2s, color .2s; }
-@media (hover: hover) and (pointer: fine) {
-    #main-app button:not(:disabled):not(.mod-btn):hover, #auth-screen button:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.07) saturate(1.1); }
-    #main-app button.bg-emerald-600:hover, #main-app button.bg-emerald-700:hover, #product-grid button:not(.btn-return):hover { box-shadow: 0 14px 24px -8px rgba(5,150,105,.85); }
-    .chip:hover { transform: translateY(-2px); box-shadow: 0 8px 14px -8px rgba(5,150,105,.6); }
-    .quickpay button:hover { transform: translateY(-2px) scale(1.04); }
-    .more-item:hover { transform: translateX(4px); }
-}
-#main-app button:not(:disabled):active, #auth-screen button:not(:disabled):active, .bn-btn:active, .more-item:active, .chip:active { transform: scale(.95); filter: brightness(.96); }
-.chip.active { background-image: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 8px 16px -8px rgba(5,150,105,.8); }
-
-/* Tablas: la fila se resalta con una franja de color */
-table tbody tr { transition: background-color .18s ease, box-shadow .18s ease; }
-@media (hover: hover) and (pointer: fine) {
-    table tbody tr:hover { background-color: #ecfdf5; box-shadow: inset 4px 0 0 #10b981; }
-}
-@media (max-width: 639px) { table.rc tbody tr:hover { box-shadow: 0 8px 20px -10px rgba(5,150,105,.4); } }
-
-/* Barra inferior (celular) */
-.bn-btn { transition: color .2s, background-color .2s, transform .2s var(--ease); }
-.bn-btn svg { transition: transform .3s var(--ease); }
-.bn-btn.active { background: linear-gradient(180deg, #d1fae5, #ecfdf5); box-shadow: inset 0 3px 0 #10b981; }
-.bn-btn.active svg { transform: translateY(-2px) scale(1.15); }
-.cart-bar { background: linear-gradient(135deg, #022c22, #0f766e); }
-.cart-bar button { background-image: linear-gradient(135deg, #fbbf24, #f59e0b); color: #422006; }
-
-/* Campos: brillo al enfocar y al pasar el cursor */
-input:not([type="checkbox"]):not([type="radio"]), select, textarea { transition: border-color .2s, box-shadow .2s, background-color .2s; }
-@media (hover: hover) { input:not([type="checkbox"]):not([type="radio"]):not(:focus):hover, select:not(:focus):hover { border-color: #6ee7b7; } }
-
-/* Avisos de conexión con un poco de vida */
-.sync-pill { transition: background-color .3s, color .3s; }
-.sync-ok .sync-dot { animation: v12-pulse 2.2s ease-in-out infinite; }
-@keyframes v12-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(110,231,183,.7); } 50% { box-shadow: 0 0 0 6px rgba(110,231,183,0); } }
-
-/* =====================================================================
-   v13 — PANTALLA DE INGRESO: fondo vivo, tarjeta interactiva
-   ===================================================================== */
-#auth-screen {
-    position: relative; overflow: hidden;
-    background:
-        radial-gradient(1100px 700px at 12% 8%, rgba(13,148,136,.75), transparent 60%),
-        radial-gradient(900px 620px at 92% 92%, rgba(3,105,161,.65), transparent 60%),
-        radial-gradient(600px 400px at 70% 10%, rgba(245,158,11,.14), transparent 60%),
-        linear-gradient(135deg, #022c22 0%, #064e3b 52%, #042f2e 100%);
-}
-#auth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
-.auth-stack { position: relative; z-index: 2; width: 100%; max-width: 28rem; perspective: 1200px; }
-.auth-stack::before {
-    content: ""; position: absolute; inset: -6px; border-radius: 2rem; z-index: -1; opacity: .5; filter: blur(22px); will-change: opacity, transform;
-    background: conic-gradient(from 200deg, #34d399, #0ea5e9, #fbbf24, #34d399); animation: authGlow 5s ease-in-out infinite alternate;
-}
-@keyframes authGlow { from { opacity: .38; transform: scale(.99); } to { opacity: .7; transform: scale(1.025); } }
-
-.auth-card {
-    position: relative; transform-style: preserve-3d;
-    background: rgba(255,255,255,.97) !important;
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: transform .22s ease-out, box-shadow .3s ease;
-    box-shadow: 0 40px 90px -30px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.4);
-    animation: authIn .8s var(--ease) backwards;
-}
-.auth-card::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .3s;
-    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(52,211,153,.22), transparent 55%);
-}
-.auth-card:hover::before { opacity: 1; }
-.auth-card > * { position: relative; z-index: 1; }
-@keyframes authIn { from { opacity: 0; transform: translateY(40px) scale(.94) rotateX(8deg); } to { opacity: 1; transform: none; } }
-@keyframes authUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.auth-card form > *, .auth-tabs { animation: authUp .6s var(--ease) backwards; }
-.auth-tabs { animation-delay: .25s; }
-.auth-card form > *:nth-child(1) { animation-delay: .32s; } .auth-card form > *:nth-child(2) { animation-delay: .38s; }
-.auth-card form > *:nth-child(3) { animation-delay: .44s; } .auth-card form > *:nth-child(4) { animation-delay: .50s; }
-.auth-card form > *:nth-child(5) { animation-delay: .56s; }
-
-/* Cabecera de la tarjeta */
-.auth-card > div:first-child { background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #0f766e 100%) !important; overflow: hidden; }
-.auth-card > div:first-child::after {
-    content: ""; position: absolute; top: 0; bottom: 0; pointer-events: none;
-    left: -60%; width: 50%; transform: skewX(-20deg) translateX(-50%); will-change: transform;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.14), transparent); animation: authGlint 7s ease-in-out infinite;
-}
-@keyframes authGlint { 0%, 55% { transform: skewX(-20deg) translateX(-50%); } 100% { transform: skewX(-20deg) translateX(520%); } }
-.auth-card .w-16.h-16 { position: relative; background: linear-gradient(135deg, rgba(52,211,153,.38), rgba(13,148,136,.28)) !important; animation: authFloat 4.2s ease-in-out infinite; }
-.auth-card .w-16.h-16::after { content: ""; position: absolute; inset: -7px; border-radius: 1.3rem; border: 2px solid rgba(110,231,183,.55); animation: authRing 2.8s ease-out infinite; }
-@keyframes authFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes authRing { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
-#display-company-title {
-    background: linear-gradient(90deg, #ffffff 0%, #a7f3d0 40%, #ffffff 80%); background-size: 220% 100%;
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: authShine 9s linear infinite;
-}
-@keyframes authShine { to { background-position: -220% 0; } }
-
-/* Pestañas con "pastilla" que se desliza */
-@supports selector(:has(a)) {
-    .auth-tabs { position: relative; isolation: isolate; }
-    .auth-tabs::before {
-        content: ""; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
-        border-radius: .6rem; background: #fff; box-shadow: 0 6px 14px -6px rgba(5,150,105,.55); transition: transform .38s var(--ease);
-    }
-    .auth-tabs:has(#tab-register.bg-white)::before { transform: translateX(100%); }
-    .auth-tabs button.bg-white { background: transparent !important; box-shadow: none !important; }
-}
-
-/* Campos con iconos */
-#auth-screen input:not([type="checkbox"]), #auth-screen select { transition: border-color .2s, box-shadow .2s, transform .2s var(--ease), background-color .2s; }
-#auth-screen input:not([type="checkbox"]):focus { transform: translateY(-1px); }
-#auth-screen input#email-input { padding-left: 2.8rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2394a3b8%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2220%22 height=%2216%22 x=%222%22 y=%224%22 rx=%222%22/%3E%3Cpath d=%22m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7%22/%3E%3C/svg%3E") no-repeat 14px center / 18px; }
-#auth-screen input#email-input:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23059669%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2220%22 height=%2216%22 x=%222%22 y=%224%22 rx=%222%22/%3E%3Cpath d=%22m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7%22/%3E%3C/svg%3E"); }
-#auth-screen input#password-input { padding-left: 2.8rem; padding-right: 3rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2394a3b8%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2218%22 height=%2211%22 x=%223%22 y=%2211%22 rx=%222%22 ry=%222%22/%3E%3Cpath d=%22M7 11V7a5 5 0 0 1 10 0v4%22/%3E%3C/svg%3E") no-repeat 14px center / 18px; }
-#auth-screen input#password-input:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23059669%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect width=%2218%22 height=%2211%22 x=%223%22 y=%2211%22 rx=%222%22 ry=%222%22/%3E%3Cpath d=%22M7 11V7a5 5 0 0 1 10 0v4%22/%3E%3C/svg%3E"); }
-#auth-screen input#company-name-input { padding-left: 2.8rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%2394a3b8%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 21h18%22/%3E%3Cpath d=%22M5 21V7l8-4v18%22/%3E%3Cpath d=%22M19 21V11l-6-4%22/%3E%3C/svg%3E") no-repeat 14px center / 18px; }
-#auth-screen input#company-name-input:focus { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23059669%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 21h18%22/%3E%3Cpath d=%22M5 21V7l8-4v18%22/%3E%3Cpath d=%22M19 21V11l-6-4%22/%3E%3C/svg%3E"); }
-.pass-wrap { position: relative; }
-.pass-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; min-height: 0 !important; display: flex; align-items: center; justify-content: center; border-radius: .7rem; color: #64748b; background: transparent; }
-.pass-eye:hover { color: #059669; background: #ecfdf5; }
-.pass-eye .eye-off { display: none; }
-.pass-eye.on .eye-off { display: block; } .pass-eye.on .eye-on { display: none; }
-.pass-eye:active { transform: translateY(-50%) scale(.9); }
-
-/* Botón principal */
-#auth-screen #auth-btn {
-    position: relative; overflow: hidden; background-image: linear-gradient(120deg, #10b981, #0d9488 55%, #0284c7);
-    box-shadow: 0 14px 28px -12px rgba(5,150,105,.8);
-}
-#auth-screen #auth-btn::after { content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 100%; transform: skewX(-20deg) translateX(-150%); pointer-events: none; will-change: transform;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.5), transparent); animation: authSweep 4s ease-in-out infinite; }
-@keyframes authSweep { 0%, 55% { transform: skewX(-20deg) translateX(-150%); } 100% { transform: skewX(-20deg) translateX(420%); } }
-#auth-btn svg { transition: transform .25s var(--ease); }
-#auth-btn:hover svg { transform: translateX(6px); }
-.auth-ripple { position: absolute; border-radius: 9999px; background: rgba(255,255,255,.55); transform: scale(0); animation: authRipple .6s ease-out forwards; pointer-events: none; }
-@keyframes authRipple { to { transform: scale(1); opacity: 0; } }
-
-/* Etiquetas inferiores */
-.auth-features { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.1rem; animation: authUp .7s var(--ease) .7s backwards; }
-.auth-features span { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .8rem; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #d1fae5;
-    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); transition: transform .25s var(--ease), background .25s; }
-@media (hover: hover) { .auth-features span:hover { transform: translateY(-3px); background: rgba(255,255,255,.2); } }
-@media (max-width: 480px) { .auth-stack::before { display: none; } .auth-card { transform: none !important; } }
-
-
-/* =====================================================================
-   v14 — Fondo animado de la app, botón de reportes, interruptor
-   ===================================================================== */
-#app-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
-#main-app { position: relative; z-index: 1; }
-
-.report-fab { position: fixed; right: 20px; bottom: 20px; z-index: 35; display: flex; align-items: center; gap: .5rem; padding: .7rem 1.15rem; border-radius: 9999px;
-    font-weight: 800; font-size: .9rem; color: #fff; background-image: linear-gradient(135deg, #fbbf24, #ea580c); box-shadow: 0 14px 28px -10px rgba(234,88,12,.75);
-    transition: transform .22s var(--ease), box-shadow .22s ease, filter .2s; }
-.report-fab:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 20px 34px -12px rgba(234,88,12,.85); filter: brightness(1.05); }
-.report-fab svg { transition: transform .4s var(--ease); }
-.report-fab:hover svg { transform: rotate(180deg); }
-@media (max-width: 767px) { .report-fab { display: none; } }
-
-.report-wa { display: flex; align-items: center; justify-content: center; padding: .8rem 1rem; border-radius: .75rem; font-weight: 800; font-size: .9rem; color: #04290f;
-    background-image: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 10px 20px -10px rgba(34,197,94,.9); }
-.report-wa:hover { filter: brightness(1.06); transform: translateY(-2px); }
-#modal-report > div { animation: v12-pop .28s var(--ease) backwards; }
-#report-text { resize: vertical; min-height: 7rem; }
-
-input[type="checkbox"].switch { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; border-radius: 9999px; background: #cbd5e1; position: relative; cursor: pointer; transition: background-color .25s; }
-input[type="checkbox"].switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 9999px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .25s var(--ease); }
-input[type="checkbox"].switch:checked { background: #10b981; }
-input[type="checkbox"].switch:checked::after { transform: translateX(20px); }
-input[type="checkbox"].switch:focus-visible { outline: 3px solid #34d399; outline-offset: 2px; }
-
-
-/* =====================================================================
-   v15 — Vendedor de ruta, equipo y cuadre por vendedor
-   ===================================================================== */
-.seller-card { background: #fff; border: 1px solid #d1fae5; border-top: 4px solid #10b981; border-radius: 1rem; padding: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.18); }
-.seller-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-@media (min-width: 640px) { .seller-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.seller-grid > div { background: #f0fdf4; border: 1px solid #d1fae5; border-radius: .75rem; padding: .55rem .7rem; }
-.seller-grid span { display: block; font-size: 11px; font-weight: 700; color: #64748b; }
-.seller-grid b { display: block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.05rem; color: #064e3b; }
-.seller-row { border: 1px solid #d1fae5; border-radius: .9rem; background: #fff; transition: box-shadow .2s, border-color .2s; overflow: hidden; }
-.seller-row[open], .seller-row:hover { border-color: #6ee7b7; box-shadow: 0 10px 20px -14px rgba(5,150,105,.6); }
-.seller-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .75rem .9rem; cursor: pointer; list-style: none; }
-.seller-row summary::-webkit-details-marker { display: none; }
-.seller-name { font-weight: 800; color: #064e3b; }
-.seller-meta { font-size: .8rem; color: #64748b; font-weight: 600; }
-.seller-cash { margin-left: auto; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 800; font-size: .85rem; color: #047857; background: #d1fae5; padding: .25rem .6rem; border-radius: 9999px; }
-.seller-detail { padding: 0 .9rem .9rem; font-size: .85rem; color: #334155; }
-.seller-detail p { margin-top: .5rem; }
-
-.team-alert { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 1px solid #fcd34d; color: #78350f; padding: .75rem 1rem; border-radius: 1rem; font-size: .9rem; font-weight: 600; animation: v12-rise .4s var(--ease) backwards; }
-.team-alert button { flex: none; background: #d97706; color: #fff; font-weight: 800; border-radius: .7rem; padding: .45rem .9rem; }
-.team-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; border: 1px solid #e2e8f0; border-radius: .8rem; background: #f8fafc; }
-.team-btn { font-size: 12px; font-weight: 800; padding: .4rem .7rem; border-radius: .6rem; }
-
-/* Los avisos y confirmaciones siempre quedan por encima de cualquier otra ventana */
-#custom-dialog-modal { z-index: 65; }
-#toast-root { z-index: 80; }
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#065f46">
+    <title>Sistema de Gestión</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="./icon.svg">
+    <link rel="apple-touch-icon" href="./icon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="./styles.css?v=17">
+    <style>
+        .btn-return {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+            transition: all 0.15s ease;
+        }
+        .btn-return:hover:not(:disabled) {
+            background-color: #fde68a;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+    <!-- PANTALLA DE INICIO DE SESIÓN Y REGISTRO -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900">
+        <canvas id="auth-canvas" aria-hidden="true"></canvas>
+        <div class="auth-stack">
+        <div class="auth-card bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-emerald-100">
+            <div class="bg-emerald-950 p-6 text-center text-white">
+                <div class="w-16 h-16 bg-emerald-600/30 border border-emerald-400/40 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+                    <i data-lucide="milk" class="w-9 h-9 text-emerald-300"></i>
+                </div>
+                <h1 id="display-company-title" class="text-2xl font-black tracking-tight">Cargando…</h1>
+                <p id="display-tagline" class="text-emerald-300 text-xs mt-1"></p>
+            </div>
+
+            <div class="p-6">
+                <div class="auth-tabs flex bg-emerald-50 p-1 rounded-xl mb-6 border border-emerald-100">
+                    <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all bg-white text-emerald-800 shadow-sm">
+                        Iniciar Sesión
+                    </button>
+                    <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-sm font-bold rounded-lg transition-all text-emerald-600 hover:text-emerald-900">
+                        Registrarse
+                    </button>
+                </div>
+
+                <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                    <div id="role-selection-field" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tipo de Cuenta</label>
+                        <select id="user-role-input" onchange="handleRegisterRoleChange()" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm font-bold bg-slate-50">
+                            <option value="admin">Dueño / Administrador (Acceso Total)</option>
+                            <option value="conductor">Conductor de Ruta (Solo Acopio de Leche)</option>
+                            <option value="vendedor">Vendedor de Ruta (Solo Ventas)</option>
+                        </select>
+                    </div>
+
+                    <div id="staff-name-field" class="hidden">
+                        <label for="staff-name-input" class="block text-xs font-bold text-slate-700 uppercase mb-1">Tu nombre</label>
+                        <input type="text" id="staff-name-input" placeholder="Ej: Pedro Gómez" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                    </div>
+
+                    <div id="company-name-field" class="hidden">
+                        <label id="company-name-label" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nombre de tu Empresa / Quesera</label>
+                        <input type="text" id="company-name-input" placeholder="Ej: Quesera El Prado" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                        <p id="company-name-hint" class="text-[11px] text-slate-500 mt-1">Cada correo de dueño crea una empresa 100% independiente.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Correo Electrónico</label>
+                        <input type="email" id="email-input" required placeholder="correo@ejemplo.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Contraseña</label>
+                        <div class="pass-wrap">
+                            <input type="password" id="password-input" required oninput="checkPasswordStrength(this.value)" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-emerald-600 focus:outline-none text-sm">
+                            <button type="button" id="toggle-password" class="pass-eye" aria-label="Mostrar contraseña" aria-pressed="false">
+                                <svg class="eye-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10.6 10.6 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.6 3.6M6.6 6.6A17 17 0 0 0 2 12s3.6 8 10 8a10.4 10.4 0 0 0 5.4-1.5"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                            </button>
+                        </div>
+                        <div id="password-strength-container" class="hidden mt-2">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-slate-500">Seguridad:</span>
+                                <span id="strength-label" class="text-red-500 font-bold">Débil</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                                <div id="strength-bar" class="bg-red-500 h-full w-1/4 transition-all duration-300"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="auth-btn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2">
+                        <span>Ingresar al Sistema</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="auth-features" aria-hidden="true">
+            <span>☁️ Datos en la nube</span>
+            <span>📶 Funciona sin señal</span>
+            <span>📱 Celular y computador</span>
+        </div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <canvas id="app-canvas" aria-hidden="true"></canvas>
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        <!-- BARRA SUPERIOR -->
+        <header class="bg-emerald-950 text-white shadow-lg sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-emerald-700 p-2 rounded-xl">
+                        <i data-lucide="milk" class="w-6 h-6 text-emerald-200"></i>
+                    </div>
+                    <div>
+                        <h1 id="app-company-name" class="font-black text-lg leading-tight tracking-tight">Valle Lácteo</h1>
+                        <p id="header-role-badge" class="text-[11px] text-emerald-300 font-medium">Panel de Administración</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <span id="sync-status" class="sync-pill sync-ok" role="status" aria-live="polite"><span class="sync-dot"></span><span id="sync-text">En línea</span></span>
+                    <span id="current-date" class="hidden sm:inline-block text-xs font-mono bg-emerald-900 px-3 py-1.5 rounded-lg text-emerald-200 border border-emerald-800"></span>
+                    <button id="report-btn-top" onclick="openReportModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-amber-300 transition-colors" title="Reportar un problema" aria-label="Reportar un problema">
+                        <i data-lucide="life-buoy" class="w-5 h-5"></i>
+                    </button>
+                    <button id="config-btn-top" onclick="openConfigModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Configuración y Respaldos" aria-label="Configuración y respaldos">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="logout()" class="px-3 py-2 bg-red-900/60 hover:bg-red-800 text-red-100 rounded-xl text-xs font-bold flex items-center space-x-1 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Salir</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- NAVEGACIÓN DE MÓDULOS -->
+            <nav id="main-nav-modules" class="bg-white border-b border-emerald-100 px-2 pt-2 overflow-x-auto">
+                <div class="max-w-7xl mx-auto flex space-x-1 min-w-max">
+                    <button id="mod-btn-hoy" onclick="switchModule('hoy')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Hoy</span>
+                    </button>
+                    <button id="mod-btn-cuentas" onclick="switchModule('cuentas')" class="mod-btn active border-b-2 border-emerald-600 text-emerald-800 font-bold px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap bg-emerald-50/50 rounded-t-lg">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>Cuentas por Cobrar</span>
+                    </button>
+                    <button id="mod-btn-ventas" onclick="switchModule('ventas')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                        <span>Ventas (POS)</span>
+                    </button>
+                    <button id="mod-btn-historial" onclick="switchModule('historial')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        <span>Historial Caja</span>
+                    </button>
+                    <button id="mod-btn-inventario" onclick="switchModule('inventario')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                        <span>Inventario</span>
+                    </button>
+                    <button id="mod-btn-leche" onclick="switchModule('leche')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="droplets" class="w-4 h-4"></i>
+                        <span>Acopio de Leche</span>
+                    </button>
+                    <button id="mod-btn-vehiculos" onclick="switchModule('vehiculos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                        <span>Rendimiento</span>
+                    </button>
+                    <button id="mod-btn-gastos" onclick="switchModule('gastos')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                        <span>Gastos</span>
+                    </button>
+                    <button id="mod-btn-contabilidad" onclick="switchModule('contabilidad')" class="mod-btn text-slate-500 font-medium px-4 py-2 text-sm flex items-center space-x-2 whitespace-nowrap hover:text-emerald-700 transition-colors">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>Balance Mensual</span>
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+            <!-- PANTALLA HOY -->
+            <section id="view-hoy" class="hidden space-y-5">
+                <div id="hoy-team-alert" class="team-alert hidden"></div>
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 id="hoy-title" class="text-xl font-black text-emerald-950 leading-tight">Resumen de hoy</h2>
+                        <p id="hoy-subtitle" class="text-sm text-slate-500"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="hoy-date" class="text-sm font-bold text-emerald-950">Día</label>
+                        <input type="date" id="hoy-date" onchange="renderHoy()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                        <button type="button" onclick="setHoyToday()" class="text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold px-3 py-2 rounded-xl">Hoy</button>
+                    </div>
+                </div>
+
+                <div class="hoy-grid">
+                    <div class="hoy-card c-green"><p class="k">Vendido</p><p id="hoy-vendido" class="v">$0</p><p id="hoy-vendido-sub" class="s"></p></div>
+                    <div class="hoy-card c-indigo"><p class="k">Dinero cobrado</p><p id="hoy-cobrado" class="v">$0</p><p id="hoy-cobrado-sub" class="s"></p></div>
+                    <div class="hoy-card warn c-amber"><p class="k">Cartera por cobrar</p><p id="hoy-cartera" class="v">$0</p><p id="hoy-cartera-sub" class="s"></p></div>
+                    <div class="hoy-card milk c-cyan"><p class="k">Leche recibida</p><p id="hoy-leche" class="v">0 L</p><p id="hoy-leche-sub" class="s"></p></div>
+                </div>
+
+                <div id="hoy-sellers-card" class="hoy-card hidden" style="color:#0f172a">
+                    <h3 class="font-bold text-emerald-950 text-base mb-1">Por vendedor</h3>
+                    <p class="text-xs text-slate-500 mb-3">Qué salió, qué volvió y cuánto debe entregar cada uno en el día seleccionado.</p>
+                    <div id="hoy-sellers" class="space-y-2"></div>
+                </div>
+
+                <div class="hoy-two">
+                    <div class="hoy-card">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-emerald-950 text-base">Cierre de caja</h3>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="shareCierre()" class="text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl">WhatsApp</button>
+                                <button type="button" onclick="copyCierre()" class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 rounded-xl">Copiar</button>
+                            </div>
+                        </div>
+                        <div id="hoy-cierre"></div>
+                    </div>
+                    <div class="hoy-card">
+                        <h3 class="font-bold text-emerald-950 text-base mb-2">Stock bajo</h3>
+                        <div id="hoy-lowstock" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 1: CUENTAS POR COBRAR -->
+            <section id="view-cuentas" class="space-y-6">
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-black text-amber-950">¿Te llegó plata de un cliente?</p>
+                        <p class="text-xs font-semibold text-amber-800">Regístrala aquí y la deuda baja sola (empieza por la factura más vieja).</p>
+                    </div>
+                    <button type="button" onclick="openReceiveMoneyModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-black px-4 py-2.5 rounded-xl text-sm shadow-sm whitespace-nowrap">💰 Recibir dinero</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm">
+                        <p class="text-xs font-bold text-amber-700 uppercase">Total Cartera por Cobrar</p>
+                        <p id="stat-total-deudas" class="text-3xl font-black text-amber-800 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-emerald-700 uppercase">Clientes con Saldo Pendiente</p>
+                        <p id="stat-clients-debtors" class="text-3xl font-black text-emerald-900 font-mono mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Registrar Saldo Anterior / Deuda Histórica -->
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                    <h3 class="font-bold text-emerald-950 text-sm uppercase mb-3">Registrar Saldo Anterior / Deuda Manual</h3>
+                    <form id="past-debt-form" onsubmit="addPastDebt(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <select id="past-debt-client-select" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-slate-50">
+                            <option value="">-- Selecciona cliente --</option>
+                        </select>
+                        <input type="date" id="past-debt-date" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <input type="text" id="past-debt-concept" required placeholder="Concepto (Ej: Saldo semana pasada)" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <input type="number" id="past-debt-amount" required min="1" step="any" placeholder="Valor ($)" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm">
+                            + Agregar Deuda
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Resumen por Cliente -->
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
+                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Resumen de Saldos por Comprador</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4 text-right">Total Fiado</th>
+                                    <th class="py-3 px-4 text-right">Total Abonado</th>
+                                    <th class="py-3 px-4 text-right">Saldo Pendiente</th>
+                                    <th class="py-3 px-4 text-center">Estado</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="client-summary-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Historial Detallado de Facturas -->
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
+                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Detalle de Facturas y Abonos</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4 text-right">Valor</th>
+                                    <th class="py-3 px-4 text-right">Abonado</th>
+                                    <th class="py-3 px-4 text-right">Saldo</th>
+                                    <th class="py-3 px-4 text-center">Estado</th>
+                                    <th class="py-3 px-4 text-right">Opciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="client-detailed-invoices-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 2: POS VENTAS -->
+            <section id="view-ventas" class="hidden space-y-6">
+                <div id="seller-summary" class="seller-card hidden"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Columna Izquierda: Comprador + Productos -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <!-- 1. Seleccionar Comprador -->
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-bold text-emerald-950 text-sm uppercase">1. Seleccionar Comprador</h3>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg">
+                                        + Nuevo
+                                    </button>
+                                    <button type="button" id="client-edit-btn" onclick="editClient()" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2.5 py-1.5 rounded-lg">
+                                        Editar
+                                    </button>
+                                    <button type="button" id="client-delete-btn" onclick="deleteClient()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">
+                                        Eliminar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select id="client-zone-filter" onchange="renderClientSelect()" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-emerald-50/60 text-emerald-900">
+                                    <option value="">Todas las zonas</option>
+                                </select>
+                                <select id="client-select" onchange="onClientSelectChange()" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                                    <option value="">-- Selecciona un comprador registrado --</option>
+                                </select>
+                            </div>
+
+                            <div id="client-debt-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"></div>
+
+                            <!-- Formulario Nuevo / Editar Comprador -->
+                            <div id="new-client-form" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                                <p id="new-client-title" class="text-xs font-black text-emerald-950 uppercase">Agregar Comprador</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="new-client-name" placeholder="Nombre o Tienda" class="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+                                    <input type="tel" id="new-client-phone" placeholder="WhatsApp (Ej: 310...)" class="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+                                    <input type="text" id="new-client-zone" list="client-zones-list" placeholder="Zona (Ej: Ubaté, Bogotá)" class="px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+                                    <datalist id="client-zones-list"></datalist>
+                                </div>
+                                <div id="client-prices-list" class="hidden space-y-1.5 pt-2 border-t border-emerald-200"></div>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" onclick="toggleNewClientForm()" class="text-xs bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-lg">Cancelar</button>
+                                    <button type="button" onclick="saveClient()" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg">Guardar Comprador</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Catálogo de Productos -->
+                        <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                            <h3 class="font-bold text-emerald-950 text-sm uppercase mb-3">2. Seleccionar Productos o Devolución</h3>
+                            <div class="pos-tools">
+                                <input type="search" id="pos-search" oninput="renderProductsPOS()" placeholder="Buscar producto..." aria-label="Buscar producto" autocomplete="off">
+                                <button type="button" class="chip active" data-filter="todos" onclick="setPosFilter('todos')">Todos</button>
+                                <button type="button" class="chip" data-filter="kilos" onclick="setPosFilter('kilos')">Por kilo</button>
+                                <button type="button" class="chip" data-filter="unidad" onclick="setPosFilter('unidad')">Por unidad</button>
+                            </div>
+                            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Columna Derecha: Resumen de Venta y Cobro -->
+                    <div class="lg:col-span-5 space-y-5">
+                        <div id="checkout-card" class="bg-emerald-950 text-white p-5 rounded-2xl shadow-xl space-y-4">
+                            <div class="flex items-center justify-between border-b border-emerald-800 pb-3">
+                                <h3 class="font-black text-sm uppercase tracking-wide text-emerald-300">3. Resumen de Venta</h3>
+                                <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-400"></i>
+                            </div>
+
+                            <div id="cart-items" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                <p class="text-emerald-400/60 text-center text-sm py-6">No has agregado productos.</p>
+                            </div>
+
+                            <div class="border-t border-emerald-800 pt-3 space-y-2">
+                                <div id="cart-breakdown" class="hidden space-y-1 pb-2 mb-2 border-b border-emerald-800/80"></div>
+                                <div class="flex justify-between items-center">
+                                    <span id="cart-total-label" class="text-emerald-200 font-bold text-sm">Total Venta:</span>
+                                    <span id="cart-total" class="text-2xl font-black font-mono text-white">$0</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-emerald-300 uppercase mb-1">Método de Pago</label>
+                                        <select id="payment-method" class="w-full px-3 py-2.5 rounded-xl bg-emerald-900 border border-emerald-700 text-white text-sm font-bold">
+                                            <option value="Efectivo">Efectivo</option>
+                                            <option value="Nequi">Nequi</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-emerald-300 uppercase mb-1">Dinero Recibido ($)</label>
+                                        <input type="number" id="received-amount" oninput="calculateChange()" min="0" step="any" placeholder="0" class="w-full px-3 py-2.5 rounded-xl bg-emerald-900 border border-emerald-700 text-white text-sm font-mono font-bold">
+                                    </div>
+                                </div>
+
+                                <div class="quickpay" role="group" aria-label="Pago rápido">
+                                    <button type="button" onclick="quickPay('exact')">Exacto</button>
+                                    <button type="button" onclick="quickPay(20000)">$20.000</button>
+                                    <button type="button" onclick="quickPay(50000)">$50.000</button>
+                                    <button type="button" onclick="quickPay(100000)">$100.000</button>
+                                    <button type="button" onclick="quickPay('clear')">Fiado</button>
+                                </div>
+
+                                <div class="bg-emerald-900/80 rounded-xl p-3 flex justify-between items-center border border-emerald-800">
+                                    <span id="label-change-text" class="text-xs font-bold text-emerald-200">Cambio / Vueltas:</span>
+                                    <span id="change-amount" class="text-lg font-mono font-bold text-emerald-400">$0</span>
+                                </div>
+
+                                <button type="button" onclick="processSaleAndPrint()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black py-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2 text-sm mt-2">
+                                    <i data-lucide="printer" class="w-5 h-5"></i>
+                                    <span>Registrar Venta y Generar Tirilla</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Historial Reciente de Devoluciones -->
+                        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+                            <h4 class="font-bold text-amber-900 text-xs uppercase mb-2">Últimas Devoluciones Registradas</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <tbody id="returns-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HISTORIAL DE CAJA -->
+            <section id="view-historial" class="hidden space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Ingresos del Día</p>
+                        <p id="stat-total-hoy" class="text-2xl font-black text-emerald-800 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Efectivo Neto Caja</p>
+                        <p id="stat-efectivo-caja" class="text-2xl font-black text-emerald-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Nequi</p>
+                        <p id="stat-total-nequi" class="text-2xl font-black text-sky-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Gastos del Día</p>
+                        <p id="stat-total-gastos" class="text-2xl font-black text-red-600 font-mono mt-1">-$0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-emerald-950 text-sm uppercase">Historial de Ventas e Ingresos</h3>
+                            <p id="hist-range-label" class="text-xs text-slate-500 mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="hist-date" onchange="renderSalesHistory()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+                            <button type="button" onclick="setHistoryToday()" class="text-xs bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">Hoy</button>
+                            <label class="flex items-center space-x-1.5 text-xs font-bold text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                <input type="checkbox" id="hist-all" onchange="renderSalesHistory()">
+                                <span>Ver todo</span>
+                            </label>
+                            <button type="button" onclick="openDayCutModal()" class="text-xs bg-sky-600 hover:bg-sky-700 text-white font-bold px-3 py-1.5 rounded-lg">🖨 Cierre del día</button>
+                            <button type="button" onclick="openReceiveMoneyModal()" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-lg">💰 Recibir dinero</button>
+                            <button type="button" onclick="clearSalesHistory()" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1.5 rounded-lg">Vaciar</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Fecha / Hora</th>
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4">Detalle</th>
+                                    <th class="py-3 px-4">Método</th>
+                                    <th class="py-3 px-4 text-right">Ingresado</th>
+                                    <th class="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-history-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 3: INVENTARIO Y PRODUCCIÓN -->
+            <section id="view-inventario" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
+                    <h3 class="font-bold text-emerald-950 text-sm uppercase mb-3">Registrar Producción / Entrada a Bodega</h3>
+                    <form id="production-form" onsubmit="addDailyProduction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Fecha</label>
+                            <input type="date" id="prod-date-entry" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Producto</label>
+                            <input type="text" id="prod-name-entry" required placeholder="Ej: Bloque Pasteurizado" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tipo de Venta</label>
+                            <select id="prod-sale-type" onchange="handleSaleTypeChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                                <option value="kilos">Por Kilos / Bloques</option>
+                                <option value="unidad">Por Unidades / Libras</option>
+                            </select>
+                        </div>
+                        <div id="group-blocks" class="sm:col-span-2 grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Bloques</label>
+                                <input type="number" id="prod-blocks-entry" min="0" step="any" placeholder="Ej: 15" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Kilos Totales</label>
+                                <input type="number" id="prod-kilos-entry" min="0" step="any" placeholder="Ej: 45.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            </div>
+                        </div>
+                        <div id="group-units" class="hidden sm:col-span-2">
+                            <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Cantidad de Unidades</label>
+                            <input type="number" id="prod-units-entry" min="0" step="any" placeholder="Ej: 30" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                        </div>
+                        <div>
+                            <label id="label-price-unit" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Precio Base por Kilo ($)</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="prod-price-entry" required min="1" step="any" placeholder="18000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                                <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 rounded-xl text-sm shadow-sm whitespace-nowrap">
+                                    + Cargar
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-8 bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
+                            <h3 class="font-bold text-emerald-950 text-sm uppercase">Stock Actual en Bodega</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                        <th class="py-3 px-4">Producto</th>
+                                        <th class="py-3 px-4">Precio Base</th>
+                                        <th class="py-3 px-4">Disponible</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-4 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm space-y-3">
+                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Últimas Entradas de Producción</h3>
+                        <div id="production-history-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 4: ACOPIO DE LECHE -->
+            <section id="view-leche" class="hidden space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-sky-700 uppercase">Litros Recogidos Hoy</p>
+                        <p id="stat-milk-today" class="text-2xl font-black text-sky-900 font-mono mt-1">0 L</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-sky-700 uppercase">Costo Leche de Hoy</p>
+                        <p id="stat-milk-cost" class="text-2xl font-black text-emerald-800 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-sky-700 uppercase">Proveedores Activos</p>
+                        <p id="stat-milk-providers" class="text-2xl font-black text-slate-800 font-mono mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Sub-pestañas de Leche -->
+                <div id="milk-tabs-container" class="flex flex-wrap gap-2">
+                    <button type="button" id="milk-tab-registro" onclick="switchMilkTab('registro')" class="px-4 py-2 bg-sky-600 text-white font-bold text-sm rounded-xl shadow-sm transition-all whitespace-nowrap">
+                        1. Registro Diario de Litros
+                    </button>
+                    <button type="button" id="milk-tab-proveedores" onclick="switchMilkTab('proveedores')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap">
+                        2. Proveedores y Quincena
+                    </button>
+                    <button type="button" id="milk-tab-pagos" onclick="switchMilkTab('pagos')" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl hover:bg-slate-200 transition-all whitespace-nowrap">
+                        3. Historial de Pagos
+                    </button>
+                </div>
+
+                <!-- Sub-sección 1: Registro Diario -->
+                <div id="milk-section-registro" class="space-y-5">
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                        <h3 class="font-bold text-sky-950 text-sm uppercase mb-3">Registrar Entrega de Leche</h3>
+                        <form onsubmit="addDailyMilk(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="date" id="daily-milk-date" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                            <select id="daily-milk-provider-select" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                                <option value="">-- Elige un proveedor --</option>
+                            </select>
+                            <input type="number" id="daily-milk-liters" required min="0.1" step="any" placeholder="Litros (Ej: 40)" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm">
+                                + Guardar Litros
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Resumen por día -->
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-bold text-sky-950 text-sm uppercase">Resumen del Día por Proveedor</h3>
+                                <p id="milk-view-label" class="text-xs text-slate-500 mt-0.5"></p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="date" id="milk-view-date" onchange="renderDailyMilkTable()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold">
+                                <button type="button" onclick="setMilkViewToday()" class="text-xs bg-sky-600 text-white font-bold px-3 py-1.5 rounded-lg">Hoy</button>
+                            </div>
+                        </div>
+                        <div id="milk-day-summary"></div>
+                    </div>
+
+                    <!-- Tabla de entregas del día -->
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-100 bg-sky-50/50">
+                            <h3 class="font-bold text-sky-950 text-sm uppercase">Entregas Registradas en la Fecha</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                        <th class="py-3 px-4">Fecha</th>
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Litros</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daily-milk-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Auditoría de ediciones de litros -->
+                    <div id="milk-edit-log-box" class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-amber-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-bold text-amber-950 text-xs uppercase">Historial de Ajustes / Desvíos de Litros</h3>
+                            <label class="flex items-center space-x-1.5 text-xs font-bold text-slate-700">
+                                <input type="checkbox" id="milk-log-all" onchange="renderMilkEditLog()">
+                                <span>Mostrar todos los días</span>
+                            </label>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase">
+                                        <th class="py-2 px-3">Fecha Ajuste</th>
+                                        <th class="py-2 px-3">Proveedor</th>
+                                        <th class="py-2 px-3">Cambio</th>
+                                        <th class="py-2 px-3">Motivo / Destino</th>
+                                        <th class="py-2 px-3">Usuario</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="milk-edit-log-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-sección 2: Proveedores y Quincena -->
+                <div id="milk-section-proveedores" class="hidden space-y-5">
+                    <div class="bg-white p-5 rounded-2xl border border-sky-100 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="font-bold text-sky-950 text-sm uppercase">Agregar Proveedor de Leche</h3>
+                            <button type="button" onclick="resetQuincena()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3 py-1.5 rounded-lg">
+                                Cerrar Quincena sin Pagar
+                            </button>
+                        </div>
+                        <form id="provider-form" onsubmit="addMilkProvider(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="text" id="prov-name" required placeholder="Nombre del Proveedor" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                            <input type="number" id="prov-price" required min="1" step="any" placeholder="Precio por Litro ($)" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm">
+                                + Guardar Proveedor
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-100 bg-sky-50/50">
+                            <h3 class="font-bold text-sky-950 text-sm uppercase">Acumulado Pendiente por Pagar</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Precio / Litro</th>
+                                        <th class="py-3 px-4">Litros Pendientes</th>
+                                        <th class="py-3 px-4 text-right">Total a Pagar</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="providers-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sub-sección 3: Historial de Pagos -->
+                <div id="milk-section-pagos" class="hidden">
+                    <div class="bg-white rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-sky-100 bg-sky-50/50">
+                            <h3 class="font-bold text-sky-950 text-sm uppercase">Pagos Realizados a Proveedores</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                        <th class="py-3 px-4">Fecha Pago</th>
+                                        <th class="py-3 px-4">Proveedor</th>
+                                        <th class="py-3 px-4">Litros Pagados</th>
+                                        <th class="py-3 px-4">Tarifa</th>
+                                        <th class="py-3 px-4 text-right">Total Pagado</th>
+                                        <th class="py-3 px-4 text-right">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="milk-payments-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 5: RENDIMIENTO Y COSTOS (CANTINA 40L) -->
+            <section id="view-vehiculos" class="hidden space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-sm">
+                        <p class="text-xs font-bold text-amber-700 uppercase">Total Cantinas Procesadas</p>
+                        <p id="stat-yield-cantinas" class="text-2xl font-black text-slate-900 font-mono mt-1">0 Cantinas</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-amber-100 shadow-sm">
+                        <p class="text-xs font-bold text-amber-700 uppercase">Promedio Producto Seleccionado</p>
+                        <p id="stat-yield-promedio" class="text-xl font-black text-amber-800 font-mono mt-1">8.25 kg/cant (Meta)</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-emerald-700 uppercase">Ganancia Promedio por Lote</p>
+                        <p id="stat-yield-profit" class="text-2xl font-black text-emerald-700 font-mono mt-1">$0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 pb-3">
+                        <h3 class="font-bold text-amber-950 text-sm uppercase">Calcular y Registrar Rendimiento del Lote</h3>
+                        <span id="live-cantinas-badge" class="text-xs font-mono font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">0.00 cantinas (0 L)</span>
+                    </div>
+
+                    <form id="yield-form" onsubmit="addYieldLog(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Fecha de Producción</label>
+                                <input type="date" id="yield-date" onchange="onYieldDateChange()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Producto Elaborado</label>
+                                <select id="yield-product-select" onchange="onYieldProductSelectChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                                    <option value="Bloque Pasteurizado">Bloque Pasteurizado</option>
+                                    <option value="Queso Criollo">Queso Criollo</option>
+                                    <option value="Queso por Libras">Queso por Libras</option>
+                                    <option value="Cuajada">Cuajada</option>
+                                    <option value="Personalizado">Otro / Personalizado...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Nombre en Historial</label>
+                                <input type="text" id="yield-product-name" oninput="onYieldProductNameInput()" required value="Bloque Pasteurizado" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Presentación / Medida</label>
+                                <select id="yield-type" onchange="handleYieldTypeChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                                    <option value="kilos">Kilos (kg)</option>
+                                    <option value="libras">Libras (lb)</option>
+                                    <option value="unidades">Unidades (und)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="milk-pull-details" class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 text-xs text-slate-600">
+                            Selecciona una fecha de producción...
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Litros Utilizados</label>
+                                <input type="number" id="yield-liters" oninput="onYieldLitersInput()" required min="1" step="any" placeholder="Ej: 400" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Costo Total Leche ($)</label>
+                                <input type="number" id="yield-milk-cost" oninput="updateYieldLivePreview()" required min="1" step="any" placeholder="Ej: 680000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label id="yield-target-label" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tu Meta / Promedio (kg/cant)</label>
+                                <input type="number" id="yield-custom-target" oninput="onYieldTargetInput()" step="any" value="8.25" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label id="yield-weight-label" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Peso Total Obtenido (Kilos)</label>
+                                <input type="number" id="yield-weight-val" oninput="updateYieldLivePreview()" required min="0.1" step="any" placeholder="Ej: 85.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label id="yield-price-label" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Precio de Venta por Kilo ($)</label>
+                                <input type="number" id="yield-sale-price" oninput="updateYieldLivePreview()" required min="1" step="any" placeholder="Ej: 18000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Vista previa en vivo -->
+                        <div class="bg-slate-900 text-white rounded-2xl p-4 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                            <div>
+                                <p class="text-slate-400 uppercase text-[10px] font-bold">Rendimiento Cantina (40L)</p>
+                                <p id="live-promedio-val" class="font-mono font-black text-sm text-slate-300 mt-0.5">0.00 kg/cant</p>
+                                <p id="live-meta-status" class="font-bold text-slate-300 text-[11px] mt-0.5">Meta: 8.25 kg/cant</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 uppercase text-[10px] font-bold">Costo Materia Prima</p>
+                                <p id="live-unit-cost" class="font-mono font-black text-sm text-amber-300 mt-0.5">$0 / kg</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 uppercase text-[10px] font-bold">Venta Estimada Lote</p>
+                                <p id="live-total-sale" class="font-mono font-black text-sm text-sky-300 mt-0.5">$0</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 uppercase text-[10px] font-bold">Ganancia Bruta Lote</p>
+                                <p id="live-net-profit" class="font-mono font-black text-sm text-slate-300 mt-0.5">$0</p>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="yield-submit-btn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition-all shadow-md">
+                            Guardar Registro de Rendimiento
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-amber-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-amber-100 bg-amber-50/50">
+                        <h3 class="font-bold text-amber-950 text-sm uppercase">Historial de Rendimientos por Lote</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Producto / Fecha</th>
+                                    <th class="py-3 px-4">Cantinas (40L)</th>
+                                    <th class="py-3 px-4">Producción</th>
+                                    <th class="py-3 px-4">Rendimiento</th>
+                                    <th class="py-3 px-4 text-right">Costo vs Venta Unit.</th>
+                                    <th class="py-3 px-4 text-right">Ganancia Lote</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="yield-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO DE GASTOS -->
+            <section id="view-gastos" class="hidden space-y-6">
+                <div class="bg-white p-5 rounded-2xl border border-red-100 shadow-sm">
+                    <h3 class="font-bold text-red-950 text-sm uppercase mb-3">Registrar Gasto Operativo, Transporte o Insumo</h3>
+                    <form id="expense-form" onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="date" id="exp-date-entry" required class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <input type="text" id="exp-name-entry" required placeholder="Concepto (Ej: Gasolina, Cuajo, Sal, Bolsas)" class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <div class="flex gap-2">
+                            <input type="number" id="exp-amount-entry" required min="1" step="any" placeholder="Valor ($)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 rounded-xl text-sm shadow-sm whitespace-nowrap">
+                                + Gasto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-red-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-red-100 bg-red-50/40 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-red-950 text-sm uppercase">Historial de Gastos, Pagos y Devoluciones</h3>
+                            <p id="exp-filter-label" class="text-xs text-slate-500 mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="exp-filter-date" onchange="renderExpensesTable()" aria-label="Ver gastos de una fecha" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white">
+                            <button type="button" onclick="setExpensesFilterToday()" class="text-xs bg-red-600 text-white font-bold px-3 py-1.5 rounded-lg">Hoy</button>
+                            <button type="button" onclick="clearExpensesFilter()" class="text-xs bg-white border border-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg">Todos los días</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4 text-right">Valor</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenses-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 6: BALANCE MENSUAL Y EXPORTACIÓN -->
+            <section id="view-contabilidad" class="hidden space-y-6">
+                <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-bold text-emerald-950 uppercase">Mes a Consultar:</label>
+                        <input type="month" id="balance-month" onchange="renderMonthlyBalance()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="export-kind" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                            <option value="ventas">Excel: Ventas y Abonos</option>
+                            <option value="deudas">Excel: Cuentas por Cobrar</option>
+                            <option value="gastos">Excel: Gastos y Devoluciones</option>
+                            <option value="devoluciones">Excel: Detalle Devoluciones</option>
+                            <option value="leche">Excel: Acopio de Leche</option>
+                            <option value="cambiosleche">Excel: Cambios en Litros</option>
+                            <option value="pagos">Excel: Pagos a Proveedores</option>
+                            <option value="rendimientos">Excel: Rendimientos</option>
+                            <option value="inventario">Excel: Inventario</option>
+                            <option value="clientes">Excel: Compradores</option>
+                        </select>
+                        <button type="button" onclick="exportCsv()" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2 rounded-xl">
+                            Descargar Excel (.csv)
+                        </button>
+                        <button type="button" onclick="exportBackup()" class="text-xs bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-2 rounded-xl">
+                            Copia Seguridad
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Ingresos Reales del Mes</p>
+                        <p id="monthly-total-sales" class="text-2xl font-black text-emerald-800 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Ingresos Nequi Mes</p>
+                        <p id="monthly-total-nequi" class="text-2xl font-black text-sky-700 font-mono mt-1">$0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Egresos y Leche Mes</p>
+                        <p id="monthly-total-expenses" class="text-2xl font-black text-red-600 font-mono mt-1">-$0</p>
+                    </div>
+                    <div class="bg-emerald-950 text-white p-4 rounded-2xl shadow-md">
+                        <p class="text-xs font-bold text-emerald-300 uppercase">Utilidad Neta del Mes</p>
+                        <p id="monthly-net-profit" class="text-2xl font-black text-emerald-400 font-mono mt-1">$0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="chart-box"><h3>Dinero cobrado por día</h3><div id="chart-sales-days"></div></div>
+                    <div class="chart-box"><h3>Ganancia neta por lote (rendimiento)</h3><div id="chart-yield-lots"></div></div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
+                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Libro Mayor de Movimientos del Mes</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Fecha</th>
+                                    <th class="py-3 px-4">Módulo</th>
+                                    <th class="py-3 px-4">Concepto</th>
+                                    <th class="py-3 px-4">Tipo</th>
+                                    <th class="py-3 px-4 text-right">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monthly-detailed-transactions-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL PRIVADO DE LECTURA OBLIGATORIA Y FORMULARIOS UNIFICADOS -->
+    <div id="custom-dialog-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div id="cd-card" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border-2 border-emerald-600">
+            <div id="cd-header" class="bg-emerald-900 p-5 text-white">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span id="cd-company-tag" class="text-[11px] font-black uppercase tracking-wider text-white/80">VALLE LÁCTEO</span>
+                    <span id="cd-badge" class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-emerald-700/80 text-emerald-100">AVISO</span>
+                </div>
+                <h3 id="cd-title" class="text-xl sm:text-2xl font-black leading-snug">Título</h3>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto">
+                <div id="cd-message" class="text-base sm:text-[17px] text-slate-800 font-semibold leading-relaxed whitespace-pre-line"></div>
+                <div id="cd-fields" class="space-y-3"></div>
+                <div id="cd-error" class="hidden bg-red-50 border-2 border-red-300 text-red-800 text-sm font-bold px-4 py-3 rounded-xl"></div>
+                <div id="cd-actions" class="pt-2 flex flex-col-reverse sm:flex-row gap-2.5">
+                    <button type="button" id="cd-cancel-btn" class="flex-1 py-3.5 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-base transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="button" id="cd-confirm-btn" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-lg transition-colors">
+                        Aceptar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE TIRILLA DE VENTA -->
+    <div id="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+    <div id="cart-bar" class="cart-bar hidden">
+        <div><span id="cart-bar-count" class="text-xs text-emerald-300 block"></span><strong id="cart-bar-total">$0</strong></div>
+        <button type="button" onclick="scrollToCheckout()">Cobrar</button>
+    </div>
+
+    <div id="more-sheet" class="more-sheet hidden" role="dialog" aria-modal="true" aria-label="Más secciones" onclick="if(event.target===this)closeMoreSheet()">
+        <div class="more-sheet-card">
+            <button type="button" class="more-item" onclick="goModule('historial')"><i data-lucide="receipt"></i><span>Historial de caja</span></button>
+            <button type="button" class="more-item" onclick="goModule('inventario')"><i data-lucide="package"></i><span>Inventario</span></button>
+            <button type="button" class="more-item" onclick="goModule('vehiculos')"><i data-lucide="scale"></i><span>Rendimiento</span></button>
+            <button type="button" class="more-item" onclick="goModule('gastos')"><i data-lucide="wallet"></i><span>Gastos</span></button>
+            <button type="button" class="more-item" onclick="goModule('contabilidad')"><i data-lucide="bar-chart-3"></i><span>Balance mensual</span></button>
+            <button type="button" class="more-item" onclick="closeMoreSheet(); openReportModal()"><i data-lucide="life-buoy"></i><span>Reportar un problema</span></button>
+            <button type="button" class="more-item" onclick="closeMoreSheet(); openConfigModal()"><i data-lucide="settings"></i><span>Configuración</span></button>
+        </div>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navegación principal">
+        <button type="button" class="bn-btn" data-mod="hoy" onclick="switchModule('hoy')"><i data-lucide="layout-dashboard"></i><span>Hoy</span></button>
+        <button type="button" class="bn-btn" data-mod="ventas" onclick="switchModule('ventas')"><i data-lucide="shopping-cart"></i><span>Vender</span></button>
+        <button type="button" class="bn-btn" data-mod="cuentas" onclick="switchModule('cuentas')"><i data-lucide="users"></i><span>Cobrar</span></button>
+        <button type="button" class="bn-btn" data-mod="leche" onclick="switchModule('leche')"><i data-lucide="droplets"></i><span>Leche</span></button>
+        <button type="button" class="bn-btn" data-mod="mas" onclick="openMoreSheet()"><i data-lucide="menu"></i><span>Más</span></button>
+    </nav>
+
+    <div id="modal-receipt" role="dialog" aria-modal="true" aria-label="Comprobante de venta" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div id="receipt-printable-area" class="p-5 font-mono text-xs text-slate-900 space-y-3">
+                <div class="text-center border-b border-dashed border-slate-400 pb-3">
+                    <h4 id="receipt-company" class="font-black text-base uppercase">VALLE LÁCTEO</h4>
+                    <p class="text-[11px] text-slate-500">Comprobante de Venta Directa</p>
+                    <p id="receipt-date" class="text-[11px] text-slate-600 mt-1"></p>
+                </div>
+
+                <div class="space-y-1 border-b border-dashed border-slate-400 pb-2">
+                    <p><strong>Cliente:</strong> <span id="receipt-client"></span></p>
+                    <p><strong>Método Pago:</strong> <span id="receipt-payment-method"></span></p>
+                </div>
+
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-300 text-left">
+                            <th class="pb-1">Detalle</th>
+                            <th class="pb-1 text-right">Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receipt-items-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+
+                <div class="border-t border-dashed border-slate-400 pt-2 space-y-1">
+                    <div id="receipt-subtotal-row" style="display:none;" class="flex justify-between text-slate-600">
+                        <span>Subtotal Venta:</span>
+                        <span id="receipt-subtotal" class="font-bold">$0</span>
+                    </div>
+                    <div id="receipt-return-row" style="display:none;" class="flex justify-between text-amber-800 font-bold">
+                        <span>(-) Devolución:</span>
+                        <span id="receipt-return">-$0</span>
+                    </div>
+                    <div class="flex justify-between font-black text-sm pt-1">
+                        <span>TOTAL NETO:</span>
+                        <span id="receipt-total">$0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Dinero Recibido:</span>
+                        <span id="receipt-received" class="font-bold">$0</span>
+                    </div>
+                    <div id="receipt-abono-row" style="display:none;" class="flex justify-between text-emerald-700 font-bold">
+                        <span>Abono a deudas:</span>
+                        <span id="receipt-abono">$0</span>
+                    </div>
+                    <div id="receipt-change-row" class="flex justify-between text-emerald-800 font-bold">
+                        <span>Cambio / Vueltas:</span>
+                        <span id="receipt-change">$0</span>
+                    </div>
+                    <div id="receipt-debt-row" style="display:none;" class="flex justify-between text-amber-800 font-bold">
+                        <span>Quedó Fiado:</span>
+                        <span id="receipt-debt">$0</span>
+                    </div>
+                </div>
+
+                <div class="text-center border-t border-dashed border-slate-400 pt-3 text-[11px] text-slate-500">
+                    <p>¡Gracias por su compra!</p>
+                    <p>Producto Fresco de Calidad</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-100 p-3 flex gap-2 no-print">
+                <button type="button" onclick="triggerPrint()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center space-x-1">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Imprimir / RawBT</span>
+                </button>
+                <button type="button" onclick="closeReceiptModal()" class="px-4 py-2.5 bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold rounded-xl text-xs">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CIERRE DE VENTAS DEL DÍA (tirilla con todas las ventas) -->
+    <div id="modal-daycut" role="dialog" aria-modal="true" aria-label="Cierre de ventas del día" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl flex flex-col" style="max-height:90vh">
+            <div id="daycut-printable-area" class="p-5 font-mono text-xs text-slate-900 space-y-3 overflow-y-auto"></div>
+            <div class="bg-slate-100 p-3 flex gap-2 no-print">
+                <button type="button" onclick="triggerDayCutPrint()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center space-x-1">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Imprimir / RawBT</span>
+                </button>
+                <button type="button" onclick="closeDayCutModal()" class="px-4 py-2.5 bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold rounded-xl text-xs">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIGURACIÓN Y COPIA DE SEGURIDAD -->
+    <div id="modal-report" role="dialog" aria-modal="true" aria-labelledby="report-title" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl overflow-y-auto" style="max-height:92vh">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 id="report-title" class="font-black text-emerald-950 text-base uppercase">Reportar un problema</h3>
+                <button type="button" onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 font-bold px-2" aria-label="Cerrar">✕</button>
+            </div>
+            <p class="text-sm text-slate-600">Cuéntanos qué pasó. Se abrirá WhatsApp con el mensaje ya escrito y solo tienes que tocar <b>Enviar</b>.</p>
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Tipo de reporte">
+                <button type="button" class="chip active" data-rtype="Algo falla" onclick="setReportType(this)">🐞 Algo falla</button>
+                <button type="button" class="chip" data-rtype="Sugerencia" onclick="setReportType(this)">💡 Sugerencia</button>
+                <button type="button" class="chip" data-rtype="Una duda" onclick="setReportType(this)">❓ Una duda</button>
+            </div>
+            <div>
+                <label for="report-text" class="block text-xs font-bold text-slate-700 uppercase mb-1">¿Qué está pasando?</label>
+                <textarea id="report-text" rows="5" maxlength="1200" oninput="updateReportCount()" placeholder="Ej: Al registrar una venta con Nequi me sale un error y no deja guardar..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+                <p id="report-count" class="text-[11px] text-slate-400 text-right mt-1">0/1200</p>
+            </div>
+            <label class="flex items-start gap-2 text-xs text-slate-600">
+                <input type="checkbox" id="report-tech" checked class="mt-0.5">
+                <span>Incluir datos técnicos (versión, pantalla y dispositivo) para encontrar el error más rápido. No se envía ninguna contraseña.</span>
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button type="button" id="report-send" onclick="sendReportWhatsApp()" class="report-wa flex-1">Enviar por WhatsApp</button>
+                <button type="button" onclick="copyReport()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-3 rounded-xl text-sm">Copiar mensaje</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-config" role="dialog" aria-modal="true" aria-label="Configuración y respaldo" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-black text-emerald-950 text-base uppercase">Configuración y Respaldo</h3>
+                <button type="button" onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold px-2" aria-label="Cerrar configuración">✕</button>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-slate-700 uppercase">Nombre de la Empresa</label>
+                <div class="flex gap-2">
+                    <input type="text" id="modal-company-name-input" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                    <button type="button" onclick="saveCompanyName()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+
+            <div id="team-section" class="border-t border-slate-100 pt-4 space-y-2">
+                <p class="text-xs font-bold text-slate-700 uppercase">Equipo de ventas</p>
+                <div id="team-list" class="space-y-2"></div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <span><span class="block text-xs font-bold text-slate-700 uppercase">Fondo animado</span><span class="block text-[11px] text-slate-500">Apágalo si tu teléfono es lento o quieres ahorrar batería.</span></span>
+                    <input type="checkbox" id="bg-fx-toggle" class="switch" onchange="setAppBackground(this.checked)" aria-label="Fondo animado">
+                </label>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-2">
+                <label for="ticket-width-select" class="block text-xs font-bold text-slate-700 uppercase">Ancho de la tirilla</label>
+                <div class="flex gap-2">
+                    <select id="ticket-width-select" onchange="setTicketWidth(this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-50">
+                        <option value="58">Impresora de 58 mm</option>
+                        <option value="80">Impresora de 80 mm</option>
+                    </select>
+                    <button type="button" onclick="showReleaseNotes(true)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold px-4 py-2 rounded-xl text-xs">Ver novedades</button>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 space-y-2">
+                <p class="text-xs font-bold text-slate-700 uppercase">Copia de Seguridad en Archivo (.json)</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="exportBackup()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs">
+                        Descargar Respaldo
+                    </button>
+                    <label class="flex-1 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-2.5 px-3 rounded-xl text-xs text-center cursor-pointer">
+                        Restaurar Respaldo
+                        <input type="file" accept=".json" onchange="importBackupFile(this)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./login-fx.js?v=17" defer></script>
+    <script src="./app-fx.js?v=17" defer></script>
+    <script type="module" src="./app.js?v=17"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            const hadController = !!navigator.serviceWorker.controller;
+            let reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadController || reloading) return;
+                if (document.getElementById('update-banner')) return;
+                const bar = document.createElement('div');
+                bar.id = 'update-banner';
+                bar.className = 'update-banner';
+                bar.setAttribute('role', 'alert');
+                bar.innerHTML = '<span>Hay una versión nueva de la app.</span><button type="button" id="update-now">Actualizar</button>';
+                document.body.appendChild(bar);
+                document.getElementById('update-now').onclick = () => { reloading = true; location.reload(); };
+            });
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then((reg) => {
+                    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+                }).catch(() => {});
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
