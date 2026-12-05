@@ -3,12 +3,23 @@
 //  Para anunciar una mejora nueva:
 //   1) Sube APP_VERSION (ej: '12')
 //   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
-//   3) Cambia ?v=16 por ?v=16 en index.html y sw.js (y CACHE_NAME en sw.js)
+//   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '16';
+export const APP_VERSION = '17';
 
 export const NOVEDADES = [
+    {
+        version: '17',
+        titulo: '¡Cierre de caja y control de deudas!',
+        cambios: [
+            'Historial de Caja: ahora puedes MODIFICAR cualquier venta o abono (cliente, cantidades, precio, fiado, método de pago).',
+            'Nuevo botón "Cierre del día": ventas por cliente, efectivo, Nequi, fiado, gastos y lo que debes tener en caja. Se imprime en la misma impresora de la tirilla.',
+            'Gastos ahora se muestran por días, con el total de cada día y el total general.',
+            'Balance Mensual: nueva sección "Deuda del negocio" para agregar deudas antiguas e ingresos externos, y ver mes a mes por qué sube o baja la deuda.',
+            'Se quitó el botón flotante de Reportar (sigue el de arriba y el de Más).'
+        ]
+    },
     {
         version: '16',
         titulo: '¡Pago de leche por fechas!',

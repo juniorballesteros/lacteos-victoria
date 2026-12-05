@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=16";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=17";
 // @ts-ignore
-import { BRAND } from "./config.js?v=16";
+import { BRAND } from "./config.js?v=17";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=16";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=17";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -624,7 +624,7 @@ function restoreFocus() {
 document.addEventListener('keydown', (ev) => {
     const dlg = document.getElementById('custom-dialog-modal');
     if (dlg && !dlg.classList.contains('hidden')) return;
-    const open = ['more-sheet', 'modal-report', 'modal-config', 'modal-receipt']
+    const open = ['more-sheet', 'modal-report', 'modal-config', 'modal-receipt', 'modal-cierre']
         .map(id => document.getElementById(id))
         .find(m => m && !m.classList.contains('hidden'));
     if (!open) return;
@@ -633,6 +633,7 @@ document.addEventListener('keydown', (ev) => {
         if (open.id === 'more-sheet') closeMoreSheet();
         else if (open.id === 'modal-report') closeReportModal();
         else if (open.id === 'modal-config') closeConfigModal();
+        else if (open.id === 'modal-cierre') closeCierreDia();
         else closeReceiptModal();
     } else if (ev.key === 'Tab') {
         trapTab(ev, open);
@@ -729,7 +730,8 @@ let currentWorkspaceKey = null;
 let unsubscribeWorkspaceListener = null;
 
 const SYNC_KEYS = ['companyName', 'clients', 'products', 'productionLogs', 'salesHistory', 'expenses',
-    'milkProviders', 'dailyMilkLogs', 'milkPayments', 'yieldLogs', 'clientDebts', 'returnsLog', 'milkEditLog'];
+    'milkProviders', 'dailyMilkLogs', 'milkPayments', 'yieldLogs', 'clientDebts', 'returnsLog', 'milkEditLog',
+    'bizDebts', 'extraIncome'];
 let lastSyncedJSON = {};
 
 // ---------- Sesión persistente: dura hasta la medianoche (hora local) ----------
@@ -812,6 +814,8 @@ function createEmptyAppState() {
         clientDebts: [],
         returnsLog: [],
         milkEditLog: [],
+        bizDebts: [],
+        extraIncome: [],
         cart: []
     };
 }
@@ -1449,6 +1453,8 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
             state.milkPayments = parsed.milkPayments || [];
             state.yieldLogs = parsed.yieldLogs || [];
             state.milkEditLog = parsed.milkEditLog || [];
+            state.bizDebts = toArr(parsed.bizDebts);
+            state.extraIncome = toArr(parsed.extraIncome);
             state.team = parsed.team ? Object.values(parsed.team) : [];
             const pendNow = state.team.filter(t => t.status === 'pending').length;
             if (!isStaffRole() && prevPendingTeam !== null && pendNow > prevPendingTeam) showToast('Un vendedor pidió acceso: apruébalo en Configuración', 'amber');
@@ -2744,28 +2750,70 @@ function addExpense(e) {
     renderMonthlyBalance();
 }
 
+function clearExpenseFilter() {
+    const f = document.getElementById('exp-filter-date');
+    if (f) f.value = '';
+    renderExpensesTable();
+}
+
 function renderExpensesTable() {
     const tbody = document.getElementById('expenses-table-body');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    if (state.expenses.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">No hay gastos.</td></tr>';
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const filterEl = document.getElementById('exp-filter-date');
+    const onlyDay = filterEl && filterEl.value ? filterEl.value : '';
+    const label = document.getElementById('exp-range-label');
+    if (label) label.innerText = onlyDay
+        ? 'Mostrando solo: ' + new Date(onlyDay + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        : 'Mostrando todos los días, del más reciente al más antiguo';
+
+    const list = state.expenses.filter(e => !onlyDay || toISODate(e.date) === onlyDay);
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400 font-medium">${onlyDay ? 'No hay gastos en ese día.' : 'No hay gastos.'}</td></tr>`;
         return;
     }
 
-    state.expenses.forEach(exp => {
-        const badge = exp.deductedInInvoice
-            ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-sans font-bold">Descontada en factura</span>'
-            : '';
-        tbody.innerHTML += `
+    // Agrupar por día (el día más reciente primero)
+    const groups = {};
+    list.forEach(e => { const d = toISODate(e.date) || String(e.date || ''); (groups[d] = groups[d] || []).push(e); });
+    const days = Object.keys(groups).sort().reverse();
+    let grand = 0;
+    let html = '';
+
+    days.forEach(day => {
+        const items = groups[day].slice().sort((a, b) => (b.id || 0) - (a.id || 0));
+        const dayTotal = items.reduce((a, e) => a + (e.deductedInInvoice ? 0 : (e.amount || 0)), 0);
+        grand += dayTotal;
+        const long = /^\d{4}-\d{2}-\d{2}$/.test(day)
+            ? new Date(day + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+            : day;
+        html += `
+            <tr class="bg-red-50 border-y border-red-100">
+                <td colspan="2" class="py-2.5 px-4 font-black text-red-950 text-xs uppercase">${esc(long)} <span class="font-semibold text-slate-500 normal-case">· ${items.length} ${items.length === 1 ? 'gasto' : 'gastos'}</span></td>
+                <td colspan="2" class="py-2.5 px-4 text-right font-mono font-black text-red-700">Gastos del día: -${money(dayTotal)}</td>
+            </tr>`;
+        items.forEach(exp => {
+            const badge = exp.deductedInInvoice
+                ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-sans font-bold">Descontada en factura (no suma)</span>'
+                : '';
+            html += `
             <tr class="border-b border-red-50 hover:bg-red-50/30">
-                <td class="py-3 px-4 font-mono text-xs text-slate-500">${exp.date}</td>
+                <td class="py-3 px-4 font-mono text-xs text-slate-500">${esc(exp.date)}</td>
                 <td class="py-3 px-4 font-bold text-slate-800">${esc(exp.name)}${badge}</td>
-                <td class="py-3 px-4 text-right font-mono font-black text-red-600">-$${exp.amount.toLocaleString('es-CO')}</td>
+                <td class="py-3 px-4 text-right font-mono font-black text-red-600">-$${(exp.amount || 0).toLocaleString('es-CO')}</td>
                 <td class="py-3 px-4 text-right"><button onclick="deleteExpense(${exp.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></td>
             </tr>`;
+        });
     });
+
+    html += `
+        <tr class="bg-red-950 text-white">
+            <td colspan="2" class="py-3 px-4 font-black uppercase text-xs">${onlyDay ? 'Total del día' : `Total general (${days.length} ${days.length === 1 ? 'día' : 'días'})`}</td>
+            <td colspan="2" class="py-3 px-4 text-right font-mono font-black text-lg text-red-200">-${money(grand)}</td>
+        </tr>`;
+    tbody.innerHTML = html;
 }
 
 async function deleteExpense(id) {
@@ -4791,6 +4839,7 @@ function renderSalesHistory() {
                 : sale.items.map(i => (i.isReturn ? '↩ Devolución ' : '') + (i.saleType === 'kilos' ? `${i.kilos}kg${i.blocksEquivalent ? ` (${i.blocksEquivalent} blq)` : ''} de ${esc(i.name)}` : `${i.units} und de ${esc(i.name)}`)).join(' | ') + returnExplain;
             const fiadoBadge = sale.fiado > 0
                 ? `<br><span class="text-[10px] font-sans font-bold text-amber-700">Fiado $${sale.fiado.toLocaleString('es-CO')}</span>` : '';
+            const editBtn = `<button onclick="editSale(${sale.id})" class="text-xs bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-2 py-1 rounded-lg">Modificar</button>`;
             const receiptBtn = sale.isAbono ? '' :
                 `<button onclick="reprintReceipt(${sale.id})" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-1 rounded-lg">Tirilla</button>`;
 
@@ -4801,7 +4850,7 @@ function renderSalesHistory() {
                     <td class="py-3 px-4 text-slate-700 text-xs">${itemsDesc}</td>
                     <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${sale.paymentMethod === 'Efectivo' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${esc(sale.paymentMethod)}</span></td>
                     <td class="py-3 px-4 text-right font-mono font-black text-emerald-700">+$${sale.total.toLocaleString('es-CO')}${fiadoBadge}</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">${receiptBtn}<button onclick="annulSale(${sale.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Anular</button></td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">${editBtn}${receiptBtn}<button onclick="annulSale(${sale.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Anular</button></td>
                 </tr>`;
         });
     }
@@ -4888,8 +4937,19 @@ function renderMonthlyBalance() {
         });
     });
 
+    // Deudas antiguas e ingresos externos (se muestran, pero no cambian la utilidad del mes)
+    (state.bizDebts || []).forEach(d => {
+        if (d.opening || !inMonth(d.date)) return;
+        transactions.push({ date: d.date, module: 'Deuda del negocio', concept: `Deuda con ${d.creditor || 'acreedor'}${d.note ? ' — ' + d.note : ''}`, type: 'Deuda registrada', amount: d.amount, sortId: d.id || 0 });
+    });
+    (state.extraIncome || []).forEach(x => {
+        if (!inMonth(x.date)) return;
+        transactions.push({ date: x.date, module: 'Deuda del negocio', concept: `Ingreso externo aplicado a la deuda${x.note ? ' — ' + x.note : ''}`, type: 'Ingreso externo', amount: x.amount, sortId: x.id || 0 });
+    });
+
     transactions.sort((a, b) => b.sortId - a.sortId);
     renderBalanceCharts(selectedMonth);
+    renderBizDebt(selectedMonth);
 
     const mTotalSales = document.getElementById('monthly-total-sales');
     const mTotalNequi = document.getElementById('monthly-total-nequi');
@@ -4910,13 +4970,15 @@ function renderMonthlyBalance() {
             transactions.forEach(tx => {
                 const isIngreso = tx.type === 'Ingreso';
                 const isMerma = tx.type === 'Pérdida / Merma';
+                const isExt = tx.type === 'Ingreso externo';
+                const isDeuda = tx.type === 'Deuda registrada';
                 const badgeClass = isIngreso
                     ? 'bg-emerald-100 text-emerald-800'
-                    : (isMerma ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700');
+                    : (isExt ? 'bg-sky-100 text-sky-800' : (isMerma || isDeuda ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'));
                 const amountClass = isIngreso
                     ? 'text-emerald-700 font-black'
-                    : (isMerma ? 'text-amber-700 font-bold' : 'text-red-600 font-black');
-                const sign = isIngreso ? '+' : '-';
+                    : (isExt ? 'text-sky-700 font-bold' : (isMerma || isDeuda ? 'text-amber-700 font-bold' : 'text-red-600 font-black'));
+                const sign = (isIngreso || isExt) ? '+' : (isDeuda ? '' : '-');
 
                 detailedBody.innerHTML += `
                     <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
@@ -5448,6 +5510,16 @@ const EXPORT_KINDS = {
         rows: state.salesHistory.map(s => [toISODate(s.rawDate || s.date), s.clientName, s.isAbono ? 'Abono' : 'Venta',
             s.isAbono ? s.items[0].name : describeSaleItems(s), s.paymentMethod, s.total, s.totalVentaOriginal ?? s.total, s.fiado ?? 0])
     }),
+    deudasnegocio: () => ({
+        name: 'deudas-del-negocio',
+        head: ['Fecha', 'Acreedor', 'Nota', 'Valor', 'Ya existía antes de la app'],
+        rows: (state.bizDebts || []).map(d => [d.date, d.creditor || '', d.note || '', d.amount, d.opening ? 'Sí' : 'No'])
+    }),
+    ingresosext: () => ({
+        name: 'ingresos-externos',
+        head: ['Fecha', 'Nota', 'Valor'],
+        rows: (state.extraIncome || []).map(x => [x.date, x.note || '', x.amount])
+    }),
     deudas: () => ({
         name: 'cuentas-por-cobrar',
         head: ['Fecha', 'Comprador', 'Concepto', 'Valor', 'Abonado', 'Saldo', 'Estado'],
@@ -5696,3 +5768,754 @@ function renderMilkEditLog() {
         </tr>`;
     }).join('');
 }
+
+// =====================================================================
+//  v17 — MODIFICAR VENTAS Y ABONOS, CIERRE DEL DÍA, DEUDA DEL NEGOCIO
+// =====================================================================
+
+// ---------- Modificar una venta (se deshace la venta y se vuelve a registrar con los datos corregidos) ----------
+function revertSaleGroup(entry) {
+    const group = entry.txId ? state.salesHistory.filter(x => x.txId === entry.txId) : [entry];
+    const abonos = group.filter(x => x.isAbono);
+    const debt = entry.txId ? state.clientDebts.find(d => d.txId === entry.txId) : null;
+    const idxs = group.map(g => state.salesHistory.indexOf(g)).filter(i => i >= 0);
+    const insertAt = idxs.length ? Math.min(...idxs) : 0;
+
+    entry.items.forEach(item => {
+        if (item.isReturn && !entry.returnStockDeducted) return;
+        const p = state.products.find(x => x.id === item.id);
+        if (!p) return;
+        if (item.saleType === 'kilos') {
+            p.kilos = parseFloat(((p.kilos || 0) + (item.kilos || 0)).toFixed(2));
+            p.blocks = parseFloat(((p.blocks || 0) + (item.blocksEquivalent || 0)).toFixed(2));
+        } else {
+            p.stockUnits = (p.stockUnits || 0) + (item.units || 0);
+        }
+    });
+    abonos.forEach(a => {
+        const d = state.clientDebts.find(x => x.id === a.debtId);
+        if (d) reverseDebtPayment(d, a.total);
+    });
+    if (debt) state.clientDebts = state.clientDebts.filter(d => d.id !== debt.id);
+    if (entry.txId) {
+        state.returnsLog = state.returnsLog.filter(r => r.txId !== entry.txId);
+        state.expenses = state.expenses.filter(e => e.txId !== entry.txId);
+    }
+    const removeIds = new Set(group.map(x => x.id));
+    state.salesHistory = state.salesHistory.filter(x => !removeIds.has(x.id));
+    return insertAt;
+}
+
+function commitSale({ base, client, paymentMethod, items, dineroRecibido, insertAt }) {
+    const txId = base.txId;
+    const hoyISO = base.rawDate || toISODate(base.date) || getLocalDateString();
+    const seller = {};
+    if (base.seller !== undefined) seller.seller = base.seller;
+    if (base.sellerName !== undefined) seller.sellerName = base.sellerName;
+
+    let sub = 0, dev = 0;
+    items.forEach(i => {
+        const raw = i.saleType === 'kilos' ? (i.price * i.kilos) : (i.price * i.units);
+        if (i.isReturn) dev += raw; else sub += raw;
+    });
+    const subtotalVentas = Math.round(sub);
+    const totalDevoluciones = Math.round(dev);
+    const totalVenta = subtotalVentas - totalDevoluciones;
+
+    items.forEach(item => {
+        const product = state.products.find(p => p.id === item.id);
+        if (!product) return;
+        if (product.saleType === 'kilos') {
+            product.kilos = Math.max(0, parseFloat((product.kilos - (item.kilos || 0)).toFixed(2)));
+            product.blocks = Math.max(0, parseFloat(((product.blocks || 0) - (item.blocksEquivalent || 0)).toFixed(2)));
+        } else {
+            product.stockUnits = Math.max(0, product.stockUnits - (item.units || 0));
+        }
+    });
+
+    let dineroEntraCaja = 0, montoFiado = 0, abonoADeudas = 0, cambioReal = 0;
+    const abonosAplicados = [];
+
+    if (dineroRecibido < totalVenta) {
+        montoFiado = totalVenta - dineroRecibido;
+        dineroEntraCaja = dineroRecibido;
+        const itemsSummary = items.map(describeItem).join(', ');
+        const returnNote = totalDevoluciones > 0
+            ? ` (Venta $${subtotalVentas.toLocaleString('es-CO')} − Devolución $${totalDevoluciones.toLocaleString('es-CO')})` : '';
+        state.clientDebts.push({
+            id: txId, txId, clientId: client.id, clientName: client.name, date: hoyISO,
+            concept: `Venta Directa: ${itemsSummary}${returnNote}`,
+            items: items.map(i => ({ ...i })),
+            subtotalVentas, totalDevoluciones, totalVentaOriginal: totalVenta,
+            abonoInicial: dineroRecibido, totalAmount: montoFiado, paidAmount: 0, status: 'pendiente'
+        });
+    } else {
+        dineroEntraCaja = totalVenta;
+        let excedente = dineroRecibido - totalVenta;
+        const pendings = state.clientDebts.filter(d => d.clientId == client.id && d.status === 'pendiente').sort((a, b) => a.id - b.id);
+        for (const debt of pendings) {
+            if (excedente <= 0) break;
+            const saldo = debt.totalAmount - debt.paidAmount;
+            const aplicado = Math.min(excedente, saldo);
+            if (aplicado <= 0) continue;
+            debt.paidAmount += aplicado;
+            if (debt.paidAmount >= debt.totalAmount) debt.status = 'pagado';
+            excedente -= aplicado;
+            abonoADeudas += aplicado;
+            abonosAplicados.push({ debt, aplicado });
+        }
+        cambioReal = excedente;
+    }
+
+    const entries = [];
+    abonosAplicados.forEach(({ debt, aplicado }, idx) => {
+        entries.unshift({
+            ...seller, id: txId + idx + 1, txId, debtId: debt.id, date: base.date, rawDate: hoyISO,
+            clientName: client.name, paymentMethod,
+            items: [{ name: `Abono a Factura (${debt.date} - ${debt.concept})`, saleType: 'unidad', units: 1, price: aplicado }],
+            total: aplicado, isAbono: true
+        });
+    });
+    entries.push({
+        ...seller, id: txId, txId, date: base.date, rawDate: hoyISO, clientName: client.name, paymentMethod,
+        items: items.map(i => ({ ...i })), subtotalVentas, totalDevoluciones, total: dineroEntraCaja,
+        totalVentaOriginal: totalVenta, received: dineroRecibido, fiado: montoFiado, abonoADeudas, cambioReal,
+        returnStockDeducted: totalDevoluciones > 0, debtId: montoFiado > 0 ? txId : null
+    });
+    state.salesHistory.splice(Math.min(insertAt, state.salesHistory.length), 0, ...entries);
+
+    items.filter(i => i.isReturn).forEach((i, n) => {
+        const qty = i.saleType === 'kilos' ? i.kilos : i.units;
+        const returnId = txId + 1000 + n;
+        const expenseId = txId + 2000 + n;
+        const totalReturn = Math.round(i.price * qty);
+        const qtyLabel = i.saleType === 'kilos' ? `${i.kilos} kg${i.blocksEquivalent ? ` (${i.blocksEquivalent} blq)` : ''}` : `${i.units} und`;
+        state.returnsLog.unshift({
+            ...seller, id: returnId, txId, date: hoyISO, clientId: client.id, clientName: client.name,
+            productId: i.id, productName: i.name, saleType: i.saleType, qty, blocks: i.blocksEquivalent || 0,
+            price: i.price, total: totalReturn, restock: false, stockDeducted: true, mode: 'cruce', method: null, applications: []
+        });
+        state.expenses.unshift({
+            id: expenseId, txId, returnId, date: hoyISO,
+            name: `↩ Devolución (Pérdida): ${client.name} — ${qtyLabel} ${i.name}`, amount: totalReturn, deductedInInvoice: true
+        });
+    });
+    return { totalVenta, montoFiado, cambioReal };
+}
+
+function saleRestoredStock(entry) {
+    const m = {};
+    (entry.items || []).forEach(item => {
+        if (item.isReturn && !entry.returnStockDeducted) return;
+        const o = m[item.id] = m[item.id] || { kilos: 0, units: 0 };
+        o.kilos += item.kilos || 0;
+        o.units += item.units || 0;
+    });
+    return m;
+}
+
+function openEditSaleDialog(entry) {
+    const money = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n || 0)).toLocaleString('es-CO')}`;
+    const rows = entry.items.map(i => ({ ...i, remove: false }));
+    const received0 = entry.received ?? entry.total;
+    const restored = saleRestoredStock(entry);
+    const currentClient = state.clients.find(c => c.name === entry.clientName);
+    const inp = 'w-full px-2.5 py-2 rounded-lg border-2 border-slate-300 focus:border-sky-600 focus:outline-none font-mono font-bold text-sm bg-slate-50';
+
+    const clientOpts = state.clients.map(c => `<option value="${esc(c.id)}"${currentClient && String(currentClient.id) === String(c.id) ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    const addOpts = state.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+
+    const fieldsHtml = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label for="ed-client" class="block text-xs font-black text-slate-700 uppercase mb-1">Comprador</label>
+                <select id="ed-client" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-bold bg-slate-50">${clientOpts}</select></div>
+            <div><label for="ed-method" class="block text-xs font-black text-slate-700 uppercase mb-1">Método de pago</label>
+                <select id="ed-method" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-bold bg-slate-50">
+                    <option value="Efectivo"${entry.paymentMethod === 'Efectivo' ? ' selected' : ''}>Efectivo</option>
+                    <option value="Nequi"${entry.paymentMethod === 'Nequi' ? ' selected' : ''}>Nequi</option>
+                </select></div>
+        </div>
+        <div id="ed-items" class="space-y-2"></div>
+        <div><label for="ed-add" class="block text-xs font-black text-slate-700 uppercase mb-1">¿Olvidaste un producto? Agrégalo aquí</label>
+            <select id="ed-add" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none text-sm font-bold bg-slate-50"><option value="">— Elegir producto —</option>${addOpts}</select></div>
+        <div>
+            <label for="ed-received" class="block text-xs font-black text-slate-700 uppercase mb-1">Dinero recibido ($)</label>
+            <div class="flex gap-2">
+                <input id="ed-received" type="number" min="0" step="any" value="${received0}" class="${inp}">
+                <button type="button" id="ed-paid-all" class="chip whitespace-nowrap">Pagó todo</button>
+                <button type="button" id="ed-fiado-all" class="chip whitespace-nowrap">Todo fiado</button>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold mt-1">Si recibes menos que el total, la diferencia queda fiada en Cuentas por Cobrar.</p>
+        </div>
+        <div id="ed-preview" class="rounded-2xl bg-slate-900 text-white p-3 space-y-1 text-sm"></div>`;
+
+    return showCustomDialog({
+        title: 'Modificar venta', tone: 'sky', badgeText: 'CORREGIR VENTA',
+        fieldsHtml, showCancel: true, confirmText: 'Guardar cambios',
+        onRender: () => {
+            const box = document.getElementById('ed-items');
+            const prev = document.getElementById('ed-preview');
+            const recEl = document.getElementById('ed-received');
+            const totals = () => {
+                let sub = 0, dev = 0;
+                rows.filter(r => !r.remove).forEach(r => {
+                    const raw = (r.saleType === 'kilos' ? (Number(r.kilos) || 0) : (Number(r.units) || 0)) * (Number(r.price) || 0);
+                    if (r.isReturn) dev += raw; else sub += raw;
+                });
+                return { sub: Math.round(sub), dev: Math.round(dev), net: Math.round(sub) - Math.round(dev) };
+            };
+            const refresh = () => {
+                const t = totals();
+                const rec = parseNumericInput(recEl.value);
+                prev.innerHTML = `<div class="flex justify-between"><span>Total de la venta</span><b class="font-mono">${money(t.net)}</b></div>`
+                    + (t.dev > 0 ? `<div class="flex justify-between text-amber-300"><span>Incluye devolución</span><b class="font-mono">-${money(t.dev)}</b></div>` : '')
+                    + (rec < t.net ? `<div class="flex justify-between text-amber-300"><span>Quedará fiado</span><b class="font-mono">${money(t.net - rec)}</b></div>`
+                                   : `<div class="flex justify-between text-emerald-300"><span>Cambio / vueltas</span><b class="font-mono">${money(rec - t.net)}</b></div>`);
+            };
+            const draw = () => {
+                box.innerHTML = rows.map((r, i) => {
+                    const isK = r.saleType === 'kilos';
+                    return `<div class="rounded-xl border-2 ${r.remove ? 'border-red-200 bg-red-50 opacity-60' : (r.isReturn ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white')} p-2.5" data-row="${i}">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <p class="text-sm font-black text-slate-800">${r.isReturn ? '↩ Devolución: ' : ''}${esc(r.name)}</p>
+                            <label class="flex items-center gap-1 text-xs font-bold text-red-700 cursor-pointer"><input type="checkbox" data-f="remove" ${r.remove ? 'checked' : ''}> Quitar</label>
+                        </div>
+                        <div class="grid ${isK ? 'grid-cols-3' : 'grid-cols-2'} gap-2">
+                            <div><label class="block text-[11px] font-bold text-slate-500">${isK ? 'Kilos' : 'Unidades'}</label><input data-f="qty" type="number" min="0" step="any" value="${isK ? r.kilos : r.units}" class="${inp}"></div>
+                            ${isK ? `<div><label class="block text-[11px] font-bold text-slate-500">Bloques</label><input data-f="blocks" type="number" min="0" step="any" value="${r.blocksEquivalent || 0}" class="${inp}"></div>` : ''}
+                            <div><label class="block text-[11px] font-bold text-slate-500">Precio ${isK ? 'por kilo' : 'por und.'}</label><input data-f="price" type="number" min="0" step="any" value="${r.price}" class="${inp}"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+                refresh();
+            };
+            box.addEventListener('input', (ev) => {
+                const wrap = ev.target.closest('[data-row]'); if (!wrap) return;
+                const r = rows[Number(wrap.dataset.row)]; const f = ev.target.dataset.f;
+                if (f === 'qty') { const v = parseNumericInput(ev.target.value); if (r.saleType === 'kilos') r.kilos = v; else r.units = v; }
+                else if (f === 'blocks') r.blocksEquivalent = parseNumericInput(ev.target.value);
+                else if (f === 'price') r.price = parseNumericInput(ev.target.value);
+                else if (f === 'remove') { r.remove = ev.target.checked; draw(); return; }
+                refresh();
+            });
+            document.getElementById('ed-add').addEventListener('change', (ev) => {
+                const p = state.products.find(x => String(x.id) === ev.target.value);
+                ev.target.value = '';
+                if (!p) return;
+                const cl = state.clients.find(c => String(c.id) === document.getElementById('ed-client').value);
+                const isK = p.saleType === 'kilos';
+                rows.push({ id: p.id, name: p.name, saleType: p.saleType, price: getClientPrice(cl, p), basePrice: getBasePrice(p),
+                    kilos: isK ? 1 : 0, blocksEquivalent: 0, units: isK ? 0 : 1, remove: false });
+                draw();
+            });
+            recEl.addEventListener('input', refresh);
+            document.getElementById('ed-paid-all').addEventListener('click', () => { recEl.value = Math.max(0, totals().net); refresh(); });
+            document.getElementById('ed-fiado-all').addEventListener('click', () => { recEl.value = 0; refresh(); });
+            draw();
+        },
+        onConfirm: (setError) => {
+            const live = rows.filter(r => !r.remove);
+            if (!live.length) { setError('La venta debe tener al menos un producto. Si quieres borrarla toda, usa "Anular".'); return false; }
+            for (const r of live) {
+                const q = r.saleType === 'kilos' ? Number(r.kilos) : Number(r.units);
+                if (!(q > 0)) { setError(`Revisa la cantidad de "${r.name}": debe ser mayor a 0.`); return false; }
+                if (!(Number(r.price) > 0)) { setError(`Revisa el precio de "${r.name}": debe ser mayor a $0.`); return false; }
+            }
+            const clientId = document.getElementById('ed-client').value;
+            if (!state.clients.find(c => String(c.id) === String(clientId))) { setError('Elige el comprador.'); return false; }
+            let sub = 0, dev = 0;
+            live.forEach(r => { const raw = (r.saleType === 'kilos' ? r.kilos : r.units) * r.price; if (r.isReturn) dev += raw; else sub += raw; });
+            if (Math.round(sub) - Math.round(dev) < 0) { setError('La devolución es mayor que la venta. Revisa los valores.'); return false; }
+            const need = {};
+            live.forEach(r => { const o = need[r.id] = need[r.id] || { kilos: 0, units: 0 }; o.kilos += Number(r.kilos) || 0; o.units += Number(r.units) || 0; });
+            for (const id of Object.keys(need)) {
+                const p = state.products.find(x => String(x.id) === id); if (!p) continue;
+                const back = restored[id] || { kilos: 0, units: 0 };
+                const have = p.saleType === 'kilos' ? (p.kilos || 0) + back.kilos : (p.stockUnits || 0) + back.units;
+                const want = p.saleType === 'kilos' ? need[id].kilos : need[id].units;
+                if (want > have + 1e-9) { setError(`No hay stock suficiente de "${p.name}": hay ${Math.round(have * 100) / 100} y pides ${want}.`); return false; }
+            }
+            return {
+                clientId, paymentMethod: document.getElementById('ed-method').value,
+                received: parseNumericInput(document.getElementById('ed-received').value), rows: live
+            };
+        }
+    }).then(res => (res === false ? null : res));
+}
+
+async function editSale(saleId) {
+    const entry = state.salesHistory.find(x => x.id === saleId);
+    if (!entry) return;
+    if (entry.isAbono) return editAbono(entry);
+
+    if (!entry.txId) {
+        await appAlert('Esta es una venta de una versión muy antigua de la app y no se puede modificar de forma segura. Anúlala y vuelve a registrarla en Ventas (POS).', { title: 'Venta Antigua', tone: 'amber' });
+        return;
+    }
+    const debt = state.clientDebts.find(d => d.txId === entry.txId);
+    if (debt && debt.paidAmount > 0) {
+        await appAlert('Esta venta quedó fiada y ya tiene abonos posteriores. Anula primero esos abonos, modifica la venta y vuelve a registrar el abono.', { title: 'Venta con Abonos Posteriores', tone: 'amber' });
+        return;
+    }
+
+    const res = await openEditSaleDialog(entry);
+    if (!res) return;
+
+    const snapshot = {
+        salesHistory: deepClone(state.salesHistory), clientDebts: deepClone(state.clientDebts), products: deepClone(state.products),
+        returnsLog: deepClone(state.returnsLog), expenses: deepClone(state.expenses)
+    };
+    const client = state.clients.find(c => String(c.id) === String(res.clientId));
+    const base = { txId: entry.txId, date: entry.date, rawDate: entry.rawDate, seller: entry.seller, sellerName: entry.sellerName };
+    const items = res.rows.map(r => {
+        const { remove, ...it } = r;
+        const isK = it.saleType === 'kilos';
+        return { ...it, kilos: isK ? Number(it.kilos) : 0, units: isK ? 0 : Number(it.units), blocksEquivalent: isK ? (Number(it.blocksEquivalent) || 0) : 0, price: Number(it.price) };
+    });
+    try {
+        const insertAt = revertSaleGroup(entry);
+        commitSale({ base, client, paymentMethod: res.paymentMethod, items, dineroRecibido: res.received, insertAt });
+    } catch (err) {
+        console.error('No se pudo modificar la venta:', err);
+        Object.keys(snapshot).forEach(k => { state[k] = snapshot[k]; });
+        await appAlert('No se pudo modificar la venta y todo quedó como estaba. Inténtalo de nuevo.', { title: 'Sin Cambios', tone: 'red' });
+        return;
+    }
+    saveData();
+    refreshMoneyViews();
+    showToast('Venta modificada');
+}
+
+async function editAbono(entry) {
+    const debt = findDebtForAbono(entry);
+    if (!debt) {
+        await appAlert('No se encontró la factura de este abono, por eso no se puede modificar de forma segura. Anula el abono y regístralo de nuevo desde Cuentas por Cobrar.', { title: 'Abono Sin Factura', tone: 'amber' });
+        return;
+    }
+    const maxAmount = Math.max(0, (debt.totalAmount || 0) - (debt.paidAmount || 0)) + (entry.total || 0);
+    const inp = 'w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none text-lg font-mono font-bold bg-slate-50';
+    const res = await showCustomDialog({
+        title: 'Modificar abono', tone: 'sky', badgeText: 'CORREGIR ABONO',
+        message: `${entry.clientName}\nFactura: ${debt.concept}\nSe puede abonar hasta $${maxAmount.toLocaleString('es-CO')}.`,
+        fieldsHtml: `<div><label for="ed-ab-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor del abono ($)</label><input id="ed-ab-amount" type="number" min="1" step="any" value="${entry.total}" class="${inp}"></div>
+            <div><label for="ed-ab-method" class="block text-xs font-black text-slate-700 uppercase mb-1">Método de pago</label>
+            <select id="ed-ab-method" class="${inp}"><option value="Efectivo"${entry.paymentMethod === 'Efectivo' ? ' selected' : ''}>Efectivo</option><option value="Nequi"${entry.paymentMethod === 'Nequi' ? ' selected' : ''}>Nequi</option></select></div>`,
+        showCancel: true, confirmText: 'Guardar cambios',
+        onConfirm: (setError) => {
+            const amount = parseNumericInput(document.getElementById('ed-ab-amount').value);
+            if (!(amount > 0)) { setError('El abono debe ser mayor a $0.'); return false; }
+            if (amount > maxAmount + 1e-9) { setError(`El abono no puede pasar de $${maxAmount.toLocaleString('es-CO')} (lo que se debe de esa factura).`); return false; }
+            return { amount, method: document.getElementById('ed-ab-method').value };
+        }
+    });
+    if (!res) return;
+    reverseDebtPayment(debt, entry.total);
+    debt.paidAmount = Math.min(debt.totalAmount, (debt.paidAmount || 0) + res.amount);
+    debt.status = debt.paidAmount >= debt.totalAmount ? 'pagado' : 'pendiente';
+    entry.total = res.amount;
+    entry.paymentMethod = res.method;
+    if (entry.items && entry.items[0]) entry.items[0].price = res.amount;
+    if (!entry.debtId) entry.debtId = debt.id;
+    saveData();
+    refreshMoneyViews();
+    showToast('Abono modificado');
+}
+
+// ---------- Cierre del día (se imprime igual que la tirilla de ventas) ----------
+let lastDayClosing = null;
+
+function buildDayClosing(day) {
+    const same = raw => toISODate(raw) === day;
+    const sales = [], abonos = [];
+    const perClient = {};
+    let vendido = 0, fiado = 0, devol = 0, efectivo = 0, nequi = 0, abonosTot = 0;
+
+    [...state.salesHistory].reverse().forEach(s => {
+        if (!same(s.rawDate || s.date)) return;
+        if (s.isAbono) {
+            abonos.push({ client: s.clientName, amount: s.total || 0, method: s.paymentMethod, note: (s.items && s.items[0] && s.items[0].name) || '' });
+            if (s.total > 0) abonosTot += s.total;
+        } else {
+            const venta = (s.totalVentaOriginal != null) ? s.totalVentaOriginal : ((s.total || 0) + (s.fiado || 0));
+            sales.push({
+                client: s.clientName, method: s.paymentMethod, seller: s.sellerName || '',
+                detail: (s.items || []).map(describeItem).join(' | '),
+                venta, cobrado: s.total || 0, fiado: s.fiado || 0
+            });
+            vendido += venta; fiado += s.fiado || 0; devol += s.totalDevoluciones || 0;
+            const c = perClient[s.clientName] = perClient[s.clientName] || { venta: 0, cobrado: 0, fiado: 0 };
+            c.venta += venta; c.cobrado += s.total || 0; c.fiado += s.fiado || 0;
+        }
+        if (s.total > 0) { if (s.paymentMethod === 'Nequi') nequi += s.total; else efectivo += s.total; }
+    });
+
+    const gastos = [], pagosLeche = [];
+    let gastosEf = 0, gastosNq = 0;
+    state.expenses.forEach(e => {
+        if (!same(e.date) || e.deductedInInvoice) return;
+        const isMilk = e.paymentId || String(e.name || '').startsWith('Pago Quincena Leche');
+        (isMilk ? pagosLeche : gastos).push({ name: e.name, amount: e.amount || 0 });
+        if (e.method === 'Nequi') gastosNq += e.amount || 0; else gastosEf += e.amount || 0;
+    });
+    const sumList = l => l.reduce((a, x) => a + x.amount, 0);
+    const long = new Date(day + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return {
+        company: String(state.companyName || '').toUpperCase(), day, long, sales, abonos, perClient,
+        vendido, fiado, devol, efectivo, nequi, abonosTot, cobrado: efectivo + nequi,
+        gastos, pagosLeche, totalGastos: sumList(gastos), totalPagosLeche: sumList(pagosLeche),
+        efectivoEsperado: efectivo - gastosEf, nequiEsperado: nequi - gastosNq
+    };
+}
+
+function cierreMoney(n) { return `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n || 0)).toLocaleString('es-CO')}`; }
+
+function renderCierreHtml(d) {
+    const m = cierreMoney;
+    const dash = '<div class="border-t border-dashed border-slate-400"></div>';
+    const row = (l, r, cls = '') => `<div class="flex justify-between gap-2 ${cls}"><span>${esc(l)}</span><span class="font-bold text-right">${esc(r)}</span></div>`;
+    const salesHtml = d.sales.length ? d.sales.map(s => `
+        <div class="py-1.5 border-b border-slate-100">
+            <div class="flex justify-between gap-2"><b>${esc(s.client)}</b><b>${m(s.venta)}</b></div>
+            <div class="text-[11px] text-slate-600">${esc(s.detail)}</div>
+            <div class="text-[11px] text-slate-600">${esc(s.method)}${s.seller ? ' · ' + esc(s.seller) : ''} · cobrado ${m(s.cobrado)}${s.fiado > 0 ? ' · <b>fiado ' + m(s.fiado) + '</b>' : ''}</div>
+        </div>`).join('') : '<p class="text-slate-500">No hubo ventas este día.</p>';
+    const clients = Object.entries(d.perClient);
+    const clientsHtml = clients.length ? clients.map(([n, c]) => row(n, m(c.venta) + (c.fiado > 0 ? ` (fiado ${m(c.fiado)})` : ''))).join('') : '';
+    const abonosHtml = d.abonos.length ? d.abonos.map(a => row(`${a.client} (${a.method})`, m(a.amount))).join('') : '';
+    const gastosHtml = d.gastos.length ? d.gastos.map(g => row(g.name, '-' + m(g.amount))).join('') : '';
+    const lecheHtml = d.pagosLeche.length ? d.pagosLeche.map(g => row(g.name, '-' + m(g.amount))).join('') : '';
+    return `
+        <div class="text-center pb-2">
+            <h4 class="font-black text-base uppercase cz-big">${esc(d.company)}</h4>
+            <p class="font-bold">CIERRE DEL DÍA</p>
+            <p class="text-[11px] text-slate-600">${esc(d.long)}</p>
+        </div>
+        ${dash}
+        <p class="font-black uppercase">Ventas del día</p>
+        ${salesHtml}
+        ${clientsHtml ? dash + '<p class="font-black uppercase">Total por cliente</p>' + clientsHtml : ''}
+        ${abonosHtml ? dash + '<p class="font-black uppercase">Abonos recibidos</p>' + abonosHtml : ''}
+        ${dash}
+        <p class="font-black uppercase">Resumen</p>
+        ${row('Total vendido', m(d.vendido), 'cz-big')}
+        ${d.devol > 0 ? row('(incluye devoluciones)', '-' + m(d.devol)) : ''}
+        ${row('Cobrado en efectivo', m(d.efectivo))}
+        ${row('Cobrado por Nequi', m(d.nequi))}
+        ${d.abonosTot > 0 ? row('(incluye abonos de deudas)', m(d.abonosTot)) : ''}
+        ${row('Quedó fiado', m(d.fiado))}
+        ${gastosHtml || lecheHtml ? dash : ''}
+        ${gastosHtml ? '<p class="font-black uppercase">Gastos del día</p>' + gastosHtml : ''}
+        ${lecheHtml ? '<p class="font-black uppercase">Pagos de leche</p>' + lecheHtml : ''}
+        ${dash}
+        ${row('Gastos y pagos', '-' + m(d.totalGastos + d.totalPagosLeche))}
+        <div class="flex justify-between font-black text-sm cz-big"><span>EFECTIVO EN CAJA</span><span>${m(d.efectivoEsperado)}</span></div>
+        <div class="flex justify-between font-black text-sm cz-big"><span>EN NEQUI</span><span>${m(d.nequiEsperado)}</span></div>
+        ${dash}
+        <p class="text-center text-[11px] text-slate-500">Efectivo en caja = efectivo cobrado − gastos del día.</p>`;
+}
+
+// Texto para la impresora de tirilla (RawBT en Android) y para WhatsApp
+function cierreTicketText(d, wide) {
+    const W = wide || (getTicketWidth() === '80' ? 48 : 32);
+    const line = '-'.repeat(W);
+    const m = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n || 0)).toLocaleString('es-CO')}`;
+    const lr = (l, r) => { l = String(l); r = String(r); const sp = W - l.length - r.length; return sp >= 1 ? l + ' '.repeat(sp) + r : l + '\n' + ' '.repeat(Math.max(0, W - r.length)) + r; };
+    const wrap = (t, ind = '  ') => {
+        const words = String(t).split(' '); const out = []; let cur = ind;
+        words.forEach(w => { if ((cur + w).length > W) { out.push(cur.trimEnd()); cur = ind + w + ' '; } else cur += w + ' '; });
+        out.push(cur.trimEnd()); return out.join('\n');
+    };
+    const c = s => { const pad = Math.max(0, Math.floor((W - s.length) / 2)); return ' '.repeat(pad) + s; };
+    let t = '';
+    t += c(d.company) + '\n' + c('CIERRE DEL DIA') + '\n' + c(d.long) + '\n' + line + '\n';
+    t += 'VENTAS DEL DIA\n';
+    if (!d.sales.length) t += '  (sin ventas)\n';
+    d.sales.forEach(s => {
+        t += lr(s.client, m(s.venta)) + '\n';
+        t += wrap(s.detail) + '\n';
+        t += wrap(`${s.method} - cobrado ${m(s.cobrado)}${s.fiado > 0 ? ' - FIADO ' + m(s.fiado) : ''}`) + '\n';
+    });
+    const clients = Object.entries(d.perClient);
+    if (clients.length) { t += line + '\nTOTAL POR CLIENTE\n'; clients.forEach(([n, x]) => { t += lr(n, m(x.venta)) + '\n'; }); }
+    if (d.abonos.length) { t += line + '\nABONOS RECIBIDOS\n'; d.abonos.forEach(a => { t += lr(`${a.client} (${a.method})`, m(a.amount)) + '\n'; }); }
+    t += line + '\nRESUMEN\n';
+    t += lr('Total vendido', m(d.vendido)) + '\n';
+    if (d.devol > 0) t += lr('(incl. devoluciones)', '-' + m(d.devol)) + '\n';
+    t += lr('Cobrado efectivo', m(d.efectivo)) + '\n';
+    t += lr('Cobrado Nequi', m(d.nequi)) + '\n';
+    if (d.abonosTot > 0) t += lr('(incl. abonos)', m(d.abonosTot)) + '\n';
+    t += lr('Quedo fiado', m(d.fiado)) + '\n';
+    if (d.gastos.length) { t += line + '\nGASTOS DEL DIA\n'; d.gastos.forEach(g => { t += lr(g.name, '-' + m(g.amount)) + '\n'; }); }
+    if (d.pagosLeche.length) { t += line + '\nPAGOS DE LECHE\n'; d.pagosLeche.forEach(g => { t += lr(g.name, '-' + m(g.amount)) + '\n'; }); }
+    t += line + '\n';
+    t += lr('Gastos y pagos', '-' + m(d.totalGastos + d.totalPagosLeche)) + '\n';
+    t += lr('EFECTIVO EN CAJA', m(d.efectivoEsperado)) + '\n';
+    t += lr('EN NEQUI', m(d.nequiEsperado)) + '\n';
+    t += line + '\n\n\n\n';
+    return t;
+}
+
+function openCierreDia() {
+    const dateInput = document.getElementById('hist-date');
+    const day = (dateInput && dateInput.value) || getLocalDateString();
+    lastDayClosing = buildDayClosing(day);
+    document.getElementById('cierre-printable-area').innerHTML = renderCierreHtml(lastDayClosing);
+    const modal = document.getElementById('modal-cierre');
+    rememberFocus();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    const btn = modal.querySelector('button');
+    if (btn) btn.focus();
+}
+
+function closeCierreDia() {
+    const modal = document.getElementById('modal-cierre');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.classList.remove('print-cierre');
+    restoreFocus();
+}
+
+function printCierre() {
+    if (!lastDayClosing) return;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+        const clean = cierreTicketText(lastDayClosing).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        window.location.href = 'rawbt:' + encodeURIComponent(clean);
+        return;
+    }
+    document.body.classList.add('print-cierre');
+    const done = () => { document.body.classList.remove('print-cierre'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+}
+
+function shareCierreDia() {
+    if (!lastDayClosing) return;
+    const text = '```' + cierreTicketText(lastDayClosing, 34).trim() + '```';
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+// ---------- Deuda del negocio (deudas antiguas + leche por pagar − ingresos externos) ----------
+const FAR_FUTURE = '9999-12-31';
+
+function monthLabelES(ym) {
+    const [y, m] = ym.split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+}
+
+function addMonthsYM(ym, n) {
+    const [y, m] = ym.split('-').map(Number);
+    const d = new Date(y, m - 1 + n, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Cuánto se debía al terminar el día indicado (incluido)
+function bizDebtAt(dayISO) {
+    let old = 0, milkAccrued = 0, milkPaid = 0, external = 0;
+    (state.bizDebts || []).forEach(d => { if (d.opening || toISODate(d.date) <= dayISO) old += Number(d.amount) || 0; });
+    state.dailyMilkLogs.forEach(l => {
+        const iso = toISODate(l.date);
+        if (iso && iso <= dayISO) milkAccrued += (Number(l.liters) || 0) * getEffectiveMilkPricePerLiter(l);
+    });
+    state.milkPayments.forEach(p => { if (toISODate(p.date) <= dayISO) milkPaid += Number(p.totalPaid) || 0; });
+    (state.extraIncome || []).forEach(x => { if (toISODate(x.date) <= dayISO) external += Number(x.amount) || 0; });
+    return { old, milk: milkAccrued - milkPaid, external, total: old + milkAccrued - milkPaid - external };
+}
+
+// Lo que pasó con la deuda durante un mes
+function bizDebtMonth(ym) {
+    const first = `${ym}-01`;
+    const last = endOfMonthISO(first);
+    const inM = raw => { const i = toISODate(raw); return i >= first && i <= last; };
+    const open = bizDebtAt(addDaysISO(first, -1)).total;
+    const close = bizDebtAt(last).total;
+    let newDebts = 0, milkLiters = 0, milkValue = 0, milkPaid = 0, external = 0;
+    (state.bizDebts || []).forEach(d => { if (!d.opening && inM(d.date)) newDebts += Number(d.amount) || 0; });
+    state.dailyMilkLogs.forEach(l => { if (inM(l.date)) { milkLiters += Number(l.liters) || 0; milkValue += (Number(l.liters) || 0) * getEffectiveMilkPricePerLiter(l); } });
+    state.milkPayments.forEach(p => { if (inM(p.date)) milkPaid += Number(p.totalPaid) || 0; });
+    (state.extraIncome || []).forEach(x => { if (inM(x.date)) external += Number(x.amount) || 0; });
+    const up = newDebts + milkValue, down = milkPaid + external;
+    return { ym, open, close, newDebts, milkLiters: Math.round(milkLiters * 10) / 10, milkValue, milkPaid, external, up, down, change: close - open };
+}
+
+function explainBizDebtMonth(r) {
+    const m = n => `$${Math.round(Math.abs(n)).toLocaleString('es-CO')}`;
+    const li = (txt, cls) => `<li class="${cls}">${txt}</li>`;
+    const ups = [], downs = [];
+    if (r.milkValue > 0) ups.push(li(`Se recibió leche por ${m(r.milkValue)} (${r.milkLiters.toLocaleString('es-CO')} litros) que aún se debe pagar.`, 'text-red-700'));
+    if (r.newDebts > 0) ups.push(li(`Se registraron deudas nuevas por ${m(r.newDebts)}.`, 'text-red-700'));
+    if (r.milkPaid > 0) downs.push(li(`Pagaste leche a proveedores por ${m(r.milkPaid)}.`, 'text-emerald-700'));
+    if (r.external > 0) downs.push(li(`Entró dinero externo por ${m(r.external)} que se descontó de la deuda.`, 'text-emerald-700'));
+    let head;
+    if (Math.abs(r.change) < 0.5) head = `<b>La deuda no cambió en ${monthLabelES(r.ym)}</b> (${m(r.close)}).`;
+    else if (r.change > 0) head = `<b class="text-red-700">La deuda AUMENTÓ ${m(r.change)} en ${monthLabelES(r.ym)}</b> (de ${m(r.open)} a ${m(r.close)}).`;
+    else head = `<b class="text-emerald-700">La deuda DISMINUYÓ ${m(r.change)} en ${monthLabelES(r.ym)}</b> (de ${m(r.open)} a ${m(r.close)}).`;
+    let why = '';
+    if (r.change > 0.5) why = `<p class="mt-1 font-semibold">¿Por qué aumentó?</p><ul class="list-disc pl-5">${ups.join('') || li('Por ajustes en los registros de leche.', 'text-slate-600')}</ul>`
+        + (downs.length ? `<p class="mt-1 font-semibold">Lo que ayudó a bajarla:</p><ul class="list-disc pl-5">${downs.join('')}</ul>` : '<p class="mt-1 text-slate-600">Este mes no hubo pagos de leche ni ingresos externos que la bajaran.</p>');
+    else if (r.change < -0.5) why = `<p class="mt-1 font-semibold">¿Por qué disminuyó?</p><ul class="list-disc pl-5">${downs.join('') || li('Por ajustes en los registros de leche.', 'text-slate-600')}</ul>`
+        + (ups.length ? `<p class="mt-1 font-semibold">Lo que la subió (y frenó la baja):</p><ul class="list-disc pl-5">${ups.join('')}</ul>` : '');
+    else if (ups.length || downs.length) why = `<p class="mt-1">Lo que subió y lo que bajó se compensó:</p><ul class="list-disc pl-5">${ups.join('')}${downs.join('')}</ul>`;
+    return head + why;
+}
+
+function renderBizDebt(selectedMonth) {
+    const card = document.getElementById('biz-debt-card');
+    if (!card) return;
+    const m = n => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n || 0)).toLocaleString('es-CO')}`;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+    const now = bizDebtAt(FAR_FUTURE);
+    set('biz-debt-total', m(now.total));
+    set('biz-debt-old', m(now.old));
+    set('biz-debt-milk', m(now.milk));
+    set('biz-debt-external', '-' + m(now.external));
+
+    const month = selectedMonth || getLocalDateString().slice(0, 7);
+    const explain = document.getElementById('biz-debt-explain');
+    if (explain) explain.innerHTML = explainBizDebtMonth(bizDebtMonth(month));
+
+    // Meses: desde el primer movimiento hasta el mes consultado (máx. 12)
+    const dates = [
+        ...(state.bizDebts || []).filter(d => !d.opening).map(d => toISODate(d.date)),
+        ...(state.extraIncome || []).map(x => toISODate(x.date)),
+        ...state.dailyMilkLogs.map(l => toISODate(l.date)),
+        ...state.milkPayments.map(p => toISODate(p.date))
+    ].filter(Boolean).sort();
+    let start = dates.length ? dates[0].slice(0, 7) : month;
+    if (start > month) start = month;
+    let from = start;
+    while (from < addMonthsYM(month, -11)) from = addMonthsYM(from, 1);
+    const body = document.getElementById('biz-debt-months-body');
+    if (body) {
+        let html = '';
+        for (let ym = month; ym >= from; ym = addMonthsYM(ym, -1)) {
+            const r = bizDebtMonth(ym);
+            const trend = Math.abs(r.change) < 0.5 ? '<span class="text-slate-500 font-bold">= Igual</span>'
+                : (r.change > 0 ? `<span class="text-red-700 font-black">▲ Subió ${m(r.change)}</span>` : `<span class="text-emerald-700 font-black">▼ Bajó ${m(-r.change)}</span>`);
+            html += `<tr class="border-b border-slate-100 ${ym === month ? 'bg-amber-50/60' : ''}">
+                <td class="py-2 px-3 font-bold">${esc(monthLabelES(ym))}</td>
+                <td class="py-2 px-3 text-right font-mono">${m(r.open)}</td>
+                <td class="py-2 px-3 text-right font-mono text-red-600">+${m(r.up)}</td>
+                <td class="py-2 px-3 text-right font-mono text-emerald-700">-${m(r.down)}</td>
+                <td class="py-2 px-3 text-right font-mono font-black">${m(r.close)}</td>
+                <td class="py-2 px-3 text-xs">${trend}</td></tr>`;
+        }
+        body.innerHTML = html;
+    }
+
+    const debtsBox = document.getElementById('biz-debts-list');
+    if (debtsBox) {
+        const list = (state.bizDebts || []).slice().sort((a, b) => (b.id || 0) - (a.id || 0));
+        debtsBox.innerHTML = list.length ? list.map(d => `
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-amber-100 bg-amber-50/50 px-3 py-2">
+                <div class="min-w-0"><p class="font-bold text-sm text-slate-800 truncate">${esc(d.creditor || 'Deuda')}</p>
+                    <p class="text-[11px] text-slate-500">${esc(d.opening ? 'Ya existía antes de la app' : d.date)}${d.note ? ' · ' + esc(d.note) : ''}</p></div>
+                <div class="flex items-center gap-2 flex-none"><b class="font-mono text-amber-800 text-sm">${m(d.amount)}</b>
+                    <button type="button" onclick="deleteBizDebt(${d.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></div>
+            </div>`).join('') : '<p class="text-sm text-slate-400">Aún no has agregado deudas antiguas.</p>';
+    }
+    const extraBox = document.getElementById('biz-extra-list');
+    if (extraBox) {
+        const list = (state.extraIncome || []).slice().sort((a, b) => (b.id || 0) - (a.id || 0));
+        extraBox.innerHTML = list.length ? list.map(x => `
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-sky-100 bg-sky-50/50 px-3 py-2">
+                <div class="min-w-0"><p class="font-bold text-sm text-slate-800 truncate">${esc(x.note || 'Ingreso externo')}</p>
+                    <p class="text-[11px] text-slate-500">${esc(x.date)}</p></div>
+                <div class="flex items-center gap-2 flex-none"><b class="font-mono text-sky-800 text-sm">+${m(x.amount)}</b>
+                    <button type="button" onclick="deleteExtraIncome(${x.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2 py-1 rounded-lg">Eliminar</button></div>
+            </div>`).join('') : '<p class="text-sm text-slate-400">Aún no has registrado ingresos externos.</p>';
+    }
+}
+
+async function addBizDebt() {
+    const inp = 'w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-amber-600 focus:outline-none text-base font-bold bg-slate-50';
+    const res = await showCustomDialog({
+        title: 'Agregar deuda antigua', tone: 'amber', badgeText: 'DEUDA DEL NEGOCIO',
+        message: 'Registra lo que ya debías antes de usar la app (o una deuda nueva). Se suma a la deuda total y se arrastra de mes en mes hasta que la pagues.',
+        fieldsHtml: `
+            <div><label for="bd-creditor" class="block text-xs font-black text-slate-700 uppercase mb-1">¿A quién se le debe?</label><input id="bd-creditor" type="text" placeholder="Ej: Proveedor de leche, banco, préstamo" class="${inp}"></div>
+            <div><label for="bd-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor de la deuda ($)</label><input id="bd-amount" type="number" min="1" step="any" class="${inp} font-mono"></div>
+            <div><label for="bd-note" class="block text-xs font-black text-slate-700 uppercase mb-1">Nota (opcional)</label><input id="bd-note" type="text" class="${inp}"></div>
+            <label class="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3 cursor-pointer">
+                <input id="bd-opening" type="checkbox" checked class="mt-1 w-4 h-4 accent-amber-600">
+                <span class="text-xs font-bold text-slate-700">Ya existía antes de usar la app (cuenta como saldo inicial y no como aumento del mes).</span>
+            </label>
+            <div id="bd-date-wrap" class="hidden"><label for="bd-date" class="block text-xs font-black text-slate-700 uppercase mb-1">Fecha de la deuda</label><input id="bd-date" type="date" value="${getLocalDateString()}" class="${inp} font-mono"></div>`,
+        showCancel: true, confirmText: 'Guardar deuda',
+        onRender: () => {
+            const chk = document.getElementById('bd-opening');
+            chk.addEventListener('change', () => document.getElementById('bd-date-wrap').classList.toggle('hidden', chk.checked));
+            document.getElementById('bd-creditor').focus();
+        },
+        onConfirm: (setError) => {
+            const amount = parseNumericInput(document.getElementById('bd-amount').value);
+            const creditor = document.getElementById('bd-creditor').value.trim();
+            if (!creditor) { setError('Escribe a quién se le debe.'); return false; }
+            if (!(amount > 0)) { setError('El valor debe ser mayor a $0.'); return false; }
+            const opening = document.getElementById('bd-opening').checked;
+            const date = opening ? getLocalDateString() : (document.getElementById('bd-date').value || getLocalDateString());
+            return { creditor, amount, note: document.getElementById('bd-note').value.trim(), opening, date };
+        }
+    });
+    if (!res) return;
+    state.bizDebts.push({ id: Date.now(), ...res });
+    saveData();
+    renderMonthlyBalance();
+    showToast(`Deuda de $${res.amount.toLocaleString('es-CO')} agregada`);
+}
+
+async function addExtraIncome() {
+    const inp = 'w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-600 focus:outline-none text-base font-bold bg-slate-50';
+    const res = await showCustomDialog({
+        title: 'Ingreso externo', tone: 'sky', badgeText: 'DINERO QUE LLEGÓ',
+        message: 'Dinero que te llegó por fuera de las ventas (aporte, préstamo, venta de algo, etc.). Se descuenta automáticamente de la deuda del negocio.',
+        fieldsHtml: `
+            <div><label for="ei-amount" class="block text-xs font-black text-slate-700 uppercase mb-1">Valor ($)</label><input id="ei-amount" type="number" min="1" step="any" class="${inp} font-mono"></div>
+            <div><label for="ei-note" class="block text-xs font-black text-slate-700 uppercase mb-1">¿De dónde llegó? (opcional)</label><input id="ei-note" type="text" placeholder="Ej: Aporte del socio" class="${inp}"></div>
+            <div><label for="ei-date" class="block text-xs font-black text-slate-700 uppercase mb-1">Fecha</label><input id="ei-date" type="date" value="${getLocalDateString()}" class="${inp} font-mono"></div>`,
+        showCancel: true, confirmText: 'Guardar y descontar',
+        onConfirm: (setError) => {
+            const amount = parseNumericInput(document.getElementById('ei-amount').value);
+            if (!(amount > 0)) { setError('El valor debe ser mayor a $0.'); return false; }
+            return { amount, note: document.getElementById('ei-note').value.trim(), date: document.getElementById('ei-date').value || getLocalDateString() };
+        }
+    });
+    if (!res) return;
+    state.extraIncome.push({ id: Date.now(), ...res });
+    saveData();
+    renderMonthlyBalance();
+    showToast(`Ingreso externo de $${res.amount.toLocaleString('es-CO')} descontado de la deuda`);
+}
+
+async function deleteBizDebt(id) {
+    const d = (state.bizDebts || []).find(x => x.id === id);
+    if (!d) return;
+    const ok = await appConfirm(`¿Eliminar la deuda con ${d.creditor || 'este acreedor'} por $${(d.amount || 0).toLocaleString('es-CO')}?\n\nLa deuda total baja ese valor.`, { title: 'Eliminar Deuda', tone: 'red', confirmText: 'Sí, Eliminar' });
+    if (!ok) return;
+    state.bizDebts = state.bizDebts.filter(x => x.id !== id);
+    saveData();
+    renderMonthlyBalance();
+}
+
+async function deleteExtraIncome(id) {
+    const x = (state.extraIncome || []).find(v => v.id === id);
+    if (!x) return;
+    const ok = await appConfirm(`¿Eliminar este ingreso externo de $${(x.amount || 0).toLocaleString('es-CO')}?\n\nLa deuda total vuelve a subir ese valor.`, { title: 'Eliminar Ingreso Externo', tone: 'red', confirmText: 'Sí, Eliminar' });
+    if (!ok) return;
+    state.extraIncome = state.extraIncome.filter(v => v.id !== id);
+    saveData();
+    renderMonthlyBalance();
+}
+
+window.editSale = editSale;
+window.openCierreDia = openCierreDia;
+window.closeCierreDia = closeCierreDia;
+window.printCierre = printCierre;
+window.shareCierreDia = shareCierreDia;
+window.clearExpenseFilter = clearExpenseFilter;
+window.renderExpensesTable = renderExpensesTable;
+window.addBizDebt = addBizDebt;
+window.addExtraIncome = addExtraIncome;
+window.deleteBizDebt = deleteBizDebt;
+window.deleteExtraIncome = deleteExtraIncome;

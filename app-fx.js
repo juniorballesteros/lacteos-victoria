@@ -33,9 +33,19 @@
 
     function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+        // Se mide el propio lienzo (queda pegado a la pantalla visible)
+        var rect = canvas.getBoundingClientRect();
+        var nw = Math.max(1, Math.round(rect.width || window.innerWidth));
+        var nh = Math.max(1, Math.round(rect.height || window.innerHeight));
+        var soft = W > 0 && nw === W && Math.abs(nh - H) < 240;   // barra del navegador que sube/baja: no reiniciar
+        var oldH = H;
+        W = nw; H = nh;
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (soft) {
+            for (var j = 0; j < bubbles.length; j++) bubbles[j].y = Math.min(H + bubbles[j].r, bubbles[j].y + (H - oldH));
+            return;
+        }
         var n = W < 700 ? 7 : 14;
         bubbles = [];
         for (var i = 0; i < n; i++) bubbles.push(makeBubble(true));
