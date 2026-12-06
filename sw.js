@@ -1,79 +1,91 @@
-// @ts-nocheck  (archivo del service worker: usa funciones propias del navegador)
-const CACHE_NAME = 'lacteos-shell-v18';
-const CDN_CACHE = 'lacteos-cdn-v1';
-const SHELL_ASSETS = [
-    './',
-    './index.html',
-    './app.js?v=18',
-    './novedades.js?v=18',
-    './config.js?v=18',
-    './login-fx.js?v=18',
-    './merge.js?v=18',
-    './app-fx.js?v=18',
-    './styles.css?v=18',
-    './manifest.json',
-    './icon.svg'
-];
-// Librerías externas que se guardan la primera vez para que la app abra sin internet
-const CDN_HOSTS = [
-    'cdn.tailwindcss.com',
-    'unpkg.com',
-    'www.gstatic.com',
-    'fonts.googleapis.com',
-    'fonts.gstatic.com'
-];
+// ============================================================
+//  NOVEDADES DE LA APP
+//  Para anunciar una mejora nueva:
+//   1) Sube APP_VERSION (ej: '12')
+//   2) Agrega un bloque nuevo AL INICIO de NOVEDADES
+//   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
+//  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
+// ============================================================
+export const APP_VERSION = '18';
 
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(SHELL_ASSETS))
-            .then(() => self.skipWaiting())
-    );
-});
-
-self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys()
-            .then((keys) => Promise.all(
-                keys.filter((key) => key !== CACHE_NAME && key !== CDN_CACHE).map((key) => caches.delete(key))
-            ))
-            .then(() => self.clients.claim())
-    );
-});
-
-self.addEventListener('fetch', (event) => {
-    const req = event.request;
-    if (req.method !== 'GET') return;
-
-    const url = new URL(req.url);
-
-    // Librerías externas: usar la copia guardada y actualizarla en segundo plano
-    if (url.origin !== self.location.origin) {
-        if (!CDN_HOSTS.includes(url.hostname)) return;
-        event.respondWith(
-            caches.open(CDN_CACHE).then((cache) =>
-                cache.match(req).then((cached) => {
-                    const network = fetch(req).then((res) => {
-                        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
-                        return res;
-                    }).catch(() => cached);
-                    return cached || network;
-                })
-            )
-        );
-        return;
+export const NOVEDADES = [
+    {
+        version: '18',
+        titulo: '¡Cobra facturas viejas al vender y mira lo fiado por día!',
+        cambios: [
+            'En Ventas: si el cliente tiene facturas anteriores, aparecen en el cobro. Marcas cuáles te paga hoy (o solo una parte) y se descuentan solas.',
+            'La tirilla ahora muestra la factura de hoy y el pago de cada factura anterior: lo que debía, lo que pagó y lo que le queda.',
+            'Cuentas por Cobrar: elige un día (o un rango) y mira a quién le fiaste, agrupado por día con el total de cada día.',
+            'Al final de Cuentas por Cobrar hay un totalizado: cada comprador con todas las facturas que debe y su total.'
+        ]
+    },
+    {
+        version: '17',
+        titulo: '¡Cierre de caja y control de deudas!',
+        cambios: [
+            'Historial de Caja: ahora puedes MODIFICAR cualquier venta o abono (cliente, cantidades, precio, fiado, método de pago).',
+            'Nuevo botón "Cierre del día": ventas por cliente, efectivo, Nequi, fiado, gastos y lo que debes tener en caja. Se imprime en la misma impresora de la tirilla.',
+            'Gastos ahora se muestran por días, con el total de cada día y el total general.',
+            'Balance Mensual: nueva sección "Deuda del negocio" para agregar deudas antiguas e ingresos externos, y ver mes a mes por qué sube o baja la deuda.',
+            'Se quitó el botón flotante de Reportar (sigue el de arriba y el de Más).'
+        ]
+    },
+    {
+        version: '16',
+        titulo: '¡Pago de leche por fechas!',
+        cambios: [
+            'En Acopio de Leche → Proveedores, el botón "Pagar" ahora te deja elegir de qué día a qué día vas a pagar.',
+            'Te muestra cuántos litros y cuánto es, y lo que no pagas queda pendiente y sigue sumando.',
+            'El historial de pagos anota los días que cubrió cada pago.'
+        ]
+    },
+    {
+        version: '15',
+        titulo: '¡Llegan los vendedores!',
+        cambios: [
+            'Nuevo tipo de cuenta: "Vendedor de Ruta". Solo ve la pantalla de Ventas y el dueño lo aprueba en Configuración → Equipo de ventas.',
+            'Cada venta queda marcada con quién la hizo. En "Hoy" ves por vendedor qué salió, qué volvió y cuánto debe entregar.',
+            'Varios celulares pueden vender a la vez, incluso sin señal, sin pisarse las ventas ni el inventario.'
+        ]
+    },
+    {
+        version: '14',
+        titulo: '¡Más novedades!',
+        cambios: [
+            'Nuevo botón "Reportar" (salvavidas naranja): si algo falla, cuéntanos y se abre WhatsApp con el mensaje listo.',
+            'La app ahora tiene un fondo animado suave. Puedes apagarlo en Configuración.'
+        ]
+    },
+    {
+        version: '13',
+        titulo: '¡Nueva pantalla de ingreso!',
+        cambios: [
+            'El ingreso ahora tiene un fondo animado y una tarjeta que reacciona al mouse.',
+            'Puedes ver u ocultar la contraseña con el ojito.',
+            'Todo lo demás sigue funcionando igual.'
+        ]
+    },
+    {
+        version: '12',
+        titulo: '¡Nuevo diseño!',
+        cambios: [
+            'La app estrena colores y un diseño más moderno.',
+            'Las tarjetas y botones se mueven y resaltan al pasar el cursor.',
+            'La pantalla "Hoy" ahora tiene tarjetas de colores fáciles de leer.',
+            'Nueva pantalla de ingreso, más fluida y vistosa.'
+        ]
+    },
+    {
+        version: '11',
+        titulo: '¡La app mejoró!',
+        cambios: [
+            'Nueva pantalla "Hoy": ventas, caja, cartera, stock bajo y leche del día, con cierre de caja para compartir por WhatsApp.',
+            'En el celular ahora hay una barra de botones abajo para moverte más rápido.',
+            'Vender es más ágil: buscador de productos, filtros, botones de pago rápido y barra fija con el total.',
+            'Funciona sin señal: lo que registres se guarda en el teléfono y se envía solo cuando vuelva el internet.',
+            'Las tablas se ven como tarjetas en el celular y los botones son más fáciles de tocar.',
+            'Tirilla optimizada para impresora de 58 mm u 80 mm (se elige en Configuración).',
+            'Balance Mensual con gráficas de ventas por día y ganancia por lote.'
+        ]
     }
-
-    // Archivos propios: primero internet (para recibir mejoras), si no hay señal usa la copia
-    event.respondWith(
-        fetch(req)
-            .then((networkRes) => {
-                if (networkRes && networkRes.status === 200) {
-                    const copy = networkRes.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-                }
-                return networkRes;
-            })
-            .catch(() => caches.match(req).then((hit) => hit || caches.match(req, { ignoreSearch: true })))
-    );
-});
+];

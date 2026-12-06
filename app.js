@@ -2718,10 +2718,9 @@ function renderClientAccountsTable() {
         html += `
             <tr class="bg-slate-900 text-white">
                 <td colspan="3" class="py-3 px-4 font-black uppercase text-xs">Total de lo que ves (${shown.length} ${shown.length === 1 ? 'factura' : 'facturas'})</td>
-                <td class="py-3 px-4 text-right font-mono font-bold">${money(gFiado)}</td>
-                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300">${money(gAbonado)}</td>
-                <td class="py-3 px-4 text-right font-mono font-black text-amber-300">${money(gSaldo)}</td>
-                <td colspan="2"></td>
+                <td class="py-3 px-4 text-right font-mono font-bold" data-label="Valor">${money(gFiado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300" data-label="Abonado">${money(gAbonado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-black text-amber-300" data-label="Saldo">${money(gSaldo)}</td>
             </tr>`;
         detailedTbody.innerHTML = html;
     }
@@ -2754,21 +2753,20 @@ function renderClientAccountsTable() {
                 </li>`).join('');
             html += `
                 <tr class="border-b border-amber-100 align-top hover:bg-amber-50/30">
-                    <td class="py-3 px-4 font-bold text-slate-900">${esc(g.name)}<span class="block text-[11px] font-semibold text-slate-500">${g.debts.length} ${g.debts.length === 1 ? 'factura' : 'facturas'}</span></td>
-                    <td class="py-3 px-4"><ul class="text-xs min-w-[240px] divide-y divide-slate-100">${lines}</ul></td>
-                    <td class="py-3 px-4 text-right font-mono font-bold text-slate-800">${money(g.fiado)}</td>
-                    <td class="py-3 px-4 text-right font-mono text-emerald-700">${money(g.abonado)}</td>
-                    <td class="py-3 px-4 text-right font-mono font-black text-amber-800">${money(g.saldo)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900" data-label="Comprador">${esc(g.name)}<span class="block text-[11px] font-semibold text-slate-500">${g.debts.length} ${g.debts.length === 1 ? 'factura' : 'facturas'}</span></td>
+                    <td class="py-3 px-4" data-label=""><ul class="text-xs text-left w-full sm:min-w-[260px] divide-y divide-slate-100">${lines}</ul></td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-slate-800" data-label="Fiado">${money(g.fiado)}</td>
+                    <td class="py-3 px-4 text-right font-mono text-emerald-700" data-label="Abonado">${money(g.abonado)}</td>
+                    <td class="py-3 px-4 text-right font-mono font-black text-amber-800" data-label="Debe">${money(g.saldo)}</td>
                     <td class="py-3 px-4 text-right"><button type="button" onclick="sendWhatsAppReminder(${g.clientId})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">Cobrar por WhatsApp</button></td>
                 </tr>`;
         });
         html += `
             <tr class="bg-amber-900 text-white">
                 <td colspan="2" class="py-3 px-4 font-black uppercase text-xs">Total general · ${rows.length} ${rows.length === 1 ? 'comprador' : 'compradores'}</td>
-                <td class="py-3 px-4 text-right font-mono font-bold">${money(tFiado)}</td>
-                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300">${money(tAbonado)}</td>
-                <td class="py-3 px-4 text-right font-mono font-black text-amber-200 text-base">${money(tSaldo)}</td>
-                <td></td>
+                <td class="py-3 px-4 text-right font-mono font-bold" data-label="Fiado">${money(tFiado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300" data-label="Abonado">${money(tAbonado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-black text-amber-200 text-base" data-label="Debe">${money(tSaldo)}</td>
             </tr>`;
         summaryTbody.innerHTML = html;
     }
