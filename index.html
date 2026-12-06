@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=17">
+    <link rel="stylesheet" href="./styles.css?v=18">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -262,32 +262,34 @@
                     </form>
                 </div>
 
-                <!-- Resumen por Cliente -->
+                <!-- Fiado por día (con filtro de fechas) -->
                 <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
-                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Resumen de Saldos por Comprador</h3>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead>
-                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
-                                    <th class="py-3 px-4">Comprador</th>
-                                    <th class="py-3 px-4 text-right">Total Fiado</th>
-                                    <th class="py-3 px-4 text-right">Total Abonado</th>
-                                    <th class="py-3 px-4 text-right">Saldo Pendiente</th>
-                                    <th class="py-3 px-4 text-center">Estado</th>
-                                    <th class="py-3 px-4 text-right">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody id="client-summary-table-body"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Historial Detallado de Facturas -->
-                <div class="bg-white rounded-2xl border border-emerald-100 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50">
-                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Detalle de Facturas y Abonos</h3>
+                    <div class="p-4 border-b border-emerald-100 bg-emerald-50/50 space-y-3">
+                        <div>
+                            <h3 class="font-bold text-emerald-950 text-sm uppercase">Facturas Fiadas por Día</h3>
+                            <p id="deb-filter-label" class="text-xs text-slate-500 mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-2">
+                            <div>
+                                <label for="deb-from" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Desde</label>
+                                <input type="date" id="deb-from" onchange="renderClientAccountsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label for="deb-to" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Hasta</label>
+                                <input type="date" id="deb-to" onchange="renderClientAccountsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label for="deb-status" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Mostrar</label>
+                                <select id="deb-status" onchange="renderClientAccountsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                                    <option value="todas">Todas las facturas</option>
+                                    <option value="pendientes">Solo las que se deben</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="setDebtFilter('hoy')" class="chip">Hoy</button>
+                            <button type="button" onclick="setDebtFilter('ayer')" class="chip">Ayer</button>
+                            <button type="button" onclick="setDebtFilter('todo')" class="chip">Ver todo</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Elige un día (pon la misma fecha en Desde y Hasta) y verás a quién le fiaste ese día. Para ver varios días, elige un rango.</p>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
@@ -304,6 +306,29 @@
                                 </tr>
                             </thead>
                             <tbody id="client-detailed-invoices-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Totalizado por comprador: todo lo que se debe (no depende del filtro) -->
+                <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-amber-100 bg-amber-50/60">
+                        <h3 class="font-bold text-amber-900 text-sm uppercase">Totalizado: Lo que Debe Cada Comprador</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Todas las facturas pendientes de cada uno, sin importar la fecha elegida arriba.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4">Comprador</th>
+                                    <th class="py-3 px-4">Concepto (facturas que debe)</th>
+                                    <th class="py-3 px-4 text-right">Fiado</th>
+                                    <th class="py-3 px-4 text-right">Abonado</th>
+                                    <th class="py-3 px-4 text-right">Debe</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="client-summary-table-body"></tbody>
                         </table>
                     </div>
                 </div>
@@ -387,11 +412,13 @@
                             </div>
 
                             <div class="border-t border-emerald-800 pt-3 space-y-2">
+                                <div id="prev-invoices-box" class="hidden"></div>
                                 <div id="cart-breakdown" class="hidden space-y-1 pb-2 mb-2 border-b border-emerald-800/80"></div>
                                 <div class="flex justify-between items-center">
                                     <span id="cart-total-label" class="text-emerald-200 font-bold text-sm">Total Venta:</span>
                                     <span id="cart-total" class="text-2xl font-black font-mono text-white">$0</span>
                                 </div>
+                                <div id="cart-pay-prev" class="hidden space-y-1 pt-1"></div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                                     <div>
@@ -1120,9 +1147,10 @@
                         <span id="receipt-return">-$0</span>
                     </div>
                     <div class="flex justify-between font-black text-sm pt-1">
-                        <span>TOTAL NETO:</span>
+                        <span id="receipt-total-label">TOTAL NETO:</span>
                         <span id="receipt-total">$0</span>
                     </div>
+                    <div id="receipt-prev-section" style="display:none;"></div>
                     <div class="flex justify-between">
                         <span>Dinero Recibido:</span>
                         <span id="receipt-received" class="font-bold">$0</span>
@@ -1138,6 +1166,10 @@
                     <div id="receipt-debt-row" style="display:none;" class="flex justify-between text-amber-800 font-bold">
                         <span>Quedó Fiado:</span>
                         <span id="receipt-debt">$0</span>
+                    </div>
+                    <div id="receipt-saldo-row" style="display:none;" class="flex justify-between text-slate-700 font-bold border-t border-dashed border-slate-300 pt-1">
+                        <span>Saldo total que debe:</span>
+                        <span id="receipt-saldo">$0</span>
                     </div>
                 </div>
 
@@ -1258,9 +1290,9 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=17" defer></script>
-    <script src="./app-fx.js?v=17" defer></script>
-    <script type="module" src="./app.js?v=17"></script>
+    <script src="./login-fx.js?v=18" defer></script>
+    <script src="./app-fx.js?v=18" defer></script>
+    <script type="module" src="./app.js?v=18"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

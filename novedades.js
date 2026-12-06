@@ -6,9 +6,19 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '17';
+export const APP_VERSION = '18';
 
 export const NOVEDADES = [
+    {
+        version: '18',
+        titulo: '¡Cobra facturas viejas al vender y mira lo fiado por día!',
+        cambios: [
+            'En Ventas: si el cliente tiene facturas anteriores, aparecen en el cobro. Marcas cuáles te paga hoy (o solo una parte) y se descuentan solas.',
+            'La tirilla ahora muestra la factura de hoy y el pago de cada factura anterior: lo que debía, lo que pagó y lo que le queda.',
+            'Cuentas por Cobrar: elige un día (o un rango) y mira a quién le fiaste, agrupado por día con el total de cada día.',
+            'Al final de Cuentas por Cobrar hay un totalizado: cada comprador con todas las facturas que debe y su total.'
+        ]
+    },
     {
         version: '17',
         titulo: '¡Cierre de caja y control de deudas!',

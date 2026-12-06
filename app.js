@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=17";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=18";
 // @ts-ignore
-import { BRAND } from "./config.js?v=17";
+import { BRAND } from "./config.js?v=18";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=17";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=18";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -1386,6 +1386,11 @@ function refreshAllVisibleTables() {
         renderClientSelect();
         renderPastDebtClientSelect();
         renderProductsPOS();
+        {
+            const pb = document.getElementById('prev-invoices-box');
+            if (!(pb && pb.contains(document.activeElement))) renderPrevInvoices();
+            calculateChange();
+        }
         renderInventoryTable();
         renderProductionHistory();
         renderSalesHistory();
@@ -1582,7 +1587,7 @@ function quickPay(kind) {
     const input = document.getElementById('received-amount');
     if (!input) return;
     if (kind === 'exact') {
-        const t = getCartTotals().totalNeto;
+        const t = getCartTotals().totalNeto + getPosPayTotal();
         input.value = t > 0 ? String(t) : '';
     } else if (kind === 'clear') {
         input.value = '';
@@ -2516,68 +2521,31 @@ function toggleDebtDetails(debtId) {
     }
 }
 
-// MÓDULO 1: CUENTAS POR COBRAR (RESUMEN + HISTORIAL DETALLADO DE FACTURAS)
-function renderClientAccountsTable() {
-    const summaryTbody = document.getElementById('client-summary-table-body');
-    const detailedTbody = document.getElementById('client-detailed-invoices-table-body');
-    if (!summaryTbody || !detailedTbody) return;
+// MÓDULO 1: CUENTAS POR COBRAR (v18: facturas por día + totalizado por comprador)
+function shortText(s, n) {
+    const x = String(s || '');
+    return x.length > n ? x.slice(0, n - 1) + '…' : x;
+}
 
-    summaryTbody.innerHTML = '';
-    detailedTbody.innerHTML = '';
+function longDayLabel(iso) {
+    const [y, m, d] = String(iso || '').split('-').map(Number);
+    if (!y) return 'Sin fecha';
+    const s = new Date(y, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
-    let totalCarteraGeneral = 0;
-    let debtorsSet = new Set();
+function setDebtFilter(kind) {
+    const f = document.getElementById('deb-from');
+    const t = document.getElementById('deb-to');
+    if (!f || !t) return;
+    const hoy = getLocalDateString();
+    if (kind === 'hoy') { f.value = hoy; t.value = hoy; }
+    else if (kind === 'ayer') { const ay = addDaysISO(hoy, -1); f.value = ay; t.value = ay; }
+    else { f.value = ''; t.value = ''; }
+    renderClientAccountsTable();
+}
 
-    if (state.clientDebts.length === 0) {
-        summaryTbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400 font-medium">No hay cuentas por cobrar registradas. ¡Todos al día!</td></tr>';
-        detailedTbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400 font-medium">No hay facturas registradas.</td></tr>';
-        document.getElementById('stat-total-deudas').innerText = '$0';
-        document.getElementById('stat-clients-debtors').innerText = '0';
-        return;
-    }
-
-    const clientSummaryMap = {};
-    state.clientDebts.forEach(debt => {
-        const saldo = Math.max(0, debt.totalAmount - debt.paidAmount);
-        if (!clientSummaryMap[debt.clientId]) {
-            clientSummaryMap[debt.clientId] = {
-                clientId: debt.clientId,
-                clientName: debt.clientName,
-                totalFiado: 0,
-                totalAbonado: 0,
-                saldoPendiente: 0,
-                hasPending: false
-            };
-        }
-        clientSummaryMap[debt.clientId].totalFiado += debt.totalAmount;
-        clientSummaryMap[debt.clientId].totalAbonado += debt.paidAmount;
-        clientSummaryMap[debt.clientId].saldoPendiente += saldo;
-        if (saldo > 0) {
-            clientSummaryMap[debt.clientId].hasPending = true;
-            totalCarteraGeneral += saldo;
-            debtorsSet.add(debt.clientId);
-        }
-    });
-
-    Object.values(clientSummaryMap).forEach(summary => {
-        const statusBadge = summary.saldoPendiente === 0
-            ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Al Día / Cancelado</span>'
-            : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Tiene Saldo Pendiente</span>';
-
-        summaryTbody.innerHTML += `
-            <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
-                <td class="py-3 px-4 font-bold text-slate-900">${esc(summary.clientName)}</td>
-                <td class="py-3 px-4 text-right font-mono font-bold text-slate-800">$${summary.totalFiado.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 text-right font-mono text-emerald-700">$${summary.totalAbonado.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 text-right font-mono font-black text-amber-800">$${summary.saldoPendiente.toLocaleString('es-CO')}</td>
-                <td class="py-3 px-4 text-center">${statusBadge}</td>
-                <td class="py-3 px-4 text-right">${summary.saldoPendiente > 0 ? `<button onclick="sendWhatsAppReminder(${summary.clientId})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">Cobrar por WhatsApp</button>` : ''}</td>
-            </tr>`;
-    });
-
-    const sortedDebts = [...state.clientDebts].sort((a, b) => b.id - a.id);
-
-    sortedDebts.forEach(debt => {
+function debtInvoiceRowsHtml(debt) {
         const saldoPendiente = Math.max(0, debt.totalAmount - debt.paidAmount);
         const statusBadge = debt.status === 'pagado'
             ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Cancelado</span>'
@@ -2651,7 +2619,7 @@ function renderClientAccountsTable() {
                 </div>`;
         }
 
-        detailedTbody.innerHTML += `
+        return `
             <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
                 <td class="py-3 px-4 font-mono text-xs text-slate-500">${debt.date}</td>
                 <td class="py-3 px-4 font-bold text-slate-900">${esc(debt.clientName)}</td>
@@ -2671,10 +2639,139 @@ function renderClientAccountsTable() {
                     ${detailContentHtml}
                 </td>
             </tr>`;
+}
+
+function renderClientAccountsTable() {
+    const summaryTbody = document.getElementById('client-summary-table-body');
+    const detailedTbody = document.getElementById('client-detailed-invoices-table-body');
+    if (!summaryTbody || !detailedTbody) return;
+
+    const money = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+    const saldoOf = d => Math.max(0, d.totalAmount - d.paidAmount);
+    const dayOf = d => toISODate(d.date) || String(d.date || '');
+
+    // Tarjetas de arriba: siempre cuentan TODA la cartera (no dependen del filtro)
+    let totalCartera = 0;
+    const debtors = new Set();
+    state.clientDebts.forEach(d => {
+        const s = saldoOf(d);
+        if (s > 0) { totalCartera += s; debtors.add(d.clientId); }
+    });
+    document.getElementById('stat-total-deudas').innerText = money(totalCartera);
+    document.getElementById('stat-clients-debtors').innerText = debtors.size;
+
+    if (state.clientDebts.length === 0) {
+        summaryTbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400 font-medium">No hay cuentas por cobrar registradas. ¡Todos al día!</td></tr>';
+        detailedTbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400 font-medium">No hay facturas registradas.</td></tr>';
+        const lbl0 = document.getElementById('deb-filter-label');
+        if (lbl0) lbl0.textContent = '';
+        return;
+    }
+
+    // ---------- Facturas fiadas, agrupadas por día ----------
+    const from = (document.getElementById('deb-from') || {}).value || '';
+    const to = (document.getElementById('deb-to') || {}).value || '';
+    const mode = (document.getElementById('deb-status') || {}).value || 'todas';
+
+    const lbl = document.getElementById('deb-filter-label');
+    if (lbl) {
+        const fm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+        let txt = 'Mostrando todas las fechas';
+        if (from && to) txt = from === to ? `Mostrando solo el ${fm(from)}` : `Mostrando del ${fm(from)} al ${fm(to)}`;
+        else if (from) txt = `Mostrando desde el ${fm(from)}`;
+        else if (to) txt = `Mostrando hasta el ${fm(to)}`;
+        lbl.textContent = txt + (mode === 'pendientes' ? ' · solo lo que se debe' : '');
+    }
+
+    const shown = state.clientDebts.filter(d => {
+        const iso = dayOf(d);
+        if (from && iso < from) return false;
+        if (to && iso > to) return false;
+        if (mode === 'pendientes' && saldoOf(d) <= 0) return false;
+        return true;
     });
 
-    document.getElementById('stat-total-deudas').innerText = `$${totalCarteraGeneral.toLocaleString('es-CO')}`;
-    document.getElementById('stat-clients-debtors').innerText = debtorsSet.size;
+    if (shown.length === 0) {
+        detailedTbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400 font-medium">No hay facturas fiadas en las fechas elegidas.</td></tr>';
+    } else {
+        const days = {};
+        shown.forEach(d => { (days[dayOf(d)] = days[dayOf(d)] || []).push(d); });
+        let html = '';
+        let gFiado = 0, gAbonado = 0, gSaldo = 0;
+        Object.keys(days).sort((x, y) => y.localeCompare(x)).forEach(day => {
+            const list = days[day].sort((x, y) => y.id - x.id);
+            const dFiado = list.reduce((acc, d) => acc + d.totalAmount, 0);
+            const dAbonado = list.reduce((acc, d) => acc + d.paidAmount, 0);
+            const dSaldo = list.reduce((acc, d) => acc + saldoOf(d), 0);
+            gFiado += dFiado; gAbonado += dAbonado; gSaldo += dSaldo;
+            html += `
+                <tr class="bg-emerald-100/70 border-y border-emerald-200">
+                    <td colspan="8" class="py-2.5 px-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-black text-emerald-950 text-xs uppercase">${esc(longDayLabel(day))} · ${list.length} ${list.length === 1 ? 'factura' : 'facturas'}</span>
+                            <span class="text-xs font-mono font-bold text-slate-700">Fiado: ${money(dFiado)} · Abonado: ${money(dAbonado)} · <span class="text-amber-800">Debe: ${money(dSaldo)}</span></span>
+                        </div>
+                    </td>
+                </tr>`;
+            list.forEach(d => { html += debtInvoiceRowsHtml(d); });
+        });
+        html += `
+            <tr class="bg-slate-900 text-white">
+                <td colspan="3" class="py-3 px-4 font-black uppercase text-xs">Total de lo que ves (${shown.length} ${shown.length === 1 ? 'factura' : 'facturas'})</td>
+                <td class="py-3 px-4 text-right font-mono font-bold">${money(gFiado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300">${money(gAbonado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-black text-amber-300">${money(gSaldo)}</td>
+                <td colspan="2"></td>
+            </tr>`;
+        detailedTbody.innerHTML = html;
+    }
+
+    // ---------- Totalizado por comprador (todo lo que se debe) ----------
+    const groups = {};
+    state.clientDebts.forEach(d => {
+        const s = saldoOf(d);
+        if (s <= 0) return;
+        const g = groups[d.clientId] = groups[d.clientId] || { clientId: d.clientId, name: d.clientName, debts: [], fiado: 0, abonado: 0, saldo: 0 };
+        g.debts.push(d);
+        g.fiado += d.totalAmount;
+        g.abonado += d.paidAmount;
+        g.saldo += s;
+    });
+    const rows = Object.values(groups).sort((x, y) => y.saldo - x.saldo);
+
+    if (rows.length === 0) {
+        summaryTbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400 font-medium">No hay facturas pendientes. ¡Todos al día!</td></tr>';
+    } else {
+        let html = '';
+        let tFiado = 0, tAbonado = 0, tSaldo = 0;
+        rows.forEach(g => {
+            tFiado += g.fiado; tAbonado += g.abonado; tSaldo += g.saldo;
+            const lines = g.debts
+                .sort((x, y) => dayOf(x).localeCompare(dayOf(y)) || x.id - y.id)
+                .map(d => `<li class="flex justify-between gap-3 py-0.5">
+                    <span class="text-slate-700" title="${esc(d.concept)}"><span class="font-mono font-bold text-slate-500">${esc(fmtDM(dayOf(d)))}</span> ${esc(shortText(d.concept, 70))}</span>
+                    <span class="font-mono font-bold text-amber-800 whitespace-nowrap">${money(saldoOf(d))}${d.paidAmount > 0 ? ` <span class="text-[10px] text-slate-500 font-semibold">(de ${money(d.totalAmount)})</span>` : ''}</span>
+                </li>`).join('');
+            html += `
+                <tr class="border-b border-amber-100 align-top hover:bg-amber-50/30">
+                    <td class="py-3 px-4 font-bold text-slate-900">${esc(g.name)}<span class="block text-[11px] font-semibold text-slate-500">${g.debts.length} ${g.debts.length === 1 ? 'factura' : 'facturas'}</span></td>
+                    <td class="py-3 px-4"><ul class="text-xs min-w-[240px] divide-y divide-slate-100">${lines}</ul></td>
+                    <td class="py-3 px-4 text-right font-mono font-bold text-slate-800">${money(g.fiado)}</td>
+                    <td class="py-3 px-4 text-right font-mono text-emerald-700">${money(g.abonado)}</td>
+                    <td class="py-3 px-4 text-right font-mono font-black text-amber-800">${money(g.saldo)}</td>
+                    <td class="py-3 px-4 text-right"><button type="button" onclick="sendWhatsAppReminder(${g.clientId})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">Cobrar por WhatsApp</button></td>
+                </tr>`;
+        });
+        html += `
+            <tr class="bg-amber-900 text-white">
+                <td colspan="2" class="py-3 px-4 font-black uppercase text-xs">Total general · ${rows.length} ${rows.length === 1 ? 'comprador' : 'compradores'}</td>
+                <td class="py-3 px-4 text-right font-mono font-bold">${money(tFiado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-300">${money(tAbonado)}</td>
+                <td class="py-3 px-4 text-right font-mono font-black text-amber-200 text-base">${money(tSaldo)}</td>
+                <td></td>
+            </tr>`;
+        summaryTbody.innerHTML = html;
+    }
 }
 
 async function promptPaySpecificDebt(debtId) {
@@ -4401,6 +4498,7 @@ function renderClientDebtBanner() {
 }
 
 function onClientSelectChange() {
+    posPay = {};
     const client = getSelectedClient();
     state.cart.forEach(item => {
         if (item.isReturn) return;
@@ -4471,6 +4569,7 @@ function renderCart() {
         if (breakdownBox) { breakdownBox.classList.add('hidden'); breakdownBox.innerHTML = ''; }
         if (totalLabelEl) totalLabelEl.innerText = 'Total Venta:';
         document.getElementById('cart-total').innerText = '$0';
+        renderPrevInvoices();
         calculateChange();
         updateCartBar();
         return;
@@ -4517,6 +4616,7 @@ function renderCart() {
     }
 
     document.getElementById('cart-total').innerText = signedMoney(totalNeto);
+    renderPrevInvoices();
     calculateChange();
     updateCartBar();
     if (window.lucide) lucide.createIcons();
@@ -4527,19 +4627,41 @@ function removeFromCart(index) {
     renderCart();
 }
 
+function renderPayPrevLines(total, paySum, received) {
+    const box = document.getElementById('cart-pay-prev');
+    if (!box) return;
+    if (paySum <= 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    const m = n => `$${Math.round(n).toLocaleString('es-CO')}`;
+    box.classList.remove('hidden');
+    box.innerHTML = `
+        <div class="flex justify-between text-xs text-amber-300 font-bold"><span>(+) Pago de facturas anteriores:</span><span class="font-mono">${m(paySum)}</span></div>
+        <div class="flex justify-between items-center border-t border-emerald-800 pt-1.5">
+            <span class="text-emerald-200 font-black text-sm">TOTAL A COBRAR HOY:</span>
+            <span class="font-mono font-black text-xl text-white">${m(total + paySum)}</span>
+        </div>
+        ${received > 0 && received < paySum ? '<p class="text-[11px] text-amber-300 font-semibold">Lo recibido no alcanza para todo lo marcado: se reparte en orden y la venta de hoy queda toda fiada.</p>' : ''}`;
+}
+
 function calculateChange() {
     const total = getCartTotals().totalNeto;
+    const plan = getPosPayPlan();
+    const paySum = plan.reduce((acc, p) => acc + p.amount, 0);
     const received = parseFloat(document.getElementById('received-amount').value) || 0;
-    const diff = received - total;
+    renderPayPrevLines(total, paySum, received);
+
+    const due = total + paySum;
+    const diff = received - due;
 
     const changeEl = document.getElementById('change-amount');
     const labelChangeText = document.getElementById('label-change-text');
     if (!changeEl || !labelChangeText) return;
 
+    // Lo que aún se puede abonar solo con el excedente (facturas pendientes menos lo marcado)
     const client = getSelectedClient();
+    const planMap = new Map(plan.map(p => [p.debt.id, p.amount]));
     const pending = client
         ? state.clientDebts.filter(d => String(d.clientId) === String(client.id) && d.status === 'pendiente')
-            .reduce((acc, d) => acc + Math.max(0, d.totalAmount - d.paidAmount), 0)
+            .reduce((acc, d) => acc + Math.max(0, d.totalAmount - d.paidAmount - (planMap.get(d.id) || 0)), 0)
         : 0;
 
     if (diff > 0 && pending > 0) {
@@ -4552,8 +4674,9 @@ function calculateChange() {
         changeEl.innerText = `$${diff.toLocaleString('es-CO')}`;
         changeEl.className = "text-lg font-mono font-bold text-emerald-400";
     } else {
+        const fiado = Math.max(0, total - Math.max(0, received - paySum));
         labelChangeText.innerText = "Queda Fiado (Deuda):";
-        changeEl.innerText = `$${Math.abs(diff).toLocaleString('es-CO')}`;
+        changeEl.innerText = `$${fiado.toLocaleString('es-CO')}`;
         changeEl.className = "text-lg font-mono font-bold text-amber-400";
     }
 }
@@ -4621,18 +4744,15 @@ function processSaleAndPrint() {
         }
     });
 
-    let dineroEntraCaja = 0;
-    let montoFiado = 0;
-    let abonoADeudas = 0;
-    let cambioReal = 0;
-    const abonosAplicados = [];
     const hoyISO = getLocalDateString();
     const txId = Date.now();
+    const settle = settleMoney({
+        client, totalVenta, dineroRecibido,
+        payDebts: getPosPayPlan().map(p => ({ debtId: p.debt.id, amount: p.amount }))
+    });
+    const { abonosAplicados, abonoADeudas, montoFiado, dineroVenta: dineroEntraCaja, cambioReal } = settle;
 
-    if (dineroRecibido < totalVenta) {
-        montoFiado = totalVenta - dineroRecibido;
-        dineroEntraCaja = dineroRecibido;
-
+    if (montoFiado > 0) {
         const itemsSummary = state.cart.map(describeItem).join(', ');
         const returnNote = totalDevoluciones > 0
             ? ` (Venta $${subtotalVentas.toLocaleString('es-CO')} − Devolución $${totalDevoluciones.toLocaleString('es-CO')})`
@@ -4649,37 +4769,19 @@ function processSaleAndPrint() {
             subtotalVentas,
             totalDevoluciones,
             totalVentaOriginal: totalVenta,
-            abonoInicial: dineroRecibido,
+            abonoInicial: dineroEntraCaja,
             totalAmount: montoFiado,
             paidAmount: 0,
             status: 'pendiente'
         });
-    } else {
-        dineroEntraCaja = totalVenta;
-        let excedente = dineroRecibido - totalVenta;
-
-        const clientPendings = state.clientDebts.filter(d => d.clientId == client.id && d.status === 'pendiente');
-        clientPendings.sort((a, b) => a.id - b.id);
-
-        for (const debt of clientPendings) {
-            if (excedente <= 0) break;
-            const saldoDeuda = debt.totalAmount - debt.paidAmount;
-            const aplicado = Math.min(excedente, saldoDeuda);
-            if (aplicado <= 0) continue;
-            debt.paidAmount += aplicado;
-            if (debt.paidAmount >= debt.totalAmount) debt.status = 'pagado';
-            excedente -= aplicado;
-            abonoADeudas += aplicado;
-            abonosAplicados.push({ debt, aplicado });
-        }
-        cambioReal = excedente;
     }
 
+    const fechaVenta = new Date().toLocaleString('es-CO');
     state.salesHistory.unshift({
         ...sellerTag(),
         id: txId,
         txId,
-        date: new Date().toLocaleString('es-CO'),
+        date: fechaVenta,
         rawDate: hoyISO,
         clientName: client.name,
         paymentMethod,
@@ -4692,24 +4794,16 @@ function processSaleAndPrint() {
         fiado: montoFiado,
         abonoADeudas,
         cambioReal,
+        payDebts: settle.explicit,
         returnStockDeducted: totalDevoluciones > 0,
         debtId: montoFiado > 0 ? txId : null
     });
 
-    abonosAplicados.forEach(({ debt, aplicado }, idx) => {
-        state.salesHistory.unshift({
-            ...sellerTag(),
-            id: txId + idx + 1,
-            txId,
-            debtId: debt.id,
-            date: new Date().toLocaleString('es-CO'),
-            rawDate: hoyISO,
-            clientName: client.name,
-            paymentMethod,
-            items: [{ name: `Abono a Factura (${debt.date} - ${debt.concept})`, saleType: 'unidad', units: 1, price: aplicado }],
-            total: aplicado,
-            isAbono: true
-        });
+    abonosAplicados.forEach((a, idx) => {
+        state.salesHistory.unshift(makeAbonoEntry(a, {
+            seller: sellerTag(), id: txId + idx + 1, txId, date: fechaVenta, rawDate: hoyISO,
+            clientName: client.name, paymentMethod
+        }));
     });
 
     // Registrar cada devolución tanto en returnsLog como en Gastos (como pérdida ya descontada en factura)
@@ -4773,7 +4867,9 @@ function processSaleAndPrint() {
         dineroRecibido,
         montoFiado,
         abonoADeudas,
-        cambioReal
+        cambioReal,
+        abonos: abonosAplicados.map(receiptAbonoLine),
+        saldoTotal: clientPendingTotal(client)
     };
 
     renderReceiptModal(lastReceiptData);
@@ -4787,6 +4883,7 @@ function processSaleAndPrint() {
     renderClientAccountsTable();
 
     state.cart = [];
+    posPay = {};
     document.getElementById('received-amount').value = '';
     renderCart();
 }
@@ -5041,16 +5138,37 @@ function triggerPrint() {
             ticket += `Subtotal Venta:   $${(lastReceiptData.subtotalVentas || 0).toLocaleString('es-CO')}\n`;
             ticket += `(-) Devolucion:  -$${lastReceiptData.totalDevoluciones.toLocaleString('es-CO')}\n`;
         }
-        ticket += `TOTAL NETO VENTA: $${lastReceiptData.totalVenta.toLocaleString('es-CO')}\n`;
-        ticket += `Dinero Ingresado: $${lastReceiptData.dineroRecibido.toLocaleString('es-CO')}\n`;
-
-        if (lastReceiptData.dineroRecibido >= lastReceiptData.totalVenta) {
-            if (lastReceiptData.abonoADeudas > 0) {
-                ticket += `Abono a deudas:   $${lastReceiptData.abonoADeudas.toLocaleString('es-CO')}\n`;
-            }
-            ticket += `Cambio / Vueltas: $${lastReceiptData.cambioReal.toLocaleString('es-CO')}\n`;
+        const abs = Array.isArray(lastReceiptData.abonos) ? lastReceiptData.abonos : [];
+        const mny = n => `$${Math.round(n || 0).toLocaleString('es-CO')}`;
+        ticket += `${abs.length ? 'TOTAL FACTURA HOY' : 'TOTAL NETO VENTA'}: ${mny(lastReceiptData.totalVenta)}\n`;
+        if (abs.length) {
+            ticket += `${line}\n`;
+            ticket += `PAGO FACTURAS ANTERIORES\n`;
+            abs.forEach(a => {
+                const dm = a.date ? fmtDM(toISODate(a.date) || a.date) + ' ' : '';
+                ticket += `${dm}${shortText(a.concept, 28)}\n`;
+                if (typeof a.saldoAntes === 'number') {
+                    ticket += `  Debia:  ${mny(a.saldoAntes)}\n`;
+                    ticket += `  Pago:   ${mny(a.aplicado)}\n`;
+                    ticket += `  Saldo:  ${a.saldoDespues > 0 ? mny(a.saldoDespues) : 'CANCELADA'}\n`;
+                } else {
+                    ticket += `  Pago:   ${mny(a.aplicado)}\n`;
+                }
+            });
+            ticket += `Total pagado ant.: ${mny(abs.reduce((acc, a) => acc + (a.aplicado || 0), 0))}\n`;
+            ticket += `${line}\n`;
+        }
+        ticket += `Dinero Ingresado: ${mny(lastReceiptData.dineroRecibido)}\n`;
+        if (!abs.length && lastReceiptData.abonoADeudas > 0) {
+            ticket += `Abono a deudas:   ${mny(lastReceiptData.abonoADeudas)}\n`;
+        }
+        if ((lastReceiptData.montoFiado || 0) > 0) {
+            ticket += `Quedo Fiado:      ${mny(lastReceiptData.montoFiado)}\n`;
         } else {
-            ticket += `Quedo Fiado:      $${lastReceiptData.montoFiado.toLocaleString('es-CO')}\n`;
+            ticket += `Cambio / Vueltas: ${mny(lastReceiptData.cambioReal)}\n`;
+        }
+        if ((lastReceiptData.saldoTotal || 0) > 0) {
+            ticket += `SALDO TOTAL DEBE: ${mny(lastReceiptData.saldoTotal)}\n`;
         }
 
         ticket += `${line}\n`;
@@ -5303,10 +5421,37 @@ function renderReceiptModal(d, isCopy = false) {
     set('receipt-change', money(d.cambioReal));
     set('receipt-debt', money(d.montoFiado));
     set('receipt-abono', money(d.abonoADeudas));
-    const paidFull = d.dineroRecibido >= d.totalVenta;
+    const abonos = Array.isArray(d.abonos) ? d.abonos : [];
+    const paidFull = (d.montoFiado || 0) <= 0;
     show('receipt-change-row', paidFull);
     show('receipt-debt-row', !paidFull);
-    show('receipt-abono-row', (d.abonoADeudas || 0) > 0);
+    show('receipt-abono-row', (d.abonoADeudas || 0) > 0 && !abonos.length);
+    set('receipt-total-label', abonos.length ? 'TOTAL FACTURA HOY:' : 'TOTAL NETO:');
+    set('receipt-saldo', money(d.saldoTotal));
+    show('receipt-saldo-row', (d.saldoTotal || 0) > 0);
+
+    const prevEl = document.getElementById('receipt-prev-section');
+    if (prevEl) {
+        if (abonos.length) {
+            const lines = abonos.map(a => {
+                const head = `${a.date ? fmtDM(toISODate(a.date) || a.date) + ' · ' : ''}${shortText(a.concept, 60)}`;
+                const detail = typeof a.saldoAntes === 'number'
+                    ? `<div class="flex justify-between text-[11px]"><span>Debía</span><span>${money(a.saldoAntes)}</span></div>
+                       <div class="flex justify-between text-[11px] font-bold"><span>Pagó hoy</span><span>${money(a.aplicado)}</span></div>
+                       <div class="flex justify-between text-[11px]"><span>Saldo restante</span><span>${a.saldoDespues > 0 ? money(a.saldoDespues) : 'CANCELADA'}</span></div>`
+                    : `<div class="flex justify-between text-[11px] font-bold"><span>Pagó hoy</span><span>${money(a.aplicado)}</span></div>`;
+                return `<div class="border-b border-slate-200 pb-1"><p class="font-bold break-words">${esc(head)}</p>${detail}</div>`;
+            }).join('');
+            const sumAb = abonos.reduce((acc, a) => acc + (a.aplicado || 0), 0);
+            prevEl.style.display = 'block';
+            prevEl.innerHTML = `<div class="border-t border-dashed border-slate-400 mt-1 pt-2 pb-1 space-y-1.5">
+                <p class="font-black text-[11px] uppercase">Pago de facturas anteriores</p>${lines}
+                <div class="flex justify-between font-black"><span>Total pagado anteriores:</span><span>${money(sumAb)}</span></div></div>`;
+        } else {
+            prevEl.style.display = 'none';
+            prevEl.innerHTML = '';
+        }
+    }
 
     const modal = document.getElementById('modal-receipt');
     rememberFocus();
@@ -5339,7 +5484,14 @@ function reprintReceipt(saleId) {
         dineroRecibido: received,
         montoFiado: e.fiado ?? Math.max(0, total - received),
         abonoADeudas: e.abonoADeudas || 0,
-        cambioReal: e.cambioReal ?? Math.max(0, received - total)
+        cambioReal: e.cambioReal ?? Math.max(0, received - total),
+        abonos: (e.txId ? state.salesHistory.filter(x => x.txId === e.txId && x.isAbono) : []).map(a => ({
+            date: a.debtDate || '',
+            concept: a.debtConcept || (a.items && a.items[0] && a.items[0].name) || 'Factura anterior',
+            saldoAntes: a.saldoAntes,
+            aplicado: a.total,
+            saldoDespues: a.saldoDespues
+        }))
     };
     renderReceiptModal(lastReceiptData, true);
 }
@@ -5806,7 +5958,7 @@ function revertSaleGroup(entry) {
     return insertAt;
 }
 
-function commitSale({ base, client, paymentMethod, items, dineroRecibido, insertAt }) {
+function commitSale({ base, client, paymentMethod, items, dineroRecibido, insertAt, payDebts }) {
     const txId = base.txId;
     const hoyISO = base.rawDate || toISODate(base.date) || getLocalDateString();
     const seller = {};
@@ -5833,12 +5985,10 @@ function commitSale({ base, client, paymentMethod, items, dineroRecibido, insert
         }
     });
 
-    let dineroEntraCaja = 0, montoFiado = 0, abonoADeudas = 0, cambioReal = 0;
-    const abonosAplicados = [];
+    const settle = settleMoney({ client, totalVenta, dineroRecibido, payDebts: payDebts || [] });
+    const { abonosAplicados, abonoADeudas, montoFiado, dineroVenta: dineroEntraCaja, cambioReal } = settle;
 
-    if (dineroRecibido < totalVenta) {
-        montoFiado = totalVenta - dineroRecibido;
-        dineroEntraCaja = dineroRecibido;
+    if (montoFiado > 0) {
         const itemsSummary = items.map(describeItem).join(', ');
         const returnNote = totalDevoluciones > 0
             ? ` (Venta $${subtotalVentas.toLocaleString('es-CO')} − Devolución $${totalDevoluciones.toLocaleString('es-CO')})` : '';
@@ -5847,39 +5997,22 @@ function commitSale({ base, client, paymentMethod, items, dineroRecibido, insert
             concept: `Venta Directa: ${itemsSummary}${returnNote}`,
             items: items.map(i => ({ ...i })),
             subtotalVentas, totalDevoluciones, totalVentaOriginal: totalVenta,
-            abonoInicial: dineroRecibido, totalAmount: montoFiado, paidAmount: 0, status: 'pendiente'
+            abonoInicial: dineroEntraCaja, totalAmount: montoFiado, paidAmount: 0, status: 'pendiente'
         });
-    } else {
-        dineroEntraCaja = totalVenta;
-        let excedente = dineroRecibido - totalVenta;
-        const pendings = state.clientDebts.filter(d => d.clientId == client.id && d.status === 'pendiente').sort((a, b) => a.id - b.id);
-        for (const debt of pendings) {
-            if (excedente <= 0) break;
-            const saldo = debt.totalAmount - debt.paidAmount;
-            const aplicado = Math.min(excedente, saldo);
-            if (aplicado <= 0) continue;
-            debt.paidAmount += aplicado;
-            if (debt.paidAmount >= debt.totalAmount) debt.status = 'pagado';
-            excedente -= aplicado;
-            abonoADeudas += aplicado;
-            abonosAplicados.push({ debt, aplicado });
-        }
-        cambioReal = excedente;
     }
 
     const entries = [];
-    abonosAplicados.forEach(({ debt, aplicado }, idx) => {
-        entries.unshift({
-            ...seller, id: txId + idx + 1, txId, debtId: debt.id, date: base.date, rawDate: hoyISO,
-            clientName: client.name, paymentMethod,
-            items: [{ name: `Abono a Factura (${debt.date} - ${debt.concept})`, saleType: 'unidad', units: 1, price: aplicado }],
-            total: aplicado, isAbono: true
-        });
+    abonosAplicados.forEach((a, idx) => {
+        entries.unshift(makeAbonoEntry(a, {
+            seller, id: txId + idx + 1, txId, date: base.date, rawDate: hoyISO,
+            clientName: client.name, paymentMethod
+        }));
     });
     entries.push({
         ...seller, id: txId, txId, date: base.date, rawDate: hoyISO, clientName: client.name, paymentMethod,
         items: items.map(i => ({ ...i })), subtotalVentas, totalDevoluciones, total: dineroEntraCaja,
         totalVentaOriginal: totalVenta, received: dineroRecibido, fiado: montoFiado, abonoADeudas, cambioReal,
+        payDebts: settle.explicit,
         returnStockDeducted: totalDevoluciones > 0, debtId: montoFiado > 0 ? txId : null
     });
     state.salesHistory.splice(Math.min(insertAt, state.salesHistory.length), 0, ...entries);
@@ -5967,10 +6100,14 @@ function openEditSaleDialog(entry) {
             const refresh = () => {
                 const t = totals();
                 const rec = parseNumericInput(recEl.value);
+                const sameClient = currentClient && String(document.getElementById('ed-client').value) === String(currentClient.id);
+                const paySum = sameClient ? (entry.payDebts || []).reduce((acc, p) => acc + (Number(p.amount) || 0), 0) : 0;
+                const forSale = Math.max(0, rec - paySum);
                 prev.innerHTML = `<div class="flex justify-between"><span>Total de la venta</span><b class="font-mono">${money(t.net)}</b></div>`
                     + (t.dev > 0 ? `<div class="flex justify-between text-amber-300"><span>Incluye devolución</span><b class="font-mono">-${money(t.dev)}</b></div>` : '')
-                    + (rec < t.net ? `<div class="flex justify-between text-amber-300"><span>Quedará fiado</span><b class="font-mono">${money(t.net - rec)}</b></div>`
-                                   : `<div class="flex justify-between text-emerald-300"><span>Cambio / vueltas</span><b class="font-mono">${money(rec - t.net)}</b></div>`);
+                    + (paySum > 0 ? `<div class="flex justify-between text-sky-300"><span>Incluye pago de facturas anteriores</span><b class="font-mono">${money(paySum)}</b></div>` : '')
+                    + (forSale < t.net ? `<div class="flex justify-between text-amber-300"><span>Quedará fiado</span><b class="font-mono">${money(t.net - forSale)}</b></div>`
+                                   : `<div class="flex justify-between text-emerald-300"><span>Cambio / vueltas</span><b class="font-mono">${money(forSale - t.net)}</b></div>`);
             };
             const draw = () => {
                 box.innerHTML = rows.map((r, i) => {
@@ -6009,7 +6146,11 @@ function openEditSaleDialog(entry) {
                 draw();
             });
             recEl.addEventListener('input', refresh);
-            document.getElementById('ed-paid-all').addEventListener('click', () => { recEl.value = Math.max(0, totals().net); refresh(); });
+            document.getElementById('ed-paid-all').addEventListener('click', () => {
+                const same = currentClient && String(document.getElementById('ed-client').value) === String(currentClient.id);
+                const ps = same ? (entry.payDebts || []).reduce((acc, p) => acc + (Number(p.amount) || 0), 0) : 0;
+                recEl.value = Math.max(0, totals().net) + ps; refresh();
+            });
             document.getElementById('ed-fiado-all').addEventListener('click', () => { recEl.value = 0; refresh(); });
             draw();
         },
@@ -6074,7 +6215,7 @@ async function editSale(saleId) {
     });
     try {
         const insertAt = revertSaleGroup(entry);
-        commitSale({ base, client, paymentMethod: res.paymentMethod, items, dineroRecibido: res.received, insertAt });
+        commitSale({ base, client, paymentMethod: res.paymentMethod, items, dineroRecibido: res.received, insertAt, payDebts: entry.payDebts || [] });
     } catch (err) {
         console.error('No se pudo modificar la venta:', err);
         Object.keys(snapshot).forEach(k => { state[k] = snapshot[k]; });
@@ -6519,3 +6660,162 @@ window.addBizDebt = addBizDebt;
 window.addExtraIncome = addExtraIncome;
 window.deleteBizDebt = deleteBizDebt;
 window.deleteExtraIncome = deleteExtraIncome;
+
+// ===================== v18: PAGAR FACTURAS ANTERIORES AL VENDER =====================
+let posPay = {};   // { [idFactura]: valor que el cliente paga hoy de esa factura }
+
+function getPosPayPlan() {
+    const client = getSelectedClient();
+    if (!client) return [];
+    return getPendingDebts(client)
+        .filter(d => posPay[d.id] !== undefined)
+        .map(d => {
+            const saldo = d.totalAmount - d.paidAmount;
+            const amount = Math.min(saldo, Math.max(0, Number(posPay[d.id]) || 0));
+            return { debt: d, amount, saldo };
+        })
+        .filter(p => p.amount > 0);
+}
+
+function getPosPayTotal() {
+    return getPosPayPlan().reduce((acc, p) => acc + p.amount, 0);
+}
+
+function clientPendingTotal(client) {
+    return state.clientDebts
+        .filter(d => String(d.clientId) === String(client.id))
+        .reduce((acc, d) => acc + Math.max(0, d.totalAmount - d.paidAmount), 0);
+}
+
+function renderPrevInvoices() {
+    const box = document.getElementById('prev-invoices-box');
+    if (!box) return;
+    const client = getSelectedClient();
+    const debts = client ? getPendingDebts(client) : [];
+    Object.keys(posPay).forEach(k => { if (!debts.some(d => String(d.id) === k)) delete posPay[k]; });
+    if (!debts.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+    const m = n => `$${Math.round(n).toLocaleString('es-CO')}`;
+    const totalDebe = debts.reduce((acc, d) => acc + (d.totalAmount - d.paidAmount), 0);
+    const rows = debts.map(d => {
+        const saldo = d.totalAmount - d.paidAmount;
+        const on = posPay[d.id] !== undefined;
+        const day = toISODate(d.date) || String(d.date || '');
+        return `<div class="flex items-center gap-2 rounded-lg border p-2 ${on ? 'bg-emerald-900/70 border-emerald-500' : 'bg-emerald-950/60 border-emerald-800'}">
+            <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer">
+                <input type="checkbox" data-debt="${d.id}" ${on ? 'checked' : ''} onchange="togglePosPay(${d.id}, this.checked)" class="w-4 h-4 accent-emerald-400 shrink-0" aria-label="Pagar la factura del ${esc(fmtDM(day))}">
+                <span class="min-w-0">
+                    <span class="block text-[11px] font-bold text-white truncate" title="${esc(d.concept)}">${esc(fmtDM(day))} · ${esc(shortText(d.concept, 48))}</span>
+                    <span class="block text-[10px] text-amber-200 font-mono">Saldo ${m(saldo)}${d.paidAmount > 0 ? ` (de ${m(d.totalAmount)})` : ''}</span>
+                </span>
+            </label>
+            ${on ? `<input type="number" min="1" max="${saldo}" step="any" value="${posPay[d.id]}" oninput="setPosPayAmount(${d.id}, this.value)" class="w-24 px-2 py-1 rounded-lg bg-emerald-950 border border-emerald-600 text-white text-xs font-mono font-bold text-right" aria-label="Valor que paga de esta factura">` : ''}
+        </div>`;
+    }).join('');
+
+    box.classList.remove('hidden');
+    box.innerHTML = `<div class="rounded-xl border border-amber-500/40 bg-amber-900/25 p-3 space-y-2 mb-3">
+        <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] font-black uppercase text-amber-300">Facturas anteriores de ${esc(client.name)}</p>
+            <span class="text-[11px] font-mono font-bold text-amber-200">Debe ${m(totalDebe)}</span>
+        </div>
+        <p class="text-[11px] text-amber-100/80">Marca las que te paga hoy: se descuentan solas y salen en la tirilla junto con la factura de hoy.</p>
+        <div class="space-y-1.5">${rows}</div>
+        <div class="flex justify-end"><button type="button" onclick="togglePosPayAll()" class="text-[11px] font-bold text-amber-200 underline">Marcar todas / Quitar todas</button></div>
+    </div>`;
+}
+
+function togglePosPay(debtId, on) {
+    const d = state.clientDebts.find(x => x.id === debtId);
+    if (on && d) posPay[debtId] = Math.max(0, d.totalAmount - d.paidAmount);
+    else delete posPay[debtId];
+    renderPrevInvoices();
+    calculateChange();
+    const box = document.getElementById('prev-invoices-box');
+    const cb = box && box.querySelector(`input[data-debt="${debtId}"]`);
+    if (cb) cb.focus();
+}
+
+function setPosPayAmount(debtId, value) {
+    posPay[debtId] = parseFloat(value) || 0;
+    calculateChange();
+}
+
+function togglePosPayAll() {
+    const client = getSelectedClient();
+    if (!client) return;
+    if (Object.keys(posPay).length) posPay = {};
+    else getPendingDebts(client).forEach(d => { posPay[d.id] = Math.max(0, d.totalAmount - d.paidAmount); });
+    renderPrevInvoices();
+    calculateChange();
+}
+
+/* Reparte el dinero recibido: 1) facturas anteriores marcadas (de la más vieja a la más nueva),
+   2) la venta de hoy (lo que falte queda fiado), 3) si sobra, abona al resto de deudas y lo demás es cambio. */
+function settleMoney({ client, totalVenta, dineroRecibido, payDebts }) {
+    let restante = dineroRecibido;
+    const abonosAplicados = [];
+    const explicit = [];
+
+    const applyTo = (debt, monto, isExplicit) => {
+        const saldoAntes = debt.totalAmount - debt.paidAmount;
+        debt.paidAmount += monto;
+        if (debt.paidAmount >= debt.totalAmount) debt.status = 'pagado';
+        restante -= monto;
+        abonosAplicados.push({ debt, aplicado: monto, saldoAntes, saldoDespues: Math.max(0, debt.totalAmount - debt.paidAmount) });
+        if (isExplicit) explicit.push({ debtId: debt.id, amount: monto });
+    };
+
+    const wanted = new Map((payDebts || []).map(p => [p.debtId, Number(p.amount) || 0]));
+    state.clientDebts
+        .filter(d => wanted.has(d.id) && String(d.clientId) === String(client.id) && d.status === 'pendiente')
+        .sort((a, b) => a.id - b.id)
+        .forEach(debt => {
+            const monto = Math.min(wanted.get(debt.id), debt.totalAmount - debt.paidAmount, restante);
+            if (monto > 0) applyTo(debt, monto, true);
+        });
+
+    let montoFiado = 0, dineroVenta = 0, cambioReal = 0;
+    if (restante < totalVenta) {
+        montoFiado = totalVenta - restante;
+        dineroVenta = Math.max(0, restante);
+        restante = 0;
+    } else {
+        dineroVenta = totalVenta;
+        restante -= totalVenta;
+        state.clientDebts
+            .filter(d => String(d.clientId) === String(client.id) && d.status === 'pendiente')
+            .sort((a, b) => a.id - b.id)
+            .forEach(debt => {
+                if (restante <= 0) return;
+                const monto = Math.min(restante, debt.totalAmount - debt.paidAmount);
+                if (monto > 0) applyTo(debt, monto, false);
+            });
+        cambioReal = restante;
+    }
+
+    return {
+        abonosAplicados, explicit, montoFiado, dineroVenta, cambioReal,
+        abonoADeudas: abonosAplicados.reduce((acc, a) => acc + a.aplicado, 0)
+    };
+}
+
+function makeAbonoEntry(a, ctx) {
+    return {
+        ...ctx.seller, id: ctx.id, txId: ctx.txId, debtId: a.debt.id, date: ctx.date, rawDate: ctx.rawDate,
+        clientName: ctx.clientName, paymentMethod: ctx.paymentMethod,
+        items: [{ name: `Abono a Factura (${a.debt.date} - ${a.debt.concept})`, saleType: 'unidad', units: 1, price: a.aplicado }],
+        total: a.aplicado, isAbono: true,
+        debtDate: a.debt.date, debtConcept: a.debt.concept, saldoAntes: a.saldoAntes, saldoDespues: a.saldoDespues
+    };
+}
+
+function receiptAbonoLine(a) {
+    return { date: a.debt.date, concept: a.debt.concept, saldoAntes: a.saldoAntes, aplicado: a.aplicado, saldoDespues: a.saldoDespues };
+}
+
+window.setDebtFilter = setDebtFilter;
+window.renderClientAccountsTable = renderClientAccountsTable;
+window.togglePosPay = togglePosPay;
+window.setPosPayAmount = setPosPayAmount;
+window.togglePosPayAll = togglePosPayAll;
