@@ -809,3 +809,88 @@ input[type="checkbox"].switch:focus-visible { outline: 3px solid #34d399; outlin
 /* Los avisos y confirmaciones siempre quedan por encima de cualquier otra ventana */
 #custom-dialog-modal { z-index: 65; }
 #toast-root { z-index: 80; }
+/* =====================================================================
+   v19 — CAPA MODERNA: ingreso con aurora, bienvenida, indicador de pestañas
+   deslizante, barra de progreso, números que suben, confeti al vender.
+   Todo se apaga con "Animaciones y fondo" (html.fx-off) o con "reducir movimiento".
+   ===================================================================== */
+@keyframes v19-drift-a { from { transform: translate(0,0) scale(1); } to { transform: translate(9vmax,7vmax) scale(1.25); } }
+@keyframes v19-drift-b { from { transform: translate(0,0) scale(1.1); } to { transform: translate(-8vmax,-9vmax) scale(.9); } }
+@keyframes v19-wipe { from { clip-path: inset(0 100% 0 0); opacity: 0; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+@keyframes v19-title-in { from { opacity: 0; letter-spacing: .32em; filter: blur(8px); } to { opacity: 1; letter-spacing: -.025em; filter: blur(0); } }
+@keyframes v19-breathe { 0%,100% { box-shadow: 0 14px 28px -12px rgba(5,150,105,.8), 0 0 0 0 rgba(16,185,129,.45); } 50% { box-shadow: 0 18px 34px -12px rgba(5,150,105,.95), 0 0 0 9px rgba(16,185,129,0); } }
+@keyframes v19-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes v19-bob { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-6deg); } }
+@keyframes v19-rise { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes v19-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v19-shine { to { transform: skewX(-20deg) translateX(420%); } }
+@keyframes v19-orb { from { transform: translate(0,0) scale(1); } to { transform: translate(-14px,-10px) scale(1.25); } }
+@keyframes v19-bar { 0% { transform: scaleX(0); opacity: 1; } 65% { transform: scaleX(.85); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes v19-splash { 0%,55% { opacity: 1; clip-path: circle(150% at 50% 50%); } 100% { opacity: 0; clip-path: circle(0% at 50% 50%); } }
+@keyframes v19-splash-pop { 0% { opacity: 0; transform: scale(.4) rotate(-14deg); } 60% { transform: scale(1.1) rotate(3deg); } 100% { opacity: 1; transform: none; } }
+@keyframes v19-splash-text { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ----- Ingreso ----- */
+html:not(.fx-off) #auth-screen::before, html:not(.fx-off) #auth-screen::after {
+    content: ""; position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; z-index: 0; will-change: transform;
+}
+html:not(.fx-off) #auth-screen::before { width: 46vmax; height: 46vmax; left: -14vmax; top: -12vmax;
+    background: radial-gradient(circle at 35% 35%, rgba(45,212,191,.6), rgba(16,185,129,0) 66%); animation: v19-drift-a 16s ease-in-out infinite alternate; }
+html:not(.fx-off) #auth-screen::after { width: 42vmax; height: 42vmax; right: -12vmax; bottom: -14vmax;
+    background: radial-gradient(circle at 60% 60%, rgba(56,189,248,.55), rgba(14,165,233,0) 66%); animation: v19-drift-b 19s ease-in-out infinite alternate; }
+@media (max-width: 640px) { html:not(.fx-off) #auth-screen::before, html:not(.fx-off) #auth-screen::after { filter: blur(48px); } }
+html:not(.fx-off) #display-tagline { animation: v19-wipe 1.1s var(--ease) .55s backwards; }
+html:not(.fx-off) #display-company-title { animation: authShine 9s linear infinite, v19-title-in .9s var(--ease) .2s backwards; }
+html:not(.fx-off) #auth-screen input:not([type="checkbox"]):focus { border-color: #10b981; box-shadow: 0 0 0 4px rgba(16,185,129,.18), 0 12px 24px -14px rgba(5,150,105,.6); }
+html:not(.fx-off) #auth-screen #auth-btn { animation: v19-breathe 3.4s ease-in-out infinite; }
+
+/* ----- Encabezado y pestañas ----- */
+html:not(.fx-off) #main-app > header { background-size: 240% 240%; animation: v19-flow 14s ease-in-out infinite alternate; }
+html:not(.fx-off) #main-app > header .bg-emerald-700.p-2 svg { animation: v19-bob 4.6s ease-in-out infinite; }
+#main-nav-modules > div { position: relative; }
+.v19-ind { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 3px 3px 0 0; pointer-events: none;
+    background: linear-gradient(90deg, #10b981, #0ea5e9); box-shadow: 0 -2px 12px rgba(16,185,129,.6);
+    transition: transform .45s var(--ease), width .45s var(--ease); }
+html.fx-off .v19-ind { display: none; }
+html:not(.fx-off) .mod-btn.active { border-bottom-color: transparent !important; }
+
+/* ----- Contenido: entrada escalonada, brillo en botones, ondas al tocar ----- */
+html:not(.fx-off) main > section:not(.hidden) > * { animation: v19-rise .55s var(--ease) backwards; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(2) { animation-delay: .06s; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(3) { animation-delay: .12s; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(4) { animation-delay: .18s; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(5) { animation-delay: .24s; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(6) { animation-delay: .30s; }
+html:not(.fx-off) main > section:not(.hidden) > *:nth-child(n+7) { animation-delay: .36s; }
+html:not(.fx-off) .hoy-card[class*="c-"]::before { animation: v19-orb 6s ease-in-out infinite alternate; }
+
+#main-app button.bg-emerald-600:not(.absolute):not(.fixed), #main-app button.bg-emerald-700:not(.absolute):not(.fixed),
+#main-app button.bg-sky-600:not(.absolute):not(.fixed), #main-app button.bg-amber-600:not(.absolute):not(.fixed),
+.v19-rp { position: relative; overflow: hidden; }
+html:not(.fx-off) #main-app button.bg-emerald-600:not(.absolute):not(.fixed)::after, html:not(.fx-off) #main-app button.bg-emerald-700:not(.absolute):not(.fixed)::after,
+html:not(.fx-off) #main-app button.bg-sky-600:not(.absolute):not(.fixed)::after, html:not(.fx-off) #main-app button.bg-amber-600:not(.absolute):not(.fixed)::after {
+    content: ""; position: absolute; top: 0; left: 0; width: 40%; height: 100%; transform: skewX(-20deg) translateX(-160%); pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.38), transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+    html:not(.fx-off) #main-app button.bg-emerald-600:not(.absolute):not(.fixed):hover::after, html:not(.fx-off) #main-app button.bg-emerald-700:not(.absolute):not(.fixed):hover::after,
+    html:not(.fx-off) #main-app button.bg-sky-600:not(.absolute):not(.fixed):hover::after, html:not(.fx-off) #main-app button.bg-amber-600:not(.absolute):not(.fixed):hover::after { animation: v19-shine .85s ease; }
+}
+.v19-ripple { position: absolute; border-radius: 9999px; background: rgba(255,255,255,.5); transform: scale(0); animation: authRipple .6s ease-out forwards; pointer-events: none; }
+.chip .v19-ripple, .bn-btn .v19-ripple, .mod-btn .v19-ripple { background: rgba(16,185,129,.35); }
+
+/* ----- Ventanas emergentes ----- */
+html:not(.fx-off) #custom-dialog-modal:not(.hidden), html:not(.fx-off) #modal-receipt:not(.hidden), html:not(.fx-off) #modal-cierre:not(.hidden),
+html:not(.fx-off) #modal-config:not(.hidden), html:not(.fx-off) #modal-report:not(.hidden) { animation: v19-fade .25s ease backwards; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html:not(.fx-off) #modal-cierre > div, html:not(.fx-off) #modal-report > div { animation: v12-pop .3s var(--ease) backwards; }
+
+/* ----- Barra de progreso al cambiar de pantalla, bienvenida y confeti ----- */
+.v19-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 72; transform-origin: left; transform: scaleX(0); opacity: 0; pointer-events: none;
+    background: linear-gradient(90deg, #34d399, #0ea5e9, #fbbf24); box-shadow: 0 0 12px rgba(52,211,153,.8); }
+.v19-bar.run { animation: v19-bar .7s ease-out forwards; }
+.v19-splash { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; color: #fff; pointer-events: none; text-align: center; padding: 1.5rem;
+    background: radial-gradient(900px 600px at 50% 40%, #0f766e, #022c22 72%); animation: v19-splash 1.25s ease forwards; }
+.v19-splash .drop { width: 88px; height: 88px; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #34d399, #0d9488); box-shadow: 0 22px 44px -12px rgba(52,211,153,.75); animation: v19-splash-pop .75s var(--ease) backwards; }
+.v19-splash .hi { font-size: 1.05rem; font-weight: 600; color: #a7f3d0; animation: v19-splash-text .6s var(--ease) .25s backwards; }
+.v19-splash .nm { font-size: 1.9rem; font-weight: 900; letter-spacing: -.02em; animation: v19-splash-text .6s var(--ease) .35s backwards; }

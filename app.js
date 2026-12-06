@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=18";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=19";
 // @ts-ignore
-import { BRAND } from "./config.js?v=18";
+import { BRAND } from "./config.js?v=19";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=18";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=19";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -221,7 +221,7 @@ async function copyReport() {
 
 function setAppBackground(on) {
     if (window.appFx) window.appFx.setEnabled(on);
-    showToast(on ? 'Fondo animado activado' : 'Fondo animado apagado');
+    showToast(on ? 'Animaciones activadas' : 'Animaciones apagadas');
 }
 
 function syncBgToggle() {

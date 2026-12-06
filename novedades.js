@@ -6,9 +6,21 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '18';
+export const APP_VERSION = '19';
 
 export const NOVEDADES = [
+    {
+        version: '19',
+        titulo: '¡La app ahora es mucho más viva y moderna!',
+        cambios: [
+            'Ingreso renovado: luces de colores que se mueven de fondo, título que aparece con efecto y botón que respira.',
+            'Al entrar te da la bienvenida con una animación rápida.',
+            'La pestaña activa tiene una barra de color que se desliza, y arriba aparece una línea de progreso al cambiar de pantalla.',
+            'Las cifras de "Hoy" y de Cuentas por Cobrar suben contando hasta su valor.',
+            'Los botones brillan y hacen una onda al tocarlos, y al registrar una venta sale un confeti.',
+            'Puedes apagar todo en Configuración → "Animaciones y fondo animado".'
+        ]
+    },
     {
         version: '18',
         titulo: '¡Cobra facturas viejas al vender y mira lo fiado por día!',
