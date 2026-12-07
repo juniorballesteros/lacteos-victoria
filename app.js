@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=19";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=20";
 // @ts-ignore
-import { BRAND } from "./config.js?v=19";
+import { BRAND } from "./config.js?v=20";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=19";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=20";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -1792,7 +1792,7 @@ function svgBarChart(containerId, items, emptyText) {
         const y0 = y(0), y1 = y(it.value);
         const h = Math.max(Math.abs(y1 - y0), it.value ? 2 : 0);
         const yy = it.value >= 0 ? y0 - h : y0;
-        out += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${it.value >= 0 ? '#059669' : '#dc2626'}"><title>${esc(it.label)}: $${Math.round(it.value).toLocaleString('es-CO')}</title></rect>`;
+        out += `<rect style="--i:${i}" x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${it.value >= 0 ? '#059669' : '#dc2626'}"><title>${esc(it.label)}: $${Math.round(it.value).toLocaleString('es-CO')}</title></rect>`;
         if (showVals && it.value) {
             out += `<text x="${(x + w / 2).toFixed(1)}" y="${(it.value >= 0 ? yy - 4 : yy + h + 12).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">${esc(compactMoney(it.value))}</text>`;
         }
@@ -2508,12 +2508,18 @@ function toggleDebtDetails(debtId) {
 
     if (expandedDebtIds.has(debtId)) {
         expandedDebtIds.delete(debtId);
-        detailRow.classList.add('hidden');
+        if (document.documentElement.classList.contains('fx-off')) {
+            detailRow.classList.add('hidden');
+        } else {
+            detailRow.classList.add('v20-closing');
+            setTimeout(() => { detailRow.classList.add('hidden'); detailRow.classList.remove('v20-closing'); }, 220);
+        }
         if (toggleBtn) {
             toggleBtn.innerText = toggleBtn.dataset.closedLabel || 'Ver mercancía';
         }
     } else {
         expandedDebtIds.add(debtId);
+        detailRow.classList.remove('v20-closing');
         detailRow.classList.remove('hidden');
         if (toggleBtn) {
             toggleBtn.innerText = 'Ocultar';
@@ -2548,8 +2554,8 @@ function setDebtFilter(kind) {
 function debtInvoiceRowsHtml(debt) {
         const saldoPendiente = Math.max(0, debt.totalAmount - debt.paidAmount);
         const statusBadge = debt.status === 'pagado'
-            ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Cancelado</span>'
-            : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pendiente</span>';
+            ? '<span class="v20-badge v20-badge-paid px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Cancelado</span>'
+            : '<span class="v20-badge v20-badge-pend px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pendiente</span>';
 
         const itemsList = Array.isArray(debt.items) ? debt.items : [];
         const hasItems = itemsList.length > 0;

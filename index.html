@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#065f46">
+    <script>try{if(localStorage.getItem('valle_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
     <title>Sistema de Gestión</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=19">
+    <link rel="stylesheet" href="./styles.css?v=20">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -128,6 +129,12 @@
                 <div class="flex items-center space-x-2">
                     <span id="sync-status" class="sync-pill sync-ok" role="status" aria-live="polite"><span class="sync-dot"></span><span id="sync-text">En línea</span></span>
                     <span id="current-date" class="hidden sm:inline-block text-xs font-mono bg-emerald-900 px-3 py-1.5 rounded-lg text-emerald-200 border border-emerald-800"></span>
+                    <button id="theme-btn-top" type="button" onclick="toggleTheme(event)" class="theme-toggle p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-emerald-200 transition-colors" title="Modo oscuro / claro" aria-label="Cambiar a modo oscuro" aria-pressed="false">
+                        <svg class="theme-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+                            <path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                        </svg>
+                    </button>
                     <button id="report-btn-top" onclick="openReportModal()" class="p-2 bg-emerald-900 hover:bg-emerald-800 rounded-xl text-amber-300 transition-colors" title="Reportar un problema" aria-label="Reportar un problema">
                         <i data-lucide="life-buoy" class="w-5 h-5"></i>
                     </button>
@@ -1290,9 +1297,10 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=19" defer></script>
-    <script src="./app-fx.js?v=19" defer></script>
-    <script type="module" src="./app.js?v=19"></script>
+    <script src="./login-fx.js?v=20" defer></script>
+    <script src="./app-fx.js?v=20" defer></script>
+    <script src="./ui-fx.js?v=20" defer></script>
+    <script type="module" src="./app.js?v=20"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

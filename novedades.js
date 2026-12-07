@@ -6,9 +6,22 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '19';
+export const APP_VERSION = '20';
 
 export const NOVEDADES = [
+    {
+        version: '20',
+        titulo: '¡Modo oscuro y la app aún más fluida!',
+        cambios: [
+            'Nuevo modo oscuro: toca la lunita de arriba y toda la app cambia con una animación. La tirilla sigue saliendo blanca al imprimir.',
+            'En el celular, las ventanas ahora suben desde abajo como hojas y las cierras arrastrándolas hacia abajo.',
+            'Puedes pasar de una sección a otra deslizando el dedo hacia los lados, y cada pantalla entra desde el lado correcto.',
+            'En el carrito, desliza un producto hacia la izquierda para quitarlo.',
+            'Las filas nuevas entran con un destello, los cajones de "Ver mercancía" se abren y cierran suave, y las gráficas se dibujan solas.',
+            'Las tarjetas brillan siguiendo el cursor, los productos se inclinan en 3D, y los avisos tienen su ícono (✓ ! ✕).',
+            'Vibra suavemente al tocar y al registrar una venta (en celulares que lo permiten). Todo se apaga en Configuración → "Animaciones y fondo animado".'
+        ]
+    },
     {
         version: '19',
         titulo: '¡La app ahora es mucho más viva y moderna!',
