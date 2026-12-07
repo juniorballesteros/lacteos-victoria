@@ -6,9 +6,22 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '20';
+export const APP_VERSION = '21';
 
 export const NOVEDADES = [
+    {
+        version: '21',
+        titulo: '¡Más vida y más detalles!',
+        cambios: [
+            'Bienvenida con una botella que se llena de leche.',
+            'El fondo cambia de colores según la hora: amanecer, día, atardecer y noche, y se mueve al hacer scroll.',
+            'En "Hoy": saludo con sol o luna, y un anillo de META DEL DÍA. Toca el anillo para fijar cuánto quieres vender; al cumplirla hay celebración.',
+            'Al registrar una venta, las monedas vuelan a "Hoy" y la tirilla aparece como si se estuviera imprimiendo.',
+            'Al saldar una factura salen estrellas, las barras de las gráficas son de leche, y los mensajes vacíos tienen una botellita.',
+            'Los números saltan al llegar a su valor, los íconos de las pestañas rebotan y el stock bajo late.',
+            'El botón de ingresar muestra una ruedita mientras verifica. Todo se apaga en Configuración → "Animaciones y fondo animado".'
+        ]
+    },
     {
         version: '20',
         titulo: '¡Modo oscuro y la app aún más fluida!',

@@ -1,17 +1,18 @@
 // @ts-nocheck  (archivo del service worker: usa funciones propias del navegador)
-const CACHE_NAME = 'lacteos-shell-v20';
+const CACHE_NAME = 'lacteos-shell-v21';
 const CDN_CACHE = 'lacteos-cdn-v1';
 const SHELL_ASSETS = [
     './',
     './index.html',
-    './app.js?v=20',
-    './novedades.js?v=20',
-    './config.js?v=20',
-    './login-fx.js?v=20',
-    './merge.js?v=20',
-    './app-fx.js?v=20',
-    './ui-fx.js?v=20',
-    './styles.css?v=20',
+    './app.js?v=21',
+    './novedades.js?v=21',
+    './config.js?v=21',
+    './login-fx.js?v=21',
+    './merge.js?v=21',
+    './app-fx.js?v=21',
+    './ui-fx.js?v=21',
+    './fun-fx.js?v=21',
+    './styles.css?v=21',
     './manifest.json',
     './icon.svg'
 ];

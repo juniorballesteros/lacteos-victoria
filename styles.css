@@ -1127,3 +1127,105 @@ html.dark #product-grid button.btn-return { background-color: rgba(245,158,11,.1
 html.dark #product-grid button.btn-return:hover { background-color: rgba(245,158,11,.26); }
 html.dark .text-red-900:not(:where(#receipt-printable-area *, #cierre-printable-area *, #auth-screen *)) { color: #fecaca; }
 }
+
+
+/* =====================================================================
+   v21 — Detalles creativos: botella que se llena, fondo por hora, anillo de meta,
+   monedas, estrellas, tirilla que "se imprime", barras de leche y más.
+   ===================================================================== */
+@keyframes v21-bump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes v21-tbump { 0% { transform: scale(1); } 35% { transform: scale(1.3); box-shadow: 0 0 0 0 rgba(251,191,36,.7); } 100% { transform: scale(1); box-shadow: 0 0 0 14px rgba(251,191,36,0); } }
+@keyframes v21-icon-pop { 0% { transform: scale(1) rotate(0); } 35% { transform: scale(1.35) rotate(-12deg); } 65% { transform: scale(.92) rotate(6deg); } 100% { transform: none; } }
+@keyframes v21-fill { from { transform: translateY(104px); } to { transform: translateY(30px); } }
+@keyframes v21-wave { from { transform: translateX(0); } to { transform: translateX(-64px); } }
+@keyframes v21-spin { to { transform: rotate(360deg); } }
+@keyframes v21-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes v21-twinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes v21-warn { 0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); } 50% { box-shadow: 0 0 0 4px rgba(245,158,11,.28); } }
+@keyframes v21-print { from { clip-path: inset(0 0 100% 0); transform: translateY(-16px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes v21-grow { 0% { transform: scaleY(0); opacity: .3; } 100% { transform: scaleY(1); opacity: 1; } }
+@keyframes v19-splash { 0%,66% { opacity: 1; clip-path: circle(150% at 50% 50%); } 100% { opacity: 0; clip-path: circle(0% at 50% 50%); } }
+@keyframes v20-slide-next { from { opacity: 0; transform: translateX(36px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes v20-slide-prev { from { opacity: 0; transform: translateX(-36px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+
+/* ----- Bienvenida: botella que se llena de leche ----- */
+.v19-splash { animation-duration: 1.9s; }
+.v19-splash .drop { width: 98px; height: 128px; border-radius: 30px; }
+.v19-splash .milk { animation: v21-fill 1s cubic-bezier(.3,.7,.2,1) .2s both; }
+.v19-splash .wave { animation: v21-wave .9s linear infinite; }
+
+/* ----- Números que saltan, íconos que rebotan, avisos que laten ----- */
+html:not(.fx-off) .v21-bump { display: inline-block; transform-origin: 0 60%; animation: v21-bump .5s var(--ease); }
+html:not(.fx-off) .hoy-card .v.v21-bump { display: block; }
+html:not(.fx-off) .mod-btn.active svg, html:not(.fx-off) .bn-btn.active svg { animation: v21-icon-pop .6s var(--ease); }
+.v21-bump-t { animation: v21-tbump .6s var(--ease); }
+html:not(.fx-off) .low-row { animation: v21-warn 2.4s ease-in-out infinite; }
+
+/* ----- Saludo con sol / luna ----- */
+.v21-greet { display: flex; align-items: center; gap: .45rem; font-weight: 700; font-size: .85rem; color: #b45309; margin-bottom: .15rem; }
+.v21-greet.night { color: #4f46e5; }
+.v21-greet .gi { flex: none; }
+.v21-greet .sun { color: #f59e0b; }
+.v21-greet .moon { color: #818cf8; }
+.v21-greet .moon .tw { fill: #fde68a; }
+html:not(.fx-off) .v21-greet .sun .rays { transform-origin: 12px 12px; animation: v21-spin 14s linear infinite; }
+html:not(.fx-off) .v21-greet .moon { animation: v21-float 4s ease-in-out infinite; }
+html:not(.fx-off) .v21-greet .moon .tw { animation: v21-twinkle 2.2s ease-in-out infinite; }
+html:not(.fx-off) .v21-greet .moon .t2 { animation-delay: 1.1s; }
+
+/* ----- Anillo de meta del día ----- */
+.v21-goal { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; cursor: pointer; }
+.v21-goal .ring { position: relative; width: 104px; height: 104px; flex: none; }
+.v21-goal .ring svg { width: 100%; height: 100%; }
+.v21-goal .trk { fill: none; stroke: #e2e8f0; stroke-width: 11; }
+.v21-goal .bar { fill: none; stroke: url(#v21-ringg); stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 1.1s cubic-bezier(.2,.9,.3,1); }
+.v21-goal .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.3rem; color: #064e3b; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.v21-goal .txt { flex: 1; min-width: 190px; }
+.v21-goal h3 { font-weight: 800; font-size: 1rem; color: #064e3b; }
+.v21-goal .msg { font-size: .85rem; color: #475569; margin-top: .1rem; }
+.v21-goal .amt { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: .95rem; color: #047857; margin-top: .15rem; }
+.v21-goal .ed { display: flex; gap: .5rem; margin-top: .6rem; flex-wrap: wrap; }
+.v21-goal .ed input { flex: 1; min-width: 130px; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: .75rem; font-weight: 700; }
+.v21-goal .ed .sv { background: #059669; color: #fff; font-weight: 800; padding: .5rem 1rem; border-radius: .75rem; }
+.v21-goal .ed .rm { background: #e2e8f0; color: #334155; font-weight: 700; padding: .5rem .9rem; border-radius: .75rem; }
+.v21-goal.done { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.25), 0 18px 34px -18px rgba(16,185,129,.7); }
+.v21-goal.done .bar { filter: drop-shadow(0 0 6px rgba(16,185,129,.7)); }
+.v21-goal:focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }
+
+/* ----- Monedas y estrellas ----- */
+.v21-coin { position: fixed; left: 0; top: 0; z-index: 90; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none; will-change: transform;
+    font: 900 13px/1 ui-monospace, monospace; color: #7c4a03; background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 72%); box-shadow: 0 2px 6px rgba(0,0,0,.3), inset 0 -2px 0 rgba(0,0,0,.15); }
+.v21-star { position: fixed; left: 0; top: 0; z-index: 90; width: 18px; height: 18px; pointer-events: none; will-change: transform; }
+
+/* ----- Tirilla que "se imprime" ----- */
+html:not(.fx-off) #modal-receipt:not(.hidden) #receipt-printable-area { animation: v21-print .95s cubic-bezier(.3,.7,.2,1) .2s backwards; }
+@media print { #modal-receipt, #modal-receipt *, #receipt-printable-area, #cierre-printable-area { animation: none !important; clip-path: none !important; } }
+
+/* ----- Gráficas: barras de leche ----- */
+.chart-box svg rect[fill="#059669"] { fill: url(#v21-milk); }
+.chart-box svg rect[fill="#dc2626"] { fill: url(#v21-milk-r); }
+html:not(.fx-off) .chart-box.v20-draw svg rect { animation: v21-grow .9s cubic-bezier(.2,.9,.3,1.28) backwards; animation-delay: calc(var(--i, 0) * 24ms); }
+
+/* ----- Mensajes vacíos con botellita flotante ----- */
+#main-app :is(p, td, div)[class~="text-center"][class~="text-slate-400"]::before {
+    content: ""; display: block; width: 40px; height: 50px; margin: 0 auto .45rem; opacity: .85;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 58'%3E%3Cpath d='M17 3h12v8c0 3 6 5 6 12v26a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6V23c0-7 6-9 6-12z' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M11 34q6-4 12 0t12 0v15a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6z' fill='%2334d399' opacity='.75'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html:not(.fx-off) #main-app :is(p, td, div)[class~="text-center"][class~="text-slate-400"]::before { animation: v21-float 3.6s ease-in-out infinite; }
+
+/* ----- Botón de ingreso: ruedita mientras verifica ----- */
+#auth-btn:disabled { cursor: progress; }
+html:not(.fx-off) #auth-screen #auth-btn:disabled { animation: none; }
+#auth-btn:disabled::before { content: ""; flex: none; width: 18px; height: 18px; margin-right: .6rem; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; animation: v21-spin .7s linear infinite; }
+
+/* ----- Modo oscuro para lo nuevo ----- */
+@media screen {
+html.dark .v21-greet { color: #fbbf24; } html.dark .v21-greet.night { color: #a5b4fc; }
+html.dark .v21-goal .trk { stroke: rgba(148,163,184,.25); }
+html.dark .v21-goal .pct, html.dark .v21-goal h3 { color: #a7f3d0; }
+html.dark .v21-goal .msg { color: #b3c0d0; }
+html.dark .v21-goal .amt { color: #6ee7b7; }
+html.dark .v21-goal .ed input { background: #0b1612; color: #e2e8f0; border-color: rgba(148,163,184,.32); }
+html.dark .v21-goal .ed .rm { background: #1f322b; color: #cbd5e1; }
+html.dark .v21-goal.done { border-color: #34d399; }
+}

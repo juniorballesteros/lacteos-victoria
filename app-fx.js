@@ -17,6 +17,31 @@
     }
     api.enabled = enabled;
 
+    // Colores del fondo según la hora: noche → mañana → día → tarde → noche (se mezclan suavemente)
+    var STOPS = [
+        { h: 0,  a: [20, 184, 166],  b: [99, 102, 241],  c: [56, 189, 248] },
+        { h: 6,  a: [251, 191, 36],  b: [52, 211, 153],  c: [244, 114, 182] },
+        { h: 12, a: [16, 185, 129],  b: [14, 165, 233],  c: [245, 158, 11] },
+        { h: 18, a: [249, 115, 22],  b: [168, 85, 247],  c: [236, 72, 153] },
+        { h: 24, a: [20, 184, 166],  b: [99, 102, 241],  c: [56, 189, 248] }
+    ];
+    function mix(p, q, k) { return [Math.round(p[0] + (q[0] - p[0]) * k), Math.round(p[1] + (q[1] - p[1]) * k), Math.round(p[2] + (q[2] - p[2]) * k)]; }
+    function palFor(hour) {
+        for (var i = 0; i < STOPS.length - 1; i++) {
+            if (hour >= STOPS[i].h && hour <= STOPS[i + 1].h) {
+                var k = (hour - STOPS[i].h) / (STOPS[i + 1].h - STOPS[i].h);
+                return { a: mix(STOPS[i].a, STOPS[i + 1].a, k), b: mix(STOPS[i].b, STOPS[i + 1].b, k), c: mix(STOPS[i].c, STOPS[i + 1].c, k) };
+            }
+        }
+        return STOPS[2];
+    }
+    function nowHour() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+    var PAL = palFor(nowHour());
+    setInterval(function () { PAL = palFor(nowHour()); }, 60000);
+    api.palette = palFor;
+    api.currentPalette = function () { return PAL; };
+    function rgbs(c) { return c[0] + ',' + c[1] + ',' + c[2]; }
+
     var W = 0, H = 0, dpr = 1, t = 0, last = 0, raf = 0;
     var bubbles = [];
     var mouse = { x: -9999, y: -9999, nx: 0.5 };
@@ -71,13 +96,14 @@
     function draw(dt) {
         ctx.clearRect(0, 0, W, H);
         // Resplandores de color que se mueven lento
-        glow(W * (0.18 + 0.10 * Math.sin(t * 0.13)), H * (0.20 + 0.08 * Math.cos(t * 0.11)), Math.max(W, H) * 0.45, '16,185,129', 0.17);
-        glow(W * (0.85 + 0.07 * Math.cos(t * 0.10)), H * (0.25 + 0.10 * Math.sin(t * 0.15)), Math.max(W, H) * 0.42, '14,165,233', 0.14);
-        glow(W * (0.55 + 0.12 * Math.sin(t * 0.09)), H * (0.95 + 0.05 * Math.cos(t * 0.12)), Math.max(W, H) * 0.40, '245,158,11', 0.10);
+        glow(W * (0.18 + 0.10 * Math.sin(t * 0.13)), H * (0.20 + 0.08 * Math.cos(t * 0.11)), Math.max(W, H) * 0.45, rgbs(PAL.a), 0.19);
+        glow(W * (0.85 + 0.07 * Math.cos(t * 0.10)), H * (0.25 + 0.10 * Math.sin(t * 0.15)), Math.max(W, H) * 0.42, rgbs(PAL.b), 0.15);
+        glow(W * (0.55 + 0.12 * Math.sin(t * 0.09)), H * (0.95 + 0.05 * Math.cos(t * 0.12)), Math.max(W, H) * 0.40, rgbs(PAL.c), 0.12);
 
-        var par = (mouse.nx - 0.5) * 50;
-        wave(H * 0.90, 12, 170, 0.35, par * 0.6, 'rgba(16,185,129,.10)');
-        wave(H * 0.95, 14, 130, 0.50, par, 'rgba(13,148,136,.12)');
+        // las olas se desplazan con el mouse y también al hacer scroll
+        var par = (mouse.nx - 0.5) * 50 + (window.pageYOffset || 0) * 0.18;
+        wave(H * 0.90, 12, 170, 0.35, par * 0.6, 'rgba(' + rgbs(PAL.a) + ',.11)');
+        wave(H * 0.95, 14, 130, 0.50, par, 'rgba(' + rgbs(PAL.b) + ',.12)');
 
         for (var i = 0; i < bubbles.length; i++) {
             var b = bubbles[i];
@@ -187,11 +213,15 @@
         var name = (document.title || '').split(' — ')[0] || '';
         var s = document.createElement('div');
         s.className = 'v19-splash'; s.setAttribute('aria-hidden', 'true');
-        s.innerHTML = '<div class="drop"><svg viewBox="150 96 212 232" width="46" height="50" aria-hidden="true"><path d="M256 104C256 104 170 206 170 268a86 86 0 0 0 172 0C342 206 256 104 256 104Z" fill="#fff"/><path d="M214 274a42 42 0 0 0 30 40" fill="none" stroke="#a7f3d0" stroke-width="14" stroke-linecap="round"/></svg></div>'
+        s.innerHTML = '<div class="drop"><svg viewBox="0 0 64 100" width="58" height="90" aria-hidden="true">'
+            + '<defs><clipPath id="v21-bot"><path d="M25 4h14v11c0 4 8 7 8 16v55a9 9 0 0 1-9 9H26a9 9 0 0 1-9-9V31c0-9 8-12 8-16z"/></clipPath></defs>'
+            + '<g clip-path="url(#v21-bot)"><g class="milk"><g class="wave"><path d="M-64 0q16-9 32 0t32 0t32 0t32 0t32 0t32 0V140H-64z" fill="#ffffff"/></g></g></g>'
+            + '<path d="M25 4h14v11c0 4 8 7 8 16v55a9 9 0 0 1-9 9H26a9 9 0 0 1-9-9V31c0-9 8-12 8-16z" fill="none" stroke="#d1fae5" stroke-width="3.4" stroke-linejoin="round"/>'
+            + '</svg></div>'
             + '<div class="hi">¡Bienvenido!</div><div class="nm"></div>';
         s.querySelector('.nm').textContent = name;
         document.body.appendChild(s);
-        setTimeout(function () { s.remove(); }, 1400);
+        setTimeout(function () { s.remove(); }, 2000);
     }
     if (appEl) {
         var wasHidden = appEl.classList.contains('hidden');
@@ -214,6 +244,7 @@
         if (txt === el.__shown) return;                  // lo escribimos nosotros
         if (el.__raf) { cancelAnimationFrame(el.__raf); el.__raf = 0; }
         var p = parse(txt);
+        el.__target = p ? p.n : 0;                       // valor final (lo usa el anillo de la meta)
         var from = el.__cur || 0;
         if (!p || !fxOn() || document.hidden || !el.offsetParent || p.n === from || Math.abs(p.n - from) < 2) {
             el.__shown = txt; el.__cur = p ? p.n : 0; return;
@@ -224,7 +255,12 @@
             var v = from + (p.n - from) * e;
             var out = k >= 1 ? txt : p.pre + Math.round(v).toLocaleString('es-CO') + p.post;
             el.__shown = out; el.textContent = out;
-            if (k < 1) el.__raf = requestAnimationFrame(step); else { el.__raf = 0; el.__cur = p.n; }
+            if (k < 1) el.__raf = requestAnimationFrame(step);
+            else {
+                el.__raf = 0; el.__cur = p.n;
+                el.classList.remove('v21-bump'); void el.offsetWidth; el.classList.add('v21-bump');
+                el.addEventListener('animationend', function done() { el.classList.remove('v21-bump'); el.removeEventListener('animationend', done); });
+            }
         })(t0);
     }
     ['hoy-vendido', 'hoy-cobrado', 'hoy-cartera', 'hoy-leche', 'stat-total-deudas', 'stat-clients-debtors'].forEach(function (id) {
@@ -264,19 +300,21 @@
             parts.push({ x: W / 2, y: H * 0.42, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, s: 5 + Math.random() * 6,
                 r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length], round: Math.random() < 0.4 });
         }
-        var frame = 0;
-        (function loop() {
+        var t0 = performance.now(), DUR = 1700;
+        (function loop(now) {
+            var el = (now || performance.now()) - t0;
             ctx.clearRect(0, 0, W, H);
             parts.forEach(function (p) {
                 p.vy += 0.32; p.vx *= 0.992; p.x += p.vx; p.y += p.vy; p.r += p.vr;
                 ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-                ctx.globalAlpha = Math.max(0, 1 - frame / 100); ctx.fillStyle = p.c;
+                ctx.globalAlpha = Math.max(0, 1 - el / DUR); ctx.fillStyle = p.c;
                 if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 6.2832); ctx.fill(); } else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66);
                 ctx.restore();
             });
-            if (++frame < 100) requestAnimationFrame(loop); else c.remove();
-        })();
+            if (el < DUR) requestAnimationFrame(loop); else c.remove();
+        })(t0);
     }
+    api.confetti = confetti;
     var rec = document.getElementById('modal-receipt');
     if (rec) {
         var recHidden = rec.classList.contains('hidden');

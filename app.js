@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=20";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=21";
 // @ts-ignore
-import { BRAND } from "./config.js?v=20";
+import { BRAND } from "./config.js?v=21";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=20";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=21";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
