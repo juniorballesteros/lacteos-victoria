@@ -1,6 +1,9 @@
 // Importar los SDKs necesarios de Firebase (versión modular 13.2.0)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+// @ts-ignore
+import { checkPassword, requestReset } from "./auth.js?v=25";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -15,15 +18,23 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=24";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=25";
 // @ts-ignore
-import { BRAND } from "./config.js?v=24";
+import { BRAND } from "./config.js?v=25";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=24";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=25";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+const auth = getAuth(app);
+auth.languageCode = 'es';
+const authApi = {
+    signIn: async (e, p) => (await signInWithEmailAndPassword(auth, e, p)).user,
+    create: async (e, p) => (await createUserWithEmailAndPassword(auth, e, p)).user,
+    sendReset: (e) => sendPasswordResetEmail(auth, e),
+    signOut: () => signOut(auth)
+};
 
 // Claves de almacenamiento en Firebase
 const DEFAULT_STORAGE_KEY = 'lacteos_app_master_db';
@@ -1910,6 +1921,7 @@ function switchAuthTab(mode) {
     const companyInput = document.getElementById('company-name-input');
     const strengthContainer = document.getElementById('password-strength-container');
     const authBtn = document.getElementById('auth-btn');
+    document.getElementById('forgot-btn')?.classList.toggle('hidden', mode === 'register');
 
     if (isRegisterMode) {
         if (tabRegister) tabRegister.className = "flex-1 py-2 text-sm font-bold rounded-lg transition-all bg-white text-emerald-800 shadow-sm";
@@ -1967,6 +1979,35 @@ function enterAuthenticatedSession(accountRecord, restoredExpiresAt) {
     if (window.lucide) lucide.createIcons();
     setTimeout(() => showReleaseNotes(), 700);
 }
+
+async function handleForgotPassword() {
+    const input = document.getElementById('email-input');
+    const btn = document.getElementById('forgot-btn');
+    const email = input.value.trim().toLowerCase();
+    if (!email || !input.checkValidity()) {
+        await appAlert('Escribe tu correo en la casilla y vuelve a tocar "¿Olvidaste tu contraseña?".', { title: 'Falta el correo', tone: 'amber' });
+        input.focus();
+        return;
+    }
+    btn.disabled = true;
+    try {
+        if (!(await fetchRegisteredUser(email))) {
+            await appAlert('Este correo no está registrado.', { title: 'Cuenta No Registrada', tone: 'amber' });
+            return;
+        }
+        const random = bytesToHex(crypto.getRandomValues(new Uint8Array(24)));
+        await requestReset(authApi, email, random);
+        await appAlert(`Enviamos un enlace a ${email}. Ábrelo, crea tu contraseña nueva (mínimo 6 caracteres) y vuelve a ingresar. Revisa también la carpeta de spam.`, { title: 'Revisa tu correo' });
+    } catch (err) {
+        console.error('Error recuperando contraseña:', err);
+        await appAlert(err.code === 'auth/operation-not-allowed'
+            ? 'Falta activar "Correo/Contraseña" en Firebase → Authentication.'
+            : 'No se pudo enviar el correo. Revisa tu conexión e intenta más tarde.', { title: 'No se envió', tone: 'red' });
+    } finally {
+        btn.disabled = false;
+    }
+}
+window.handleForgotPassword = handleForgotPassword;
 
 async function handleAuthSubmit(e) {
     e.preventDefault();
@@ -2049,6 +2090,11 @@ async function handleAuthSubmit(e) {
                 linkedOwnerEmail = email;
             }
 
+            if (password.length < 6) {
+                await appAlert('La contraseña debe tener mínimo 6 caracteres.', { title: 'Contraseña muy corta', tone: 'amber' });
+                return;
+            }
+
             const newAccount = {
                 email,
                 ...(await buildPasswordFields(password)),
@@ -2061,6 +2107,9 @@ async function handleAuthSubmit(e) {
                 createdAt: new Date().toISOString()
             };
             Object.keys(newAccount).forEach(k => { if (newAccount[k] === undefined) delete newAccount[k]; });
+
+            try { await authApi.create(email, password); newAccount.authLinked = true; }
+            catch (err) { console.warn('Cuenta sin enlazar a Authentication:', err.code); }
 
             await persistRegisteredUser(newAccount);
             if (isStaffReg) {
@@ -2078,7 +2127,8 @@ async function handleAuthSubmit(e) {
             enterAuthenticatedSession(newAccount);
         } else {
             if (existingUser) {
-                if (!(await verifyAndUpgradePassword(existingUser, password))) {
+                const result = await checkPassword(authApi, existingUser, password, verifyAndUpgradePassword);
+                if (!result.ok) {
                     await appAlert("Contraseña incorrecta para este correo. Verifica e intenta nuevamente.", {
                         title: "Acceso Denegado",
                         tone: "red"
@@ -2093,6 +2143,10 @@ async function handleAuthSubmit(e) {
                         tone: 'amber'
                     });
                     return;
+                }
+                if (result.link) {
+                    existingUser.authLinked = true;
+                    await persistRegisteredUser(existingUser);
                 }
                 if (existingUser.role === 'admin') {
                     const expectedKey = getOwnerWorkspaceKey(email);
@@ -2129,7 +2183,7 @@ async function handleAuthSubmit(e) {
         }
     } catch (err) {
         console.error("Error de autenticación:", err);
-        await appAlert("No se pudo conectar con la nube. Revisa tu conexión a internet e intenta de nuevo.", {
+        await appAlert(err.code === 'auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos o recupera tu contraseña.' : "No se pudo conectar con la nube. Revisa tu conexión a internet e intenta de nuevo.", {
             title: "Sin Conexión",
             tone: "red"
         });
@@ -2189,6 +2243,7 @@ function applyUserRoleInterface() {
 
 function logout() {
     clearSession();
+    signOut(auth).catch(() => {});
     if (unsubscribeWorkspaceListener) {
         unsubscribeWorkspaceListener();
         unsubscribeWorkspaceListener = null;

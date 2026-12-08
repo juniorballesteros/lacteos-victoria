@@ -1,21 +1,25 @@
 // @ts-nocheck  (archivo del service worker: usa funciones propias del navegador)
-const CACHE_NAME = 'lacteos-shell-v24';
+const CACHE_NAME = 'lacteos-shell-v25';
 const CDN_CACHE = 'lacteos-cdn-v1';
 const SHELL_ASSETS = [
     './',
     './index.html',
-    './app.js?v=24',
-    './novedades.js?v=24',
-    './config.js?v=24',
-    './login-fx.js?v=24',
-    './merge.js?v=24',
-    './app-fx.js?v=24',
-    './ui-fx.js?v=24',
-    './styles.css?v=24',
-    './motion.css?v=24',
-    './motion-fx.js?v=24',
+    './app.js?v=25',
+    './novedades.js?v=25',
+    './config.js?v=25',
+    './login-fx.js?v=25',
+    './merge.js?v=25',
+    './app-fx.js?v=25',
+    './ui-fx.js?v=25',
+    './styles.css?v=25',
+    './motion.css?v=25',
+    './motion-fx.js?v=25',
     './manifest.json',
-    './icon.svg'
+    './icon.svg',
+    './auth.js?v=25',
+    './icon-180.png',
+    './icon-192.png',
+    './icon-512.png'
 ];
 // Librerías externas que se guardan la primera vez para que la app abra sin internet
 const CDN_HOSTS = [

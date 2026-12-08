@@ -10,3 +10,6 @@ html:not(.fx-off) .v24-in{animation:v24-card .6s cubic-bezier(.2,.8,.2,1) calc(v
 html:not(.fx-off) .v24-in .font-mono{animation:v24-word .55s ease calc(var(--i,0)*70ms + 180ms) backwards}
 @keyframes v24-word{from{opacity:0;filter:blur(10px);translate:0 .45em}}
 @keyframes v24-card{from{opacity:0;filter:blur(6px);translate:0 26px;scale:.96}}
+
+/* v25: evita el zoom automático de iPhone al escribir */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
