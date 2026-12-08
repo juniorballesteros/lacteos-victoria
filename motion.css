@@ -1,0 +1,12 @@
+/* v24: movimiento inspirado en el video (solo apariencia). Se apaga con .fx-off */
+.v24-title{margin:0 0 1.1rem;font-size:clamp(1.6rem,5vw,2.2rem);font-weight:800;letter-spacing:-.03em;line-height:1.15;color:#022c22}
+.v24-title span{display:inline-block}
+.v24-title span:last-child:not(:first-child){font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;color:#047857}
+html.dark .v24-title{color:#ecfdf5}
+html.dark .v24-title span:last-child:not(:first-child){color:#6ee7b7}
+@media print{.v24-title{display:none!important}}
+html:not(.fx-off) .v24-title span,html:not(.fx-off) .v24-word{animation:v24-word .65s cubic-bezier(.2,.7,.2,1) calc(var(--i,0)*90ms) backwards}
+html:not(.fx-off) .v24-in{animation:v24-card .6s cubic-bezier(.2,.8,.2,1) calc(var(--i,0)*70ms) backwards}
+html:not(.fx-off) .v24-in .font-mono{animation:v24-word .55s ease calc(var(--i,0)*70ms + 180ms) backwards}
+@keyframes v24-word{from{opacity:0;filter:blur(10px);translate:0 .45em}}
+@keyframes v24-card{from{opacity:0;filter:blur(6px);translate:0 26px;scale:.96}}

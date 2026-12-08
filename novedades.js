@@ -6,9 +6,17 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '23';
+export const APP_VERSION = '24';
 
 export const NOVEDADES = [
+    {
+        version: '24',
+        titulo: 'Pantallas con más movimiento',
+        cambios: [
+            'Cada sección abre con su título apareciendo palabra por palabra.',
+            'Las tarjetas y sus cifras entran en cascada.'
+        ]
+    },
     {
         version: '23',
         titulo: 'Correcciones en Ventas',
