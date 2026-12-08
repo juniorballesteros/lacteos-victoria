@@ -6,9 +6,19 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '25';
+export const APP_VERSION = '26';
 
 export const NOVEDADES = [
+    {
+        version: '26',
+        titulo: 'Más claro y más vivo',
+        cambios: [
+            'Chulo grande al registrar una venta o un abono, y el producto vuela al carrito.',
+            'Tanque de leche en "Hoy": lleno equivale a tu mejor día.',
+            'Deudas con color según su antigüedad: verde (hasta 7 días), amarillo (hasta 30) y rojo.',
+            'Siluetas de carga mientras llegan los datos.'
+        ]
+    },
     {
         version: '25',
         titulo: 'Recupera tu contraseña',

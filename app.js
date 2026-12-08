@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 // @ts-ignore
-import { checkPassword, requestReset } from "./auth.js?v=25";
+import { checkPassword, requestReset } from "./auth.js?v=26";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -18,11 +18,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=25";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=26";
 // @ts-ignore
-import { BRAND } from "./config.js?v=25";
+import { BRAND } from "./config.js?v=26";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=25";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=26";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -1442,7 +1442,8 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
     const dbRef = ref(db, workspaceKey);
 
     // Mostrar de inmediato lo último que se guardó en este teléfono (sirve sin señal)
-    hydrateFromCache(workspaceKey);
+    window.VisualFx?.loading(true);
+    if (hydrateFromCache(workspaceKey)) window.VisualFx?.loading(false);
 
     if (unsubscribeConnection) { unsubscribeConnection(); unsubscribeConnection = null; }
     isOnline = false;
@@ -1460,6 +1461,7 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 
     unsubscribeWorkspaceListener = onValue(dbRef, (snapshot) => {
         const parsed = snapshot.val();
+        window.VisualFx?.loading(false);
         if (parsed) {
             let resolvedName = parsed.companyName || accountRecord.companyName || BRAND.defaultCompany;
             if (workspaceKey === DEFAULT_STORAGE_KEY && resolvedName.trim().toLowerCase() === 'pipe') {
@@ -1717,6 +1719,7 @@ function renderHoy() {
     set('hoy-cartera', money(cartera));
     set('hoy-cartera-sub', `${debtors.size} ${debtors.size === 1 ? 'cliente debe' : 'clientes deben'}`);
     set('hoy-leche', `${(Math.round(litros * 10) / 10).toLocaleString('es-CO')} L`);
+    window.VisualFx?.tank(litros, state.dailyMilkLogs);
     set('hoy-leche-sub', `${entregas} ${entregas === 1 ? 'entrega' : 'entregas'}`);
 
     const neto = efectivo - gastos - pagosLeche;
@@ -2688,7 +2691,7 @@ function debtInvoiceRowsHtml(debt) {
 
         return `
             <tr class="border-b border-emerald-50 hover:bg-emerald-50/20">
-                <td class="py-3 px-4 font-mono text-xs text-slate-500">${debt.date}</td>
+                <td class="py-3 px-4 font-mono text-xs text-slate-500">${debt.date}${window.VisualFx?.age(toISODate(debt.date), debt.status === 'pendiente') || ''}</td>
                 <td class="py-3 px-4 font-bold text-slate-900">${esc(debt.clientName)}</td>
                 <td class="py-3 px-4 text-slate-700 text-xs">${esc(debt.concept)}</td>
                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-800">$${debt.totalAmount.toLocaleString('es-CO')}</td>
@@ -2870,6 +2873,7 @@ async function promptPaySpecificDebt(debtId) {
     renderClientAccountsTable();
     renderSalesHistory();
     renderMonthlyBalance();
+    window.VisualFx?.check('Abono registrado');
 }
 
 async function deleteDebtRecord(id) {
@@ -4666,6 +4670,7 @@ async function promptSellProduct(productId) {
 }
 
 function renderCart() {
+    window.VisualFx?.cart(state.cart.length);
     const cartContainer = document.getElementById('cart-items');
     if (!cartContainer) return;
 
@@ -4993,6 +4998,7 @@ function processSaleAndPrint() {
     [renderCart, () => renderReceiptModal(lastReceiptData), renderProductsPOS, renderInventoryTable,
         renderSalesHistory, renderExpensesTable, renderReturnsList, renderMonthlyBalance, renderClientAccountsTable
     ].forEach(fn => { try { fn(); } catch (err) { console.error('Error al actualizar tras la venta:', err); } });
+    window.VisualFx?.check('Venta registrada');
 }
 
 function renderSalesHistory() {
