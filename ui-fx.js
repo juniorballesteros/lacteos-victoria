@@ -276,8 +276,11 @@
     }
     document.addEventListener('invalid', function (e) { shake(e.target); buzz([30, 40, 30]); }, true);
     var cdErr = $('cd-error');
-    if (cdErr) new MutationObserver(function () { if (!cdErr.classList.contains('hidden')) { shake(cdErr); buzz([30, 40, 30]); } })
-        .observe(cdErr, { attributes: true, attributeFilter: ['class'] });
+    // Solo cuando el error pasa de oculto a visible (si no, la sacudida se llama a sí misma y traba la app)
+    if (cdErr) new MutationObserver(function (list) {
+        var appeared = list.some(function (m) { return /(^|\s)hidden(\s|$)/.test(m.oldValue || ''); });
+        if (appeared && !cdErr.classList.contains('hidden')) { shake(cdErr); buzz([30, 40, 30]); }
+    }).observe(cdErr, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     var toasts = $('toast-root');
     if (toasts) new MutationObserver(function (list) {
         list.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.classList && n.classList.contains('toast-red')) buzz([40, 50, 40]); }); });

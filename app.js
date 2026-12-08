@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=21";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=22";
 // @ts-ignore
-import { BRAND } from "./config.js?v=21";
+import { BRAND } from "./config.js?v=22";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=21";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=22";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -35,7 +35,8 @@ const DEFAULT_CLIENT_ZONES = ['Ubaté', 'Bogotá', 'Lenguazaque'];
 
 
 // ===================== v11: AVISOS, CONEXIÓN, SIN SEÑAL, NOVEDADES =====================
-const LOW_STOCK = { kilos: 5, units: 5 };
+const LOW_STOCK = { kilos: 5, units: 5, blocks: 2 };
+let pendingStockAlert = '';
 const PENDING_PREFIX = 'lacteos_pending_v1:';
 const CACHE_PREFIX = 'lacteos_cache_v1:';
 const SEEN_VERSION_KEY = 'lacteos_seen_version';
@@ -1183,7 +1184,8 @@ function openPosItemModal(product, client, isReturn) {
         onConfirm: (setError) => {
             const qty = parseNumericInput(document.getElementById('cd-pos-qty')?.value);
             if (qty <= 0 || qty > available + 1e-9) {
-                setError(`Cantidad no válida. El disponible en bodega es ${available} ${unitName}.`);
+                setError(qty > 0 ? `No hay suficiente: solo quedan ${available} ${unitName}.` : 'Escribe una cantidad mayor a 0.');
+                document.getElementById('cd-error')?.scrollIntoView({ block: 'nearest' });
                 return false;
             }
             const blocks = isKilos ? parseNumericInput(document.getElementById('cd-pos-blocks')?.value) : 0;
@@ -1734,9 +1736,9 @@ function renderHoy() {
         if (state.products.length === 0) {
             low.innerHTML = '<p class="text-sm text-slate-500">Aún no hay productos en inventario.</p>';
         } else {
-            const items = state.products.filter(p => p.saleType === 'kilos' ? (p.kilos || 0) <= LOW_STOCK.kilos : (p.stockUnits || 0) <= LOW_STOCK.units);
+            const items = state.products.filter(p => stockInfo(p).level !== 'ok');
             low.innerHTML = items.length
-                ? items.slice(0, 8).map(p => `<div class="low-row"><span>${esc(p.name)}</span><span>${p.saleType === 'kilos' ? (p.kilos || 0) + ' kg' : (p.stockUnits || 0) + ' und'}</span></div>`).join('')
+                ? items.slice(0, 8).map(p => `<div class="low-row"><span>${esc(p.name)}</span><span>${stockInfo(p).level === 'out' ? 'Agotado' : stockInfo(p).text}</span></div>`).join('')
                 : '<p class="text-sm text-slate-500">Todo el inventario está por encima del mínimo.</p>';
         }
     }
@@ -4388,7 +4390,34 @@ function renderProductionHistory() {
     });
 }
 
+// ----- Alertas de stock -----
+function stockInfo(p) {
+    const isK = p.saleType === 'kilos';
+    const qty = Number(isK ? p.kilos : p.stockUnits) || 0;
+    const blocks = Number(p.blocks) || 0;
+    const low = isK ? (qty <= LOW_STOCK.kilos || (blocks > 0 && blocks <= LOW_STOCK.blocks)) : qty <= LOW_STOCK.units;
+    return {
+        level: qty <= 0 ? 'out' : (low ? 'low' : 'ok'),
+        text: isK ? `${qty} kg · ${blocks} blq` : `${qty} und`
+    };
+}
+
+function stockAlertLine(p) {
+    const info = stockInfo(p);
+    return info.level === 'out' ? `⛔ ${p.name}: AGOTADO` : `⚠️ ${p.name}: queda poco (${info.text})`;
+}
+
+function renderStockAlert() {
+    const box = document.getElementById('pos-stock-alert');
+    if (!box) return;
+    const items = state.products.filter(p => stockInfo(p).level !== 'ok')
+        .sort((a, b) => (stockInfo(a).level === 'out' ? 0 : 1) - (stockInfo(b).level === 'out' ? 0 : 1));
+    box.classList.toggle('hidden', items.length === 0);
+    box.innerHTML = items.map(p => `<p class="${stockInfo(p).level === 'out' ? 'text-red-700' : 'text-amber-800'}">${esc(stockAlertLine(p))}</p>`).join('');
+}
+
 function renderProductsPOS() {
+    renderStockAlert();
     const grid = document.getElementById('product-grid');
     if (!grid) return;
     grid.innerHTML = '';
@@ -4412,7 +4441,9 @@ function renderProductsPOS() {
     }
     let html = '';
     list.forEach(p => {
-        const isAvailable = p.saleType === 'kilos' ? p.kilos > 0 : p.stockUnits > 0;
+        const level = stockInfo(p).level;
+        const isAvailable = level !== 'out';
+        const badgeColor = level === 'out' ? 'bg-red-100 text-red-700' : (level === 'low' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
         const stockBadge = p.saleType === 'kilos' ? `Stock: ${p.blocks || 0} blq (${p.kilos} kg)` : `Stock: ${p.stockUnits} und`;
         const unitSuffix = p.saleType === 'kilos' ? 'kg' : 'und';
         const basePrice = getBasePrice(p);
@@ -4427,14 +4458,16 @@ function renderProductsPOS() {
         html += `
             <div class="bg-white border border-emerald-100 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                 <div>
-                    <span class="text-[10px] font-bold ${isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'} px-2 py-0.5 rounded-full uppercase">${stockBadge}</span>
+                    <span class="text-[10px] font-bold ${badgeColor} px-2 py-0.5 rounded-full uppercase">${stockBadge}</span>
+                    ${level === 'low' ? '<p class="text-[11px] font-black text-amber-700 mt-1">⚠️ ¡Queda poco!</p>' : ''}
+                    ${level === 'out' ? '<p class="text-[11px] font-black text-red-700 mt-1">⛔ Agotado</p>' : ''}
                     <h4 class="font-bold text-slate-800 mt-2 text-sm">${esc(p.name)}</h4>
                     ${priceHtml}
                 </div>
-                <button onclick="promptSellProduct(${p.id})" ${!isAvailable ? 'disabled' : ''} class="mt-3 w-full ${isAvailable ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} font-bold py-2 rounded-lg text-xs">
+                <button onclick="promptSellProduct(${p.id})" class="mt-3 w-full ${isAvailable ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'} font-bold py-2 rounded-lg text-xs">
                     ${isAvailable ? 'Vender' : 'Sin Stock'}
                 </button>
-                <button onclick="promptReturnProduct(${p.id})" ${!isAvailable ? 'disabled' : ''} class="btn-return mt-1.5 w-full ${isAvailable ? '' : 'opacity-50 cursor-not-allowed'} font-bold py-2 rounded-lg text-xs">↩ Devolución</button>
+                <button onclick="promptReturnProduct(${p.id})" class="btn-return mt-1.5 w-full ${isAvailable ? '' : 'opacity-50 cursor-not-allowed'} font-bold py-2 rounded-lg text-xs">↩ Devolución</button>
             </div>`;
     });
     grid.innerHTML = html;
@@ -4517,24 +4550,25 @@ async function promptSellProduct(productId) {
     const product = state.products.find(p => p.id === productId);
     if (!product) return;
 
-    const client = getSelectedClient();
-    if (!client) {
-        await appAlert("Primero selecciona el comprador en el paso 1: cada comprador tiene su propia tarifa.", {
-            title: "Selecciona un Comprador",
-            tone: "amber"
+    const isKilos = product.saleType === 'kilos';
+    const inCart = state.cart.filter(i => i.id === product.id)
+        .reduce((acc, i) => acc + (isKilos ? i.kilos : i.units), 0);
+    const available = parseFloat(((Number(isKilos ? product.kilos : product.stockUnits) || 0) - inCart).toFixed(2));
+
+    if (available <= 0) {
+        await appAlert(inCart > 0
+            ? `Ya agregaste al carrito todo lo que queda de "${product.name}".`
+            : `No hay "${product.name}" para vender. Registra producción en Inventario.`, {
+            title: "Producto Agotado",
+            tone: "red"
         });
         return;
     }
 
-    const isKilos = product.saleType === 'kilos';
-    const inCart = state.cart.filter(i => i.id === product.id)
-        .reduce((acc, i) => acc + (isKilos ? i.kilos : i.units), 0);
-    const available = (isKilos ? product.kilos : product.stockUnits) - inCart;
-    const unitName = isKilos ? 'kilos' : 'unidades';
-
-    if (available <= 0) {
-        await appAlert(`Ya agregaste todo el stock disponible de "${product.name}" (${available} ${unitName}).`, {
-            title: "Sin Stock Disponible",
+    const client = getSelectedClient();
+    if (!client) {
+        await appAlert("Primero selecciona el comprador en el paso 1: cada comprador tiene su propia tarifa.", {
+            title: "Selecciona un Comprador",
             tone: "amber"
         });
         return;
@@ -4748,6 +4782,10 @@ function processSaleAndPrint() {
         }
     });
 
+    pendingStockAlert = state.products
+        .filter(p => needed[p.id] && stockInfo(p).level !== 'ok')
+        .map(stockAlertLine).join('\n');
+
     const hoyISO = getLocalDateString();
     const txId = Date.now();
     const settle = settleMoney({
@@ -4860,11 +4898,7 @@ function processSaleAndPrint() {
         date: fechaActual,
         client: client.name,
         paymentMethod,
-        items: state.cart.map(item => ({
-            name: (item.isReturn ? '↩ Devolución: ' : '') + item.name,
-            desc: item.saleType === 'kilos' ? `${item.kilos}kg / ${item.blocksEquivalent || 0}blq` : `${item.units} und`,
-            subtotal: cartLineAmount(item)
-        })),
+        items: state.cart.map(receiptItem),
         subtotalVentas,
         totalDevoluciones,
         totalVenta,
@@ -5116,6 +5150,11 @@ function closeReceiptModal() {
     document.getElementById('modal-receipt').classList.add('hidden');
     document.getElementById('modal-receipt').classList.remove('flex');
     restoreFocus();
+    if (pendingStockAlert) {
+        const message = pendingStockAlert;
+        pendingStockAlert = '';
+        appAlert(message, { title: 'Alerta de Inventario', tone: 'amber', badgeText: 'STOCK' });
+    }
 }
 
 function triggerPrint() {
@@ -5133,8 +5172,11 @@ function triggerPrint() {
         ticket += `${line}\n`;
 
         lastReceiptData.items.forEach(it => {
-            ticket += `${it.name} (${it.desc})\n`;
-            ticket += `                  ${signedMoney(it.subtotal)}\n`;
+            const calc = `  ${it.calc}`;
+            const value = `= ${signedMoney(it.subtotal)}`;
+            const gap = line.length - calc.length - value.length;
+            ticket += `${it.name}\n`;
+            ticket += gap >= 1 ? `${calc}${' '.repeat(gap)}${value}\n` : `${calc}\n${value.padStart(line.length)}\n`;
         });
 
         ticket += `${line}\n`;
@@ -5402,6 +5444,19 @@ window.onClientSelectChange = onClientSelectChange;
 window.renderMonthlyBalance = renderMonthlyBalance;
 
 // ===================== RECIBO / REIMPRESIÓN =====================
+// Línea de la tirilla: cantidad x precio unitario
+function receiptItem(i) {
+    const isK = i.saleType === 'kilos';
+    const qty = Number(isK ? i.kilos : i.units) || 0;
+    const unit = isK ? 'kg' : 'und';
+    const blocks = isK && i.blocksEquivalent ? ` (${i.blocksEquivalent.toLocaleString('es-CO')} blq)` : '';
+    return {
+        name: (i.isReturn ? '↩ Devolución: ' : '') + i.name + blocks,
+        calc: `${qty.toLocaleString('es-CO')} ${unit} x $${(Number(i.price) || 0).toLocaleString('es-CO')}`,
+        subtotal: Math.round(cartLineAmount(i))
+    };
+}
+
 function renderReceiptModal(d, isCopy = false) {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
     const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? 'flex' : 'none'; };
@@ -5412,7 +5467,7 @@ function renderReceiptModal(d, isCopy = false) {
     set('receipt-client', d.client);
     set('receipt-payment-method', d.paymentMethod);
     document.getElementById('receipt-items-body').innerHTML = d.items.map(i =>
-        `<tr><td>${esc(i.name)} (${esc(i.desc)})</td><td class="text-right font-bold">${signedMoney(i.subtotal)}</td></tr>`).join('');
+        `<tr><td class="py-1"><span class="font-bold">${esc(i.name)}</span><br><span>${esc(i.calc)}</span></td><td class="text-right font-bold align-bottom py-1">${signedMoney(i.subtotal)}</td></tr>`).join('');
 
     const hasReturns = (d.totalDevoluciones || 0) > 0;
     set('receipt-subtotal', money(d.subtotalVentas || (d.totalVenta + (d.totalDevoluciones || 0))));
@@ -5477,11 +5532,7 @@ function reprintReceipt(saleId) {
         date: e.date,
         client: e.clientName,
         paymentMethod: e.paymentMethod,
-        items: e.items.map(i => ({
-            name: (i.isReturn ? '↩ Devolución: ' : '') + i.name,
-            desc: i.saleType === 'kilos' ? `${i.kilos}kg / ${i.blocksEquivalent || 0}blq` : `${i.units} und`,
-            subtotal: cartLineAmount(i)
-        })),
+        items: e.items.map(receiptItem),
         subtotalVentas,
         totalDevoluciones,
         totalVenta: total,

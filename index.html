@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="./icon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link rel="stylesheet" href="./styles.css?v=21">
+    <link rel="stylesheet" href="./styles.css?v=22">
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -396,6 +396,7 @@
                         <!-- 2. Catálogo de Productos -->
                         <div class="bg-white p-5 rounded-2xl border border-emerald-100 shadow-sm">
                             <h3 class="font-bold text-emerald-950 text-sm uppercase mb-3">2. Seleccionar Productos o Devolución</h3>
+                            <div id="pos-stock-alert" role="alert" class="hidden mb-3 max-h-28 overflow-y-auto rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-xs font-black space-y-1"></div>
                             <div class="pos-tools">
                                 <input type="search" id="pos-search" oninput="renderProductsPOS()" placeholder="Buscar producto..." aria-label="Buscar producto" autocomplete="off">
                                 <button type="button" class="chip active" data-filter="todos" onclick="setPosFilter('todos')">Todos</button>
@@ -1297,11 +1298,10 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=21" defer></script>
-    <script src="./app-fx.js?v=21" defer></script>
-    <script src="./ui-fx.js?v=21" defer></script>
-    <script src="./fun-fx.js?v=21" defer></script>
-    <script type="module" src="./app.js?v=21"></script>
+    <script src="./login-fx.js?v=22" defer></script>
+    <script src="./app-fx.js?v=22" defer></script>
+    <script src="./ui-fx.js?v=22" defer></script>
+    <script type="module" src="./app.js?v=22"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

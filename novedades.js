@@ -6,9 +6,18 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '21';
+export const APP_VERSION = '22';
 
 export const NOVEDADES = [
+    {
+        version: '22',
+        titulo: '¡Tirilla más clara y alertas de inventario!',
+        cambios: [
+            'La tirilla muestra cada producto con cantidad x precio y su valor.',
+            'Avisos de producto agotado o por acabarse en Ventas y al terminar una venta.',
+            'Al tocar un producto sin stock ahora sale un aviso.'
+        ]
+    },
     {
         version: '21',
         titulo: '¡Más vida y más detalles!',
