@@ -15,11 +15,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=22";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=23";
 // @ts-ignore
-import { BRAND } from "./config.js?v=22";
+import { BRAND } from "./config.js?v=23";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=22";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=23";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -1118,7 +1118,7 @@ function openPosItemModal(product, client, isReturn) {
     const blocksFieldHtml = isKilos
         ? `<div>
                <label for="cd-pos-blocks" class="block text-xs font-black text-slate-700 uppercase mb-1">Bloques físicos equivalentes</label>
-               <input id="cd-pos-blocks" type="number" min="0" step="any" value="1"
+               <input id="cd-pos-blocks" type="number" min="0" step="any" value="${Math.min(1, blocksLeft(product))}"
                    class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none text-lg font-mono font-bold bg-slate-50">
            </div>`
         : '';
@@ -1191,6 +1191,10 @@ function openPosItemModal(product, client, isReturn) {
             const blocks = isKilos ? parseNumericInput(document.getElementById('cd-pos-blocks')?.value) : 0;
             if (isKilos && blocks < 0) {
                 setError('La cantidad de bloques no puede ser negativa.');
+                return false;
+            }
+            if (isKilos && blocks > blocksLeft(product) + 1e-9) {
+                setError(`No hay suficientes bloques: solo quedan ${blocksLeft(product)}.`);
                 return false;
             }
             const price = parseNumericInput(document.getElementById('cd-pos-price')?.value);
@@ -4272,7 +4276,7 @@ function addDailyProduction(e) {
     if (saleType === 'kilos') {
         const blocks = parseFloat(document.getElementById('prod-blocks-entry').value) || 0;
         const kilos = parseFloat(document.getElementById('prod-kilos-entry').value) || 0;
-        if (kilos <= 0) {
+        if (kilos <= 0 && !(product && blocks > 0)) {
             appAlert("Ingresa el peso total en kilos (mayor a 0).", { title: "Kilos Requeridos", tone: "amber" });
             return;
         }
@@ -4397,14 +4401,20 @@ function stockInfo(p) {
     const blocks = Number(p.blocks) || 0;
     const low = isK ? (qty <= LOW_STOCK.kilos || (blocks > 0 && blocks <= LOW_STOCK.blocks)) : qty <= LOW_STOCK.units;
     return {
-        level: qty <= 0 ? 'out' : (low ? 'low' : 'ok'),
+        level: (qty <= 0 || (isK && blocks <= 0)) ? 'out' : (low ? 'low' : 'ok'),
         text: isK ? `${qty} kg · ${blocks} blq` : `${qty} und`
     };
 }
 
 function stockAlertLine(p) {
     const info = stockInfo(p);
-    return info.level === 'out' ? `⛔ ${p.name}: AGOTADO` : `⚠️ ${p.name}: queda poco (${info.text})`;
+    return info.level === 'out' ? `⛔ ${p.name}: ${p.saleType === 'kilos' && p.kilos > 0 ? 'SIN BLOQUES' : 'AGOTADO'}` : `⚠️ ${p.name}: queda poco (${info.text})`;
+}
+
+// Bloques que quedan descontando lo que ya está en el carrito
+function blocksLeft(p) {
+    const inCart = state.cart.filter(i => i.id === p.id).reduce((acc, i) => acc + (i.blocksEquivalent || 0), 0);
+    return parseFloat(((Number(p.blocks) || 0) - inCart).toFixed(2));
 }
 
 function renderStockAlert() {
@@ -4554,6 +4564,11 @@ async function promptSellProduct(productId) {
     const inCart = state.cart.filter(i => i.id === product.id)
         .reduce((acc, i) => acc + (isKilos ? i.kilos : i.units), 0);
     const available = parseFloat(((Number(isKilos ? product.kilos : product.stockUnits) || 0) - inCart).toFixed(2));
+
+    if (isKilos && available > 0 && blocksLeft(product) <= 0) {
+        await appAlert(`No quedan bloques de "${product.name}" para vender. Regístralos en Inventario.`, { title: "Sin Bloques", tone: "red" });
+        return;
+    }
 
     if (available <= 0) {
         await appAlert(inCart > 0
@@ -4752,13 +4767,18 @@ function processSaleAndPrint() {
     // Validar stock total requerido (productos vendidos + bloques/kilos/unidades de devolución que salen de bodega)
     const needed = {};
     state.cart.forEach(i => {
-        needed[i.id] = needed[i.id] || { kilos: 0, units: 0 };
+        needed[i.id] = needed[i.id] || { kilos: 0, units: 0, blocks: 0 };
+        needed[i.id].blocks += i.blocksEquivalent || 0;
         needed[i.id].kilos += i.kilos || 0;
         needed[i.id].units += i.units || 0;
     });
     for (const id of Object.keys(needed)) {
         const p = state.products.find(x => String(x.id) === id);
         if (!p) continue;
+        if (p.saleType === 'kilos' && ((p.blocks || 0) <= 0 || needed[id].blocks > p.blocks + 1e-9)) {
+            appAlert(`No hay bloques suficientes de "${p.name}": quedan ${p.blocks || 0}. Quita o reduce cantidades.`, { title: "Sin Bloques", tone: "red" });
+            return;
+        }
         const short = p.saleType === 'kilos' ? needed[id].kilos > p.kilos + 1e-9 : needed[id].units > p.stockUnits;
         if (short) {
             appAlert(`No hay stock suficiente de "${p.name}" en bodega para cubrir la venta y la devolución. Quita o reduce cantidades.`, {
@@ -4910,20 +4930,14 @@ function processSaleAndPrint() {
         saldoTotal: clientPendingTotal(client)
     };
 
-    renderReceiptModal(lastReceiptData);
-
-    renderProductsPOS();
-    renderInventoryTable();
-    renderSalesHistory();
-    renderExpensesTable();
-    renderReturnsList();
-    renderMonthlyBalance();
-    renderClientAccountsTable();
-
     state.cart = [];
     posPay = {};
     document.getElementById('received-amount').value = '';
-    renderCart();
+
+    // Cada pantalla se actualiza por separado: si una falla, las demás siguen
+    [renderCart, () => renderReceiptModal(lastReceiptData), renderProductsPOS, renderInventoryTable,
+        renderSalesHistory, renderExpensesTable, renderReturnsList, renderMonthlyBalance, renderClientAccountsTable
+    ].forEach(fn => { try { fn(); } catch (err) { console.error('Error al actualizar tras la venta:', err); } });
 }
 
 function renderSalesHistory() {
@@ -5851,6 +5865,11 @@ async function promptReturnProduct(productId) {
     const inCart = state.cart.filter(i => i.id === product.id)
         .reduce((acc, i) => acc + (isKilos ? i.kilos : i.units), 0);
     const available = (isKilos ? product.kilos : product.stockUnits) - inCart;
+
+    if (isKilos && blocksLeft(product) <= 0) {
+        await appAlert(`No quedan bloques de "${product.name}" en bodega.`, { title: "Sin Bloques", tone: "red" });
+        return;
+    }
 
     if (available <= 0) {
         await appAlert(`No queda stock disponible de "${product.name}" en bodega para descontar esta devolución.`, {

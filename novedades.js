@@ -6,9 +6,17 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '22';
+export const APP_VERSION = '23';
 
 export const NOVEDADES = [
+    {
+        version: '23',
+        titulo: 'Correcciones en Ventas',
+        cambios: [
+            'Sin bloques en bodega ya no se puede vender.',
+            'El resumen de venta se vacía apenas se registra.'
+        ]
+    },
     {
         version: '22',
         titulo: '¡Tirilla más clara y alertas de inventario!',
