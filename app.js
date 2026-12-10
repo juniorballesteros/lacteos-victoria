@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 // @ts-ignore
-import { checkPassword, requestReset } from "./auth.js?v=26";
+import { checkPassword, requestReset } from "./auth.js?v=27";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -18,11 +18,11 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=26";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=27";
 // @ts-ignore
-import { BRAND } from "./config.js?v=26";
+import { BRAND } from "./config.js?v=27";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=26";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=27";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -4371,6 +4371,8 @@ function addDailyProduction(e) {
     document.getElementById('production-form').reset();
     document.getElementById('prod-date-entry').value = getLocalDateString();
     handleSaleTypeChange();
+    const pf = document.getElementById('prod-filter-date');
+    if (pf) pf.value = '';
     renderInventoryTable();
     renderProductsPOS();
     renderProductionHistory();
@@ -4444,13 +4446,46 @@ async function editProductPrice(id) {
     renderProductsPOS();
 }
 
+function clearProductionFilter() {
+    const f = document.getElementById('prod-filter-date');
+    if (f) f.value = '';
+    renderProductionHistory();
+}
+
 function renderProductionHistory() {
     const container = document.getElementById('production-history-list');
     if (!container) return;
-    container.innerHTML = '';
-    state.productionLogs.slice(0, 10).forEach(log => {
-        container.innerHTML += `<div class="flex justify-between items-center bg-emerald-50/60 p-2.5 rounded-xl text-xs border border-emerald-100"><div><p class="font-bold text-emerald-950">${esc(log.productName)}</p><p class="text-[10px] text-slate-500">${log.date}</p></div><span class="font-mono font-bold text-emerald-700 bg-white px-2 py-1 rounded-lg">${esc(log.detail)}</span></div>`;
-    });
+
+    const filterEl = document.getElementById('prod-filter-date');
+    const onlyDay = filterEl && filterEl.value ? filterEl.value : '';
+    const longDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const label = document.getElementById('prod-range-label');
+
+    // Todas las entradas guardadas (sin límite), del día más reciente al más antiguo
+    const all = toArr(state.productionLogs).filter(l => l && typeof l === 'object');
+    const list = all.filter(l => !onlyDay || toISODate(l.date) === onlyDay);
+
+    if (label) {
+        label.innerText = onlyDay
+            ? 'Mostrando solo: ' + longDate(onlyDay)
+            : `Mostrando todos los días (${all.length} ${all.length === 1 ? 'entrada guardada' : 'entradas guardadas'})`;
+    }
+
+    if (list.length === 0) {
+        container.innerHTML = `<p class="text-center py-6 text-slate-400 font-medium text-sm">${onlyDay ? 'No se registró producción ese día.' : 'Aún no hay entradas de producción.'}</p>`;
+        return;
+    }
+
+    const groups = {};
+    list.forEach(l => { const d = toISODate(l.date) || String(l.date || 'Sin fecha'); (groups[d] = groups[d] || []).push(l); });
+    const days = Object.keys(groups).sort().reverse();
+
+    container.innerHTML = days.map(day => {
+        const items = groups[day].slice().sort((a, b) => (b.id || 0) - (a.id || 0));
+        const long = /^\d{4}-\d{2}-\d{2}$/.test(day) ? longDate(day) : day;
+        const rows = items.map(log => `<div class="flex justify-between items-center bg-emerald-50/60 p-2.5 rounded-xl text-xs border border-emerald-100"><div><p class="font-bold text-emerald-950">${esc(log.productName)}</p><p class="text-[10px] text-slate-500">${esc(log.date)}</p></div><span class="font-mono font-bold text-emerald-700 bg-white px-2 py-1 rounded-lg">${esc(log.detail)}</span></div>`).join('');
+        return `<div class="space-y-2"><p class="text-[11px] font-black text-emerald-900 uppercase pt-1">${esc(long)} <span class="font-semibold text-slate-500 normal-case">· ${items.length} ${items.length === 1 ? 'entrada' : 'entradas'}</span></p>${rows}</div>`;
+    }).join('');
 }
 
 // ----- Alertas de stock -----
@@ -6790,6 +6825,8 @@ window.closeCierreDia = closeCierreDia;
 window.printCierre = printCierre;
 window.shareCierreDia = shareCierreDia;
 window.clearExpenseFilter = clearExpenseFilter;
+window.clearProductionFilter = clearProductionFilter;
+window.renderProductionHistory = renderProductionHistory;
 window.renderExpensesTable = renderExpensesTable;
 window.addBizDebt = addBizDebt;
 window.addExtraIncome = addExtraIncome;

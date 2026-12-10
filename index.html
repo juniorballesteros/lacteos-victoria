@@ -14,9 +14,9 @@
     <meta name="apple-mobile-web-app-title" content="Valle Lácteo">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@1.76.0/dist/umd/lucide.min.js"></script>
-    <link rel="stylesheet" href="./styles.css?v=26">
-    <link rel="stylesheet" href="./motion.css?v=26">
-    <script defer src="./visual-fx.js?v=26"></script>
+    <link rel="stylesheet" href="./styles.css?v=27">
+    <link rel="stylesheet" href="./motion.css?v=27">
+    <script defer src="./visual-fx.js?v=27"></script>
     <style>
         .btn-return {
             background-color: #fef3c7;
@@ -604,8 +604,15 @@
                     </div>
 
                     <div class="lg:col-span-4 bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm space-y-3">
-                        <h3 class="font-bold text-emerald-950 text-sm uppercase">Últimas Entradas de Producción</h3>
-                        <div id="production-history-list" class="space-y-2"></div>
+                        <div>
+                            <h3 class="font-bold text-emerald-950 text-sm uppercase">Entradas de Producción por Día</h3>
+                            <p id="prod-range-label" class="text-xs text-slate-500 mt-0.5"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="prod-filter-date" onchange="renderProductionHistory()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" aria-label="Ver la producción de un día">
+                            <button type="button" onclick="clearProductionFilter()" class="text-xs bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">Todos los días</button>
+                        </div>
+                        <div id="production-history-list" class="space-y-2 max-h-[28rem] overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </section>
@@ -1304,11 +1311,11 @@
         </div>
     </div>
 
-    <script src="./login-fx.js?v=26" defer></script>
-    <script src="./app-fx.js?v=26" defer></script>
-    <script src="./ui-fx.js?v=26" defer></script>
-    <script src="./motion-fx.js?v=26" defer></script>
-    <script type="module" src="./app.js?v=26"></script>
+    <script src="./login-fx.js?v=27" defer></script>
+    <script src="./app-fx.js?v=27" defer></script>
+    <script src="./ui-fx.js?v=27" defer></script>
+    <script src="./motion-fx.js?v=27" defer></script>
+    <script type="module" src="./app.js?v=27"></script>
     <script>
         if ('serviceWorker' in navigator) {
             const hadController = !!navigator.serviceWorker.controller;

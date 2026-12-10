@@ -6,9 +6,18 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '26';
+export const APP_VERSION = '27';
 
 export const NOVEDADES = [
+    {
+        version: '27',
+        titulo: 'Historial de producción por días',
+        cambios: [
+            'En Inventario, las entradas de producción ya no se limitan a las últimas 10: se ven todas, agrupadas por día.',
+            'Elige una fecha para ver qué subiste ese día (aunque haya sido hace meses), o toca "Todos los días".',
+            'Si ese día no registraste producción, la app te lo dice.'
+        ]
+    },
     {
         version: '26',
         titulo: 'Más claro y más vivo',
