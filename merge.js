@@ -6,6 +6,7 @@
 
 export const MERGE_CFG = {
     salesHistory:  { front: true },
+    productionLogs:{ front: true },
     returnsLog:    { front: true },
     expenses:      { front: true },
     dailyMilkLogs: { front: true },

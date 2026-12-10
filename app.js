@@ -1472,7 +1472,6 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
             state.companyName = resolvedName;
             rememberCompany(resolvedName);
             Object.keys(MERGE_CFG).forEach(k => { lastServer[k] = parsed[k] === undefined ? null : deepClone(parsed[k]); state[k] = overlayKey(k, parsed[k]); });
-            state.productionLogs = parsed.productionLogs || [];
             state.milkProviders = parsed.milkProviders || [];
             state.milkPayments = parsed.milkPayments || [];
             state.yieldLogs = parsed.yieldLogs || [];
@@ -3142,7 +3141,7 @@ function milkRangeStats(provId, from, to) {
 
 function openMilkPayRangeModal(prov) {
     const unpaid = state.dailyMilkLogs.filter(l => l.providerId === prov.id && !l.paid);
-    const dates = unpaid.map(l => toISODate(l.date)).sort();
+    const dates = unpaid.map(l => toISODate(l.date)).filter(Boolean).sort();
     const minD = dates[0], maxD = dates[dates.length - 1];
     const price = prov.pricePerLiter || 0;
     const m$ = n => `$${Math.round(n).toLocaleString('es-CO')}`;
@@ -5872,6 +5871,13 @@ const EXPORT_KINDS = {
         head: ['Fecha', 'Comprador', 'Producto', 'Cantidad', 'Precio', 'Total', 'Forma', 'Impacto en stock'],
         rows: state.returnsLog.map(r => [r.date, r.clientName, r.productName, r.qty, r.price, r.total, r.mode === 'cruce' ? 'Descontado en la factura (registrado en Gastos)' : (r.mode === 'deuda' ? 'Descontado de deuda' : r.method), r.stockDeducted ? 'Descontado del stock' : (r.restock ? 'Volvió al stock' : 'Sin cambio en stock')])
     }),
+    produccion: () => ({
+        name: 'entradas-de-produccion',
+        head: ['Fecha', 'Producto', 'Detalle'],
+        rows: toArr(state.productionLogs).filter(l => l && typeof l === 'object')
+            .slice().sort((x, y) => String(toISODate(y.date)).localeCompare(String(toISODate(x.date))) || (y.id || 0) - (x.id || 0))
+            .map(l => [toISODate(l.date) || l.date || '', l.productName, l.detail])
+    }),
     inventario: () => ({
         name: 'inventario',
         head: ['Producto', 'Tipo de venta', 'Precio base', 'Bloques', 'Kilos', 'Unidades'],
@@ -6213,6 +6219,7 @@ function saleRestoredStock(entry) {
         const o = m[item.id] = m[item.id] || { kilos: 0, units: 0 };
         o.kilos += item.kilos || 0;
         o.units += item.units || 0;
+        o.blocks = (o.blocks || 0) + (item.blocksEquivalent || 0);
     });
     return m;
 }
@@ -6338,13 +6345,17 @@ function openEditSaleDialog(entry) {
             live.forEach(r => { const raw = (r.saleType === 'kilos' ? r.kilos : r.units) * r.price; if (r.isReturn) dev += raw; else sub += raw; });
             if (Math.round(sub) - Math.round(dev) < 0) { setError('La devolución es mayor que la venta. Revisa los valores.'); return false; }
             const need = {};
-            live.forEach(r => { const o = need[r.id] = need[r.id] || { kilos: 0, units: 0 }; o.kilos += Number(r.kilos) || 0; o.units += Number(r.units) || 0; });
+            live.forEach(r => { const o = need[r.id] = need[r.id] || { kilos: 0, units: 0, blocks: 0 }; o.kilos += Number(r.kilos) || 0; o.units += Number(r.units) || 0; o.blocks += Number(r.blocksEquivalent) || 0; });
             for (const id of Object.keys(need)) {
                 const p = state.products.find(x => String(x.id) === id); if (!p) continue;
                 const back = restored[id] || { kilos: 0, units: 0 };
                 const have = p.saleType === 'kilos' ? (p.kilos || 0) + back.kilos : (p.stockUnits || 0) + back.units;
                 const want = p.saleType === 'kilos' ? need[id].kilos : need[id].units;
                 if (want > have + 1e-9) { setError(`No hay stock suficiente de "${p.name}": hay ${Math.round(have * 100) / 100} y pides ${want}.`); return false; }
+                if (p.saleType === 'kilos') {
+                    const haveB = (p.blocks || 0) + (back.blocks || 0);
+                    if (need[id].blocks > haveB + 1e-9) { setError('No hay bloques suficientes de "' + p.name + '": hay ' + (Math.round(haveB * 100) / 100) + ' y pides ' + need[id].blocks + '.'); return false; }
+                }
             }
             return {
                 clientId, paymentMethod: document.getElementById('ed-method').value,

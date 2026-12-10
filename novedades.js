@@ -15,7 +15,10 @@ export const NOVEDADES = [
         cambios: [
             'En Inventario, las entradas de producción ya no se limitan a las últimas 10: se ven todas, agrupadas por día.',
             'Elige una fecha para ver qué subiste ese día (aunque haya sido hace meses), o toca "Todos los días".',
-            'Si ese día no registraste producción, la app te lo dice.'
+            'Si ese día no registraste producción, la app te lo dice.',
+            'Si dos celulares cargan producción a la vez, ya no se pisan: se guardan las dos.',
+            'Nuevo Excel de "Entradas de Producción" en Configuración.',
+            'Al modificar una venta, ahora también se revisa que haya bloques suficientes.'
         ]
     },
     {
