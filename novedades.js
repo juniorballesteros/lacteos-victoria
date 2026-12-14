@@ -6,9 +6,17 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '27';
+export const APP_VERSION = '28';
 
 export const NOVEDADES = [
+    {
+        version: '28',
+        titulo: 'Reporte diario y stock más seguro',
+        cambios: [
+            'En Inventario: reporte por día (leche, entradas y salidas), cuadre de stock y descarga a Excel.',
+            'Corregido: con señal débil o sin señal, el stock podía descontarse o sumarse dos veces.'
+        ]
+    },
     {
         version: '27',
         titulo: 'Historial de producción por días',

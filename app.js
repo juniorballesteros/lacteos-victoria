@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 // @ts-ignore
-import { checkPassword, requestReset } from "./auth.js?v=27";
+import { checkPassword, requestReset } from "./auth.js?v=28";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -18,11 +18,12 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=27";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=28";
 // @ts-ignore
-import { BRAND } from "./config.js?v=27";
+import { BRAND } from "./config.js?v=28";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=27";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=28";
+import { mountReporte } from "./reporte.js?v=28";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -509,7 +510,7 @@ function flushKey(ws, key) {
     inflight[key] = true;
     const sentJson = JSON.stringify(p.value);
     const cfg = MERGE_CFG[key];
-    runTransaction(ref(db, `${ws}/${key}`), (cur) => mergeLists(cur, p.value, p.base, cfg))
+    runTransaction(ref(db, `${ws}/${key}`), (cur) => mergeLists(cur, p.value, p.base, cfg), { applyLocally: false })
         .then((res) => {
             inflight[key] = false;
             if (ws !== currentWorkspaceKey) return;
@@ -518,7 +519,11 @@ function flushKey(ws, key) {
             const c = cur[key];
             if (c && c.m) {
                 if (JSON.stringify(c.value) === sentJson) delete cur[key];
-                else c.base = makeBase(p.value, cfg);      // lo enviado ya está en la nube
+                else {
+                    // lo enviado ya está en la nube; se conservan los borrados hechos mientras se enviaba
+                    const nuevos = (c.base.removed || []).filter(id => !(p.base.removed || []).includes(id));
+                    c.base = { ...makeBase(p.value, cfg), removed: nuevos };
+                }
             }
             writePending(cur, ws);
             rebuildMergeState();
@@ -834,6 +839,7 @@ function createEmptyAppState() {
 
 // ESTADO GENERAL DE LA APLICACIÓN
 let state = createEmptyAppState();
+let renderReporte = () => {};
 
 let currentDayMilkData = { totalLiters: 0, totalCost: 0, avgCostPerLiter: 0, remainingLiters: 0 };
 let expandedDebtIds = new Set();
@@ -1410,6 +1416,7 @@ function refreshAllVisibleTables() {
         }
         renderInventoryTable();
         renderProductionHistory();
+        renderReporte();
         renderSalesHistory();
         renderExpensesTable();
         renderMilkProvidersSelect();
@@ -1505,6 +1512,7 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
 
 function saveData() {
     if (!currentWorkspaceKey) return;
+    setTimeout(() => renderReporte(), 0);
     const ws = currentWorkspaceKey;
 
     const changes = {};
@@ -5547,6 +5555,7 @@ window.editClient = editClient;
 window.deleteClient = deleteClient;
 window.removeClientPrice = removeClientPrice;
 window.exportCsv = exportCsv;
+renderReporte = mountReporte(() => state, csvCell, downloadFile, getLocalDateString);
 window.exportBackup = exportBackup;
 window.importBackupFile = importBackupFile;
 window.onClientSelectChange = onClientSelectChange;
