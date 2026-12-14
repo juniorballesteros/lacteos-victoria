@@ -6,14 +6,24 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '28';
+export const APP_VERSION = '30';
 
 export const NOVEDADES = [
+    {
+        version: '30',
+        titulo: 'Bodega del día más precisa',
+        cambios: ['Si un producto se borró y se volvió a crear, ya no se mezclan los movimientos del producto anterior.']
+    },
+    {
+        version: '29',
+        titulo: 'Reporte de bodega corregido',
+        cambios: ['Por cada día: lo que había, lo que entró, lo que salió y lo que quedó, partiendo del inventario actual.']
+    },
     {
         version: '28',
         titulo: 'Reporte diario y stock más seguro',
         cambios: [
-            'En Inventario: reporte por día (leche, entradas y salidas), cuadre de stock y descarga a Excel.',
+            'En Inventario: reporte por día (leche, entradas y salidas), bodega y descarga a Excel.',
             'Corregido: con señal débil o sin señal, el stock podía descontarse o sumarse dos veces.'
         ]
     },
