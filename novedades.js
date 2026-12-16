@@ -6,9 +6,14 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '30';
+export const APP_VERSION = '31';
 
 export const NOVEDADES = [
+    {
+        version: '31',
+        titulo: 'Cierre por día y quincena',
+        cambios: ['En Balance Mensual: ventas, gastos, plata que debe haber y bodega, por día o quincena, con descarga a Excel.']
+    },
     {
         version: '30',
         titulo: 'Bodega del día más precisa',

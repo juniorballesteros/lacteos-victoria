@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 // @ts-ignore
-import { checkPassword, requestReset } from "./auth.js?v=30";
+import { checkPassword, requestReset } from "./auth.js?v=31";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -18,12 +18,13 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=30";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=31";
 // @ts-ignore
-import { BRAND } from "./config.js?v=30";
+import { BRAND } from "./config.js?v=31";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=30";
-import { mountReporte } from "./reporte.js?v=30";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=31";
+import { mountCierre } from "./cierre.js?v=31";
+import { mountReporte } from "./reporte.js?v=31";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -5555,7 +5556,9 @@ window.editClient = editClient;
 window.deleteClient = deleteClient;
 window.removeClientPrice = removeClientPrice;
 window.exportCsv = exportCsv;
-renderReporte = mountReporte(() => state, csvCell, downloadFile, getLocalDateString);
+const renderBodega = mountReporte(() => state, csvCell, downloadFile, getLocalDateString);
+const renderCierrePeriodo = mountCierre(() => state, toISODate, csvCell, downloadFile, getLocalDateString);
+renderReporte = () => { renderBodega(); renderCierrePeriodo(); };
 window.exportBackup = exportBackup;
 window.importBackupFile = importBackupFile;
 window.onClientSelectChange = onClientSelectChange;
