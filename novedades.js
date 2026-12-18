@@ -6,9 +6,14 @@
 //   3) Cambia ?v=ANTERIOR por ?v=NUEVA en index.html, app.js y sw.js (y CACHE_NAME en sw.js)
 //  Cada usuario verá el aviso UNA sola vez, la próxima vez que entre.
 // ============================================================
-export const APP_VERSION = '31';
+export const APP_VERSION = '32';
 
 export const NOVEDADES = [
+    {
+        version: '32',
+        titulo: 'Cierre por semana y faltantes',
+        cambios: ['En Balance Mensual: cierre por semana (lunes a domingo) y registro de plata que falta, para ver lo que hay realmente.']
+    },
     {
         version: '31',
         titulo: 'Cierre por día y quincena',

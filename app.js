@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getDatabase, ref, set, get, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 // @ts-ignore
-import { checkPassword, requestReset } from "./auth.js?v=31";
+import { checkPassword, requestReset } from "./auth.js?v=32";
 
 // Credenciales oficiales de tu proyecto en Firebase
 const firebaseConfig = {
@@ -18,13 +18,13 @@ const firebaseConfig = {
 };
 
 // @ts-ignore (la versión ?v= en la ruta fuerza a descargar el archivo nuevo)
-import { APP_VERSION, NOVEDADES } from "./novedades.js?v=31";
+import { APP_VERSION, NOVEDADES } from "./novedades.js?v=32";
 // @ts-ignore
-import { BRAND } from "./config.js?v=31";
+import { BRAND } from "./config.js?v=32";
 // @ts-ignore
-import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=31";
-import { mountCierre } from "./cierre.js?v=31";
-import { mountReporte } from "./reporte.js?v=31";
+import { MERGE_CFG, makeBase, mergeLists } from "./merge.js?v=32";
+import { mountCierre } from "./cierre.js?v=32";
+import { mountReporte } from "./reporte.js?v=32";
 
 // Inicializar Firebase y Base de Datos
 const app = initializeApp(firebaseConfig);
@@ -749,7 +749,7 @@ let unsubscribeWorkspaceListener = null;
 
 const SYNC_KEYS = ['companyName', 'clients', 'products', 'productionLogs', 'salesHistory', 'expenses',
     'milkProviders', 'dailyMilkLogs', 'milkPayments', 'yieldLogs', 'clientDebts', 'returnsLog', 'milkEditLog',
-    'bizDebts', 'extraIncome'];
+    'bizDebts', 'extraIncome', 'faltantes'];
 let lastSyncedJSON = {};
 
 // ---------- Sesión persistente: dura hasta la medianoche (hora local) ----------
@@ -834,6 +834,7 @@ function createEmptyAppState() {
         milkEditLog: [],
         bizDebts: [],
         extraIncome: [],
+        faltantes: [],
         cart: []
     };
 }
@@ -1486,6 +1487,7 @@ function subscribeToWorkspace(workspaceKey, accountRecord) {
             state.milkEditLog = parsed.milkEditLog || [];
             state.bizDebts = toArr(parsed.bizDebts);
             state.extraIncome = toArr(parsed.extraIncome);
+            state.faltantes = toArr(parsed.faltantes);
             state.team = parsed.team ? Object.values(parsed.team) : [];
             const pendNow = state.team.filter(t => t.status === 'pending').length;
             if (!isStaffRole() && prevPendingTeam !== null && pendNow > prevPendingTeam) showToast('Un vendedor pidió acceso: apruébalo en Configuración', 'amber');
@@ -5557,7 +5559,7 @@ window.deleteClient = deleteClient;
 window.removeClientPrice = removeClientPrice;
 window.exportCsv = exportCsv;
 const renderBodega = mountReporte(() => state, csvCell, downloadFile, getLocalDateString);
-const renderCierrePeriodo = mountCierre(() => state, toISODate, csvCell, downloadFile, getLocalDateString);
+const renderCierrePeriodo = mountCierre(() => state, toISODate, csvCell, downloadFile, getLocalDateString, saveData);
 renderReporte = () => { renderBodega(); renderCierrePeriodo(); };
 window.exportBackup = exportBackup;
 window.importBackupFile = importBackupFile;
